@@ -1,8 +1,8 @@
 # Ask Ganji Swag Analytics app
 
-An interactive, static web app for exploring the viewer questions answered on Ask Ganji Swag, listed in the [episode index](../docs/episode-index.md). It shows what people ask about, which of 10 categories and 60 subcategories each question falls into, and how that changed across the episodes. It also covers how long each subject is discussed, askers' stated ages, and the places they mention. The episode explorer plays each episode in a built-in YouTube player, with the transcript following the video line by line and the question being answered shown as it plays.
+An interactive, static web app for exploring the viewer questions answered on Ask Ganji Swag, listed in the [episode index](../docs/episode-index.md). It shows what people ask about, which of 10 categories and 60 subcategories each question falls into, and how that changed across the episodes. It also covers how long each subject is discussed, askers' stated ages, and the places they mention. The episode explorer plays each episode in a built-in YouTube player, with the transcript following the video line by line and the question being answered shown as it plays. Ganji FM, a radio at the bottom of the sidebar, plays whole episodes or one subject's answers back to back while you browse the rest of the app.
 
-It is plain HTML, CSS and JavaScript with no external libraries. Everything it reads is generated into `data/`, so this folder works on its own: open `index.html` from disk, preview it locally, or publish it on any static host such as GitHub Pages. The only outside requests go to YouTube, when you open the episode explorer: its player (in privacy-enhanced mode) and video thumbnails. YouTube only plays embedded videos on pages served over http(s), so opened from disk the explorer shows the transcript and opens timestamps on YouTube instead.
+It is plain HTML, CSS and JavaScript with no external libraries. Everything it reads is generated into `data/`, so this folder works on its own: open `index.html` from disk, preview it locally, or publish it on any static host such as GitHub Pages. The only outside requests go to YouTube, when you open the episode explorer or turn on the radio: its player (in privacy-enhanced mode) and video thumbnails. YouTube only plays embedded videos on pages served over http(s), so opened from disk the explorer shows the transcript and opens timestamps on YouTube instead, and both players offer to open the same view on the published site, where they play built-in. The site's address comes from the canonical link in `index.html`; change it there if you publish somewhere else.
 
 ## Layout
 
@@ -37,6 +37,23 @@ bash app/run.sh --serve
 
 The builder uses only Python's standard library, and it also regenerates `assets/theme.css` from `skins/`. On Windows, `python app\tools\build_data.py --serve` does the same. In WSL2, open the printed address in your Windows browser; Ctrl+C stops the preview. Use the preview, not the file on disk, to try the episode explorer's player. Unchanged data files are left untouched, so rebuilding without new input produces no Git changes. `bash scripts/08-test/run.sh` runs the builder's tests with the rest of the repository's tests.
 
+## Ganji FM radio
+
+The radio sits at the bottom of the sidebar and lives outside the page's sections, so it keeps playing as you move between them. It plays through its own YouTube player, which YouTube's embed rules require to be on screen at 200 × 200 pixels or more while it plays. The radio's window is exactly that size, opens whenever the player plays or loads, and folds away while it is paused, ended or off, so the radio stays compact. On screens narrower than 960 pixels the radio docks at the bottom of the page while the menu is closed. It never plays from a hidden player. YouTube's own control bar is turned off with its official `controls` setting, so the radio's dial and keys are the controls.
+
+It is built like a 1950s radio set with a television screen, in the theme's own colours: a screen that shows a Please Stand By test card whenever nothing is playing and, while the radio plays, YouTube's picture, switching on and off like a 90s television; a display with a glowing green magic eye; and a cloth speaker grille carrying two matching matte black bakelite chicken-head knobs on gilt plates and an ON / OFF switch. The screen keeps its size, so nothing moves when the picture comes on, and the picture fills it edge to edge. The power key beside the radio's name switches it off and folds it down to its name plate; a click anywhere on the folded radio opens it again.
+
+| Control | What it does |
+| --- | --- |
+| Tuning knob (right, with a red inlay) | Tunes one episode a click; while it turns, the screen shows snow and the programme stops: drag it round (a long, quick spin speeds up), scroll on it, or use the arrow keys (Page Up and Down for ten, Home and End for the first and newest). The display shows the episode as it turns. When you stop, the screen says Please stand by for a moment, then, if the radio is switched on, the set comes on with the new episode |
+| Volume knob (left, a chicken-head pointing round 0 to 10) | Drag it round, scroll on it, or use the arrow keys; turned right down, it is silent |
+| ON / OFF switch | Flip it up to play from where you stopped, and down to pause. The pilot lamp above it glows while it is on. The same pause with Please stand by comes between one episode and the next when an episode ends |
+| Timeline | The episode on air, with a band for each question in its subject's colour. Click a band to jump to the start of that question, drag along it to move anywhere, or use the arrow keys (ten seconds, or a minute with Page Up and Down). Each move gives a crackle of static |
+
+The display shows the episode, the magic eye, the question playing, its subject and the time; the logo's ring lights up while the radio is on air, and the station is named under the radio's name. The magic eye is dark while the radio is off, opens wide while tuning, and while it plays its shadow closes and opens with the sound. YouTube's player does not let a page read its sound, so it follows the episode's subtitles: it rises while a line is spoken, more for faster speech and laughter, and drops in the pauses between lines. Screen readers hear the two knobs and the timeline as sliders, and the radio announces each new station and question. Only one player plays at a time: the radio pauses when the episode explorer plays, and the explorer's **Listen on radio** hands an episode over to the radio at the same moment. Clicking the picture also pauses or plays, because YouTube's rules do not allow a site to block its player; the radio follows either way.
+
+**Settings**, at the bottom of the sidebar, has the theme and the radio's preferences: the station (all episodes, or one category's answers back to back across every episode), what the radio goes straight on to when an episode or answer ends (the next older or newer one, a random one, or nothing), skipping the intro, the tuning static, and whether a question's ▶ opens the episode explorer or plays on the radio. They, the volume and where you stopped are kept in the browser's local storage under `ganji-radio`.
+
 ## Categories
 
 Each question's category comes from `tools/question_labels.json`. The file has one line per episode with a code for each question, in index order:
@@ -62,7 +79,7 @@ Broad subjects are split into finer subcategories under the same category: love 
 
 ## Colours and skins
 
-`skins/` holds the colour themes as JSON: the brand orange from the logo as the accent, white or black backgrounds, and the eight category colours, all checked for colour-blind separation and contrast. `bash app/run.sh` turns the first light skin and the first dark skin (by their `order`) into `assets/theme.css`, which the page loads before `app.css`. Visitors get the theme that matches their system, or pick Auto, Light or Dark in the sidebar. To change a colour, edit the skin and rebuild; the build stops and names any token a skin is missing.
+`skins/` holds the colour themes as JSON: the brand orange from the logo as the accent, white or black backgrounds, and the eight category colours, all checked for colour-blind separation and contrast. `bash app/run.sh` turns the first light skin and the first dark skin (by their `order`) into `assets/theme.css`, which the page loads before `app.css`. Visitors get the theme that matches their system, or pick Auto, Light or Dark in Settings, at the bottom of the sidebar. To change a colour, edit the skin and rebuild; the build stops and names any token a skin is missing.
 
 ## Publish on GitHub Pages
 

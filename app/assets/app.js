@@ -251,7 +251,12 @@ const pickCategory = (cat, sub = '') => go(FILTER_TABS.has(state.tab) ? state.ta
 function openEpisode(n, { order = 0, t = null, play = false } = {}) {
   go('episode', { ep: n, focus: order, t, play });
 }
-const openQuestion = q => openEpisode(q.ep, { order: q.order, t: q.start, play: true });
+// A question plays in the episode explorer, or on the radio when Settings says so.
+const playsOnRadio = () => prefs.playOn === 'radio' && radioApi;
+function openQuestion(q) {
+  if (playsOnRadio() && radioApi.playQuestion(q)) return;
+  openEpisode(q.ep, { order: q.order, t: q.start, play: true });
+}
 
 function watchUrl(ep, t) {
   const e = BY_EP.get(ep);
@@ -266,7 +271,7 @@ function episodeLink(n, label = `Episode ${n}`) {
   return h('a', { href: `#tab=episode&ep=${n}`, on: { click: ev => { ev.preventDefault(); openEpisode(n); } } }, label);
 }
 function playButton(q) {
-  return h('button', { class: 'q-play', type: 'button', title: 'Play this answer with its transcript',
+  return h('button', { class: 'q-play', type: 'button', title: playsOnRadio() ? 'Play this answer on the radio' : 'Play this answer with its transcript',
     text: q.start == null ? '▶ Episode' : `▶ ${fmtClock(q.start)}`, on: { click: () => openQuestion(q) } });
 }
 function subTag(q) {
@@ -1393,7 +1398,7 @@ function findings(qs) {
   return h('ul', { class: 'findings' }, items.map(parts => h('li', {}, parts)));
 }
 
-/* ---------- Sidebar: sections with the category tree, theme and the phone drawer ---------- */
+/* ---------- Sidebar: sections with the category tree, the theme and the phone drawer ---------- */
 const SECTIONS = {
   overview: { label: 'Overview', icon: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z' },
   categories: { label: 'Categories', icon: 'M11 5a8 8 0 1 0 8 8h-8zM13 3a8 8 0 0 1 8 8h-8z' },
@@ -1453,15 +1458,15 @@ function renderTree() {
   treeBody.replaceChildren(all, ...items);
 }
 
-const themeBox = document.getElementById('theme-switch');
+// The theme is picked in Settings (see the end of this file) and kept for the next visit.
 const THEMES = [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']];
+let currentTheme = 'auto';
 function applyTheme(theme) {
+  currentTheme = theme;
   if (theme === 'auto') delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = theme;
-  for (const b of themeBox.children) b.setAttribute('aria-pressed', String(b.dataset.theme === theme));
   try { localStorage.setItem('ganji-theme', theme); } catch (error) { /* storage unavailable */ }
 }
-for (const [theme, label] of THEMES) themeBox.append(h('button', { type: 'button', 'data-theme': theme, text: label, on: { click: () => applyTheme(theme) } }));
 let savedTheme = 'auto';
 try { savedTheme = localStorage.getItem('ganji-theme') || 'auto'; } catch (error) { /* storage unavailable */ }
 applyTheme(THEMES.some(([t]) => t === savedTheme) ? savedTheme : 'auto');
@@ -1914,6 +1919,12 @@ function loadYouTubeApi() {
 }
 // YouTube refuses to embed into pages opened from disk (error 153), so the player needs http(s).
 const canEmbed = () => /^https?:$/.test(location.protocol);
+// The same view on the published site (the page's canonical link), where the built-in players work.
+function websiteUrl() {
+  const link = document.querySelector('link[rel="canonical"]');
+  return link && /^https?:/.test(link.href) ? link.href + location.hash : null;
+}
+const LOCAL_PREVIEW = 'python app/tools/build_data.py --skip-build';
 function playerError(code) {
   if (code === 100) return 'This video is private or no longer on YouTube.';
   if (code === 101 || code === 150) return 'The video’s owner does not allow it to play on other sites.';
@@ -2183,10 +2194,14 @@ function playerFallback(frame, sess, message, now) {
   sess.player = null;
   if (now) now.el.hidden = true;
   const url = watchUrl(e.n, sess.time || null);
+  // Opened from disk, the published site plays it here; YouTube itself comes second.
+  const site = !canEmbed() && e.video ? websiteUrl() : null;
   frame.replaceChildren(h('div', { class: 'player-fallback', style: e.video ? `background-image:linear-gradient(rgba(0,0,0,.7),rgba(0,0,0,.85)),url(https://i.ytimg.com/vi/${encodeURIComponent(e.video)}/hqdefault.jpg)` : null },
     h('strong', { text: `Episode ${e.n}` }),
     h('span', { text: message }),
-    url ? h('a', { class: 'primary-button', href: url, target: '_blank', rel: 'noopener', text: 'Watch on YouTube ↗' }) : null));
+    h('div', { class: 'fallback-actions' },
+      site ? h('a', { class: 'primary-button', href: site, target: '_blank', rel: 'noopener', text: 'Play it on the website ↗' }) : null,
+      url ? h('a', { class: site ? 'ghost-button' : 'primary-button', href: url, target: '_blank', rel: 'noopener', text: 'Watch on YouTube ↗' }) : null)));
 }
 function mountPlayer(frame, sess, startAt, autoplay, now, tick) {
   const target = h('div');
@@ -2208,6 +2223,8 @@ function mountPlayer(frame, sess, startAt, autoplay, now, tick) {
         },
         onStateChange: ev => {
           if (session !== sess) return;
+          // One thing plays at a time: the radio pauses while this player plays.
+          if (ev.data === YT.PlayerState.PLAYING && radioApi) radioApi.pause();
           if (ev.data === YT.PlayerState.PAUSED || ev.data === YT.PlayerState.ENDED) { state.t = Math.floor(sess.time); writeHash(); }
         },
         onError: ev => { if (session === sess) playerFallback(frame, sess, `${playerError(ev.data)} You can still read the transcript here.`, now); },
@@ -2249,7 +2266,13 @@ function renderEpisode(panel) {
   select.value = String(e.n);
   select.addEventListener('change', () => openEpisode(Number(select.value)));
   const step = d => h('button', { class: 'ghost-button', type: 'button', disabled: !EPISODES[index + d], text: d < 0 ? '← Previous' : 'Next →', on: { click: () => openEpisode(EPISODES[index + d].n) } });
-  panel.append(h('div', { class: 'episode-picker' }, step(-1), select, step(1), youtubeLink(e.n, null, 'Open on YouTube ↗', 'ghost-button')));
+  // Hands the episode over to the radio at the same moment, to keep listening while you browse.
+  const toRadio = radioApi && e.video ? h('button', { class: 'ghost-button radio-handoff', type: 'button', title: 'Keep listening on the radio in the sidebar while you browse',
+    on: { click: () => {
+      try { if (sess.player && sess.ready) sess.player.pauseVideo(); } catch (error) { /* already gone */ }
+      radioApi.playAt(e.n, sess.time);
+    } } }, icon(RADIO_ICON), 'Listen on radio') : null;
+  panel.append(h('div', { class: 'episode-picker' }, step(-1), select, step(1), toRadio, youtubeLink(e.n, null, 'Open on YouTube ↗', 'ghost-button')));
 
   const frame = h('div', { class: 'player-frame' });
   const now = nowPlaying(e, timed, seek, () => sess.time);
@@ -2334,13 +2357,973 @@ function renderEpisode(panel) {
   panel.append(h('div', { class: 'stack span-7' }, playerCard, qCard.el, facts.el, pace.el, words.el), h('div', { class: 'side span-5' }, transcriptCard));
 
   if (sess.live) mountPlayer(frame, sess, startAt, autoplay, now, tick);
-  else playerFallback(frame, sess, e.video ? 'The built-in player works when the app is served over http(s): on the published site, or locally with bash app/run.sh --serve.' : 'No video is linked to this episode.', now);
+  else playerFallback(frame, sess, e.video ? `YouTube only plays inside a web page, not a file opened from disk. It plays here on the published site, or in a local preview: ${LOCAL_PREVIEW}` : 'No video is linked to this episode.', now);
   tick(startAt);
   mountTranscript(box, sess, timed, seek, state.script).then(view => {
     transcript = view;
     if (view && focusQ && !sess.live) view.showQuestion(focusQ);
   });
 }
+
+/* ---------- Ganji FM: the radio at the bottom of the sidebar ----------
+   It plays whole episodes, or one subject's answers back to back, through a YouTube player of its own.
+   It lives outside the panels, so it keeps playing while you move around the app. YouTube's embed rules
+   need the player on screen and at least 200×200, so the radio's window shows the player whenever the
+   radio is on, and on narrow screens the radio docks at the bottom of the page while the menu is closed. */
+const RADIO_KEY = 'ganji-radio';
+const RADIO_ICON = 'M3 9h18v11H3zM7 9l9-5M6.5 13h6M6.5 16.5h6M14.5 14.75a2 2 0 1 0 4 0a2 2 0 1 0-4 0';
+const UP_NEXT = [['older', 'Older'], ['newer', 'Newer'], ['shuffle', 'Shuffle'], ['stop', 'Stop']];
+const RADIO_EPS = EPISODES.filter(e => e.video);
+const TIMED = new Map(EPISODES.map(e => [e.n, e.qs.filter(q => q.start != null).sort((a, b) => a.start - b.start)]));
+const answerEnd = q => q.length != null ? q.start + q.length : BY_EP.get(q.ep).duration;
+const epOf = x => x.ep ?? x.n;   // a station plays questions (q.ep) or whole episodes (e.n)
+const stationCache = new Map();
+// A subject's station plays every timed answer in that category, in episode order.
+function stationAnswers(id) {
+  if (!stationCache.has(id)) {
+    stationCache.set(id, id === 'all' ? [] : QUESTIONS.filter(q => q.cat === id && q.start != null && BY_EP.get(q.ep).video)
+      .sort((a, b) => a.ep - b.ep || a.start - b.start));
+  }
+  return stationCache.get(id);
+}
+const savedRadio = (() => { try { return JSON.parse(localStorage.getItem(RADIO_KEY)) || {}; } catch (error) { return {}; } })();
+// Preferences that Settings changes, kept with the radio's own state.
+const prefs = {
+  upNext: UP_NEXT.some(([v]) => v === savedRadio.upNext) ? savedRadio.upNext : 'older',
+  skipIntro: savedRadio.skipIntro === true,
+  static: savedRadio.static !== false,
+  playOn: savedRadio.playOn === 'radio' ? 'radio' : 'explorer',
+  folded: savedRadio.folded === true,
+};
+
+function dragWith(el, ev, move, done) {
+  el.setPointerCapture(ev.pointerId);
+  const stop = () => {
+    el.removeEventListener('pointermove', move);
+    el.removeEventListener('pointerup', stop);
+    el.removeEventListener('pointercancel', stop);
+    done();
+  };
+  el.addEventListener('pointermove', move);
+  el.addEventListener('pointerup', stop);
+  el.addEventListener('pointercancel', stop);
+}
+// Keyboard and wheel for the radio's sliders: the arrow keys step, Page Up and Down take big steps, Home and
+// End go to the ends, and a mouse wheel notch is one step (a touchpad's small deltas add up to one).
+function sliderInput(el, { step, page, wheelStep, get, ends, change, release }) {
+  const steps = { ArrowUp: step, ArrowRight: step, ArrowDown: -step, ArrowLeft: -step, PageUp: page, PageDown: -page };
+  const isStep = key => key in steps || key === 'Home' || key === 'End';
+  el.addEventListener('keydown', ev => {
+    if (!isStep(ev.key)) return;
+    ev.preventDefault();
+    const [lo, hi] = ends();
+    change(ev.key === 'Home' ? lo : ev.key === 'End' ? hi : get() + steps[ev.key]);
+  });
+  el.addEventListener('keyup', ev => { if (release && isStep(ev.key)) release(get()); });
+  let wheelSum = 0;
+  el.addEventListener('wheel', ev => {
+    ev.preventDefault();
+    const d = ev.deltaMode ? ev.deltaY * 40 : ev.deltaY;
+    if (Math.abs(d) >= 50) wheelSum = d;
+    else wheelSum += d;
+    if (Math.abs(wheelSum) < 50) return;
+    change(get() + (wheelSum < 0 ? wheelStep : -wheelStep));
+    wheelSum = 0;
+  }, { passive: false });
+}
+// A retro knob: a matte bakelite chicken-head on a gilt plate, drawn as vectors so it stays sharp. A bounded
+// knob points round a plate printed 0 to 10, like a valve radio's volume; an endless one, with a red inlay,
+// clicks round a plate of evenly spaced ticks a step at a time, like a tuning knob (a long, quick spin speeds
+// up).
+// Turn either by dragging round it, scrolling on it, or with the arrow keys.
+let knobCount = 0;
+function rotaryKnob({ label, cls = '', endless = false, step = 18, min = 0, max = 100, value = min, keyStep = 1, pageStep = 10, valueText, onInput, onRelease = null }) {
+  const SWEEP = 270, id = `ganji-knob-${++knobCount}`;
+  const at = (deg, r) => { const a = deg * Math.PI / 180; return [r2(50 + r * Math.sin(a)), r2(50 - r * Math.cos(a))]; };
+  const grad = (kind, gid, attrs, stops) => s(kind, { id: gid, ...attrs }, stops.map(([offset, c]) => s('stop', { offset, class: c })));
+  const defs = s('defs', {},
+    grad('radialGradient', `${id}-plate`, { cx: '38%', cy: '30%', r: '75%' }, [['0%', 'plate-hi'], ['100%', 'plate-lo']]),
+    grad('radialGradient', `${id}-body`, { cx: '36%', cy: '28%', r: '80%' }, [['0%', 'bake-hi'], ['45%', 'bake-mid'], ['100%', 'bake-lo']]));
+  // The plate, printed with its scale
+  const print = [s('circle', { class: 'knob-plate', cx: 50, cy: 50, r: 48, fill: `url(#${id}-plate)` })];
+  if (endless) {
+    for (let i = 0; i < 20; i++) { const deg = i * 18, big = i % 5 === 0, [x1, y1] = at(deg, big ? 40 : 42), [x2, y2] = at(deg, 46.5); print.push(s('line', { class: big ? 'knob-tick major' : 'knob-tick', x1, y1, x2, y2 })); }
+  } else {
+    for (let i = 0; i <= 20; i++) {
+      const deg = -SWEEP / 2 + SWEEP * i / 20, big = i % 2 === 0, [x1, y1] = at(deg, big ? 42 : 44), [x2, y2] = at(deg, 46.5);
+      print.push(s('line', { class: big ? 'knob-tick major' : 'knob-tick', x1, y1, x2, y2 }));
+      if (i % 10 === 0) { const [x, y] = at(deg, 35.5); print.push(s('text', { class: 'knob-num', x, y, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, String(i / 2))); }
+    }
+  }
+  // The knob itself, which turns
+  const body = [
+    s('circle', { class: 'knob-skirt', cx: 50, cy: 50, r: 24, fill: `url(#${id}-body)` }),
+    s('path', { class: 'knob-head', d: 'M50 15.5C55.5 15.5 59 21 60 29L62.5 51C63.5 61 58 67.5 50 67.5C42 67.5 36.5 61 37.5 51L40 29C41 21 44.5 15.5 50 15.5Z', fill: `url(#${id}-body)` }),
+    s('line', { class: endless ? 'knob-inlay red' : 'knob-inlay', x1: 50, y1: 20, x2: 50, y2: 42 }),
+    s('circle', { class: 'knob-rivet', cx: 50, cy: 52, r: 3.4 }),
+  ];
+  const rotor = s('g', { class: 'knob-rotor' }, body);
+  const svg = s('svg', { class: 'knob-svg', viewBox: '0 0 100 100', 'aria-hidden': 'true', focusable: 'false' },
+    defs, print, s('g', { class: 'knob-shadow' }, rotor));
+  const knob = h('div', { class: 'knob-cap', role: 'slider', tabindex: '0', 'aria-label': label, title: `${label}: turn it, scroll on it, or use the arrow keys` }, svg);
+  const el = h('div', { class: `rotary ${cls}` }, knob);
+  const angleOf = v => endless ? v * step : -SWEEP / 2 + SWEEP * (max > min ? (v - min) / (max - min) : 0);
+  function set(v) {
+    value = Math.max(min, Math.min(max, Math.round(v)));
+    rotor.style.transform = `rotate(${r2(angleOf(value))}deg)`;
+    knob.setAttribute('aria-valuemin', min);
+    knob.setAttribute('aria-valuemax', max);
+    knob.setAttribute('aria-valuenow', value);
+    knob.setAttribute('aria-valuetext', valueText(value));
+  }
+  function change(v) {
+    const before = value;
+    set(v);
+    if (value !== before) onInput(value);
+  }
+  sliderInput(knob, { step: keyStep, page: pageStep, wheelStep: keyStep, get: () => value, ends: () => [min, max], change, release: onRelease });
+  knob.addEventListener('pointerdown', ev => {
+    if (ev.button !== 0) return;
+    ev.preventDefault();
+    knob.focus({ preventScroll: true });
+    const r = knob.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const v0 = value;
+    let last = Math.atan2(ev.clientY - cy, ev.clientX - cx), lastAt = ev.timeStamp, sum = 0, turned = 0, travelled = 0;
+    knob.classList.add('turning');
+    dragWith(knob, ev, e => {
+      const a = Math.atan2(e.clientY - cy, e.clientX - cx);
+      let d = (a - last) * 180 / Math.PI;
+      if (d > 180) d -= 360;
+      if (d < -180) d += 360;
+      last = a;
+      travelled += Math.abs(d);
+      if (endless) {
+        const fast = travelled > 90 && Math.abs(d) / Math.max(1, e.timeStamp - lastAt) > 0.9 ? 3 : 1;
+        sum += d * fast;
+        const steps = Math.trunc(sum / step);
+        if (steps) { sum -= steps * step; change(value + steps); }
+      } else {
+        // It turns with your hand, and stops at either end.
+        const span = Math.max(1, max - min);
+        turned = Math.max((min - v0) / span * SWEEP, Math.min((max - v0) / span * SWEEP, turned + d));
+        change(v0 + turned / SWEEP * span);
+      }
+      lastAt = e.timeStamp;
+    }, () => {
+      knob.classList.remove('turning');
+      if (onRelease) onRelease(value);
+    });
+  });
+  set(value);
+  return { el, set, get: () => value, setRange(a, b) { min = a; max = b; set(value); } };
+}
+
+// The magic eye, a valve radio's tuning indicator: a glowing green fan with a dark shadow at the top that
+// closes as the signal comes in. Here it is dark while the radio is off, opens wide while tuning, and closes
+// and opens with the sound while playing.
+function magicEye() {
+  const C = 50, R = 39;
+  const shadow = s('path', { class: 'eye-shadow' });
+  const el = s('svg', { class: 'magic-eye', viewBox: '0 0 100 100', 'aria-hidden': 'true', focusable: 'false' },
+    s('defs', {}, s('radialGradient', { id: 'ganji-eye-glow', cx: '50%', cy: '50%', r: '50%' },
+      s('stop', { offset: '25%', class: 'eye-core' }), s('stop', { offset: '100%', class: 'eye-edge' }))),
+    s('circle', { class: 'eye-bezel', cx: C, cy: C, r: 48 }),
+    s('circle', { class: 'eye-glow', cx: C, cy: C, r: R }),
+    shadow,
+    s('circle', { class: 'eye-cap', cx: C, cy: C, r: 12 }));
+  let shown = null;
+  return {
+    el,
+    // The shadow's half-angle, in degrees: small when the sound is strong, wide when there is none.
+    set(half) {
+      const a = r2(Math.max(2, Math.min(178, half)));
+      if (a === shown) return;
+      shown = a;
+      const rad = a * Math.PI / 180, x0 = r2(C - R * Math.sin(rad)), x1 = r2(C + R * Math.sin(rad)), y = r2(C - R * Math.cos(rad));
+      shadow.setAttribute('d', `M${C} ${C}L${x0} ${y}A${R} ${R} 0 ${a > 90 ? 1 : 0} 1 ${x1} ${y}Z`);
+    },
+  };
+}
+
+// Seven-segment digits, as on a radio's display.
+const SEVEN = ['abcdef', 'bc', 'abdeg', 'abcdg', 'bcfg', 'acdfg', 'acdefg', 'abc', 'abcdefg', 'abcdfg'];
+function sevenSegment(count) {
+  const k = 1.25;
+  const across = (cx, cy, l) => [[cx - l / 2, cy], [cx - l / 2 + k, cy - k], [cx + l / 2 - k, cy - k], [cx + l / 2, cy], [cx + l / 2 - k, cy + k], [cx - l / 2 + k, cy + k]];
+  const down = (cx, cy, l) => [[cx, cy - l / 2], [cx + k, cy - l / 2 + k], [cx + k, cy + l / 2 - k], [cx, cy + l / 2], [cx - k, cy + l / 2 - k], [cx - k, cy - l / 2 + k]];
+  const shapes = { a: across(6, 1.4, 8.4), b: down(10.6, 6.2, 8.6), c: down(10.6, 15.8, 8.6), d: across(6, 20.6, 8.4), e: down(1.4, 15.8, 8.6), f: down(1.4, 6.2, 8.6), g: across(6, 11, 8.4) };
+  const cells = Array.from({ length: count }, () => Object.entries(shapes).map(([seg, pts]) => [seg, s('polygon', { points: pts.map(pt => pt.map(r2).join(',')).join(' ') })]));
+  const el = s('svg', { class: 'seg', viewBox: `0 0 ${count * 15 + 1} 22`, 'aria-hidden': 'true', focusable: 'false' },
+    cells.map((cell, i) => s('g', { transform: `translate(${i * 15 + 3} 0) skewX(-7)` }, cell.map(([, poly]) => poly))));
+  let shown = null;
+  return {
+    el,
+    set(n) {
+      const text = String(n).slice(-count).padEnd(count, ' ');
+      if (text === shown) return;
+      shown = text;
+      cells.forEach((cell, i) => {
+        const lit = text[i] === ' ' ? '' : SEVEN[Number(text[i])];
+        for (const [seg, poly] of cell) poly.classList.toggle('on', lit.includes(seg));
+      });
+    },
+  };
+}
+
+function createRadio(box) {
+  const newest = RADIO_EPS[RADIO_EPS.length - 1];
+  const isStation = id => id === 'all' || TOPICS.some(c => c.id === id);
+  let station = isStation(savedRadio.station) ? savedRadio.station : 'all';
+  let ep = BY_EP.has(savedRadio.ep) && BY_EP.get(savedRadio.ep).video ? savedRadio.ep : newest.n;
+  let time = Number.isFinite(savedRadio.t) && savedRadio.t >= 0 ? savedRadio.t : 0;
+  let volume = Number.isFinite(savedRadio.volume) ? Math.max(0, Math.min(100, Math.round(savedRadio.volume))) : 70;
+  // on: the player exists and its window shows; playing: YouTube is playing or buffering.
+  let on = false, ready = false, playing = false, ended = false, player = null, loaded = '', pending = false, timer = 0;
+  let fromDisk = false, endSince = 0;
+  // wantOn: the switch is up. holdUntil: a pause between programmes, while the screen says Please stand by.
+  let wantOn = false, holdUntil = 0, holdTimer = 0, quietPause = false;
+  const STAND_BY = 1400;
+  let ytState = -1;   // YouTube's player state: the window folds away while paused, ended or cued   // the window shows where to play instead, as YouTube will not play in a page opened from disk
+  // answer: the station answer playing now; stopped: the answer that ended when Up next is Stop.
+  let answer = null, stopped = null, settleUntil = 0, duckUntil = 0, savedAt = 0, message = '', messageUntil = 0, skipTimer = 0;
+  let tuning = false, tuneTimer = 0, dialIndex = 0, lastQ, lastTitle = null, powerToken = 0;
+  let domain = [];   // the episodes the dial stops at: all of them, or those with answers on this station
+  const now = () => performance.now();
+
+  function save() {
+    savedAt = now();
+    try { localStorage.setItem(RADIO_KEY, JSON.stringify({ ep, t: Math.floor(time), station, volume, ...prefs })); } catch (error) { /* storage unavailable */ }
+  }
+  const live = h('div', { class: 'visually-hidden', 'aria-live': 'polite' });
+  const announce = text => { live.textContent = ''; requestAnimationFrame(() => { live.textContent = text; }); };
+  const say = (text, ms = 4000) => { message = text; messageUntil = now() + ms; show(); };
+  const domainFor = id => {
+    if (id === 'all') return RADIO_EPS;
+    const eps = new Set(stationAnswers(id).map(q => q.ep));
+    return RADIO_EPS.filter(e => eps.has(e.n));
+  };
+  const nearestIndex = n => domain.reduce((best, e, i) => Math.abs(e.n - n) < Math.abs(domain[best].n - n) ? i : best, 0);
+  const indexOf = n => { const i = domain.findIndex(e => e.n === n); return i >= 0 ? i : nearestIndex(n); };
+  // The station answer playing at time t of episode n, if any.
+  const answerAt = (n, t) => stationAnswers(station).find(q => q.ep === n && t >= q.start - 1 && t < answerEnd(q) - 0.25) || null;
+  // Where a station starts in an episode: its first answer there, or the episode's start or first question.
+  function startOf(e) {
+    if (station !== 'all') {
+      const q = stationAnswers(station).find(x => x.ep === e.n);
+      if (q) return { t: q.start, q };
+    }
+    return { t: prefs.skipIntro && e.firstQuestion != null ? e.firstQuestion : 0, q: null };
+  }
+
+  /* The faceplate */
+  const button = (label, d, cls, onClick) => h('button', { class: cls, type: 'button', 'aria-label': label, title: label, on: { click: onClick } }, icon(d));
+  const expand = button('Show the whole radio', 'M6 15l6-6 6 6', 'radio-mini radio-expand', () => openRail());
+  const power = button('Turn the radio off', 'M12 3v8M6.3 6.8a8 8 0 1 0 11.4 0', 'radio-mini radio-power', () => {
+    if (prefs.folded) { prefs.folded = false; save(); show(); } else { powerOff(); prefs.folded = true; save(); show(); }
+  });
+  // The name plate: the logo, ringed in red while on air, the name, and the station under it.
+  const logo = h('span', { class: 'radio-logo', 'aria-hidden': 'true' }, h('img', { src: 'assets/logo.png', alt: '', width: '34', height: '34' }));
+  const stationDot = h('span', { class: 'dot' });
+  const stationText = h('span');
+  const head = h('div', { class: 'radio-head' }, logo,
+    h('span', { class: 'radio-name' }, h('b', {}, 'Ganji ', h('span', { text: 'FM' })), h('span', { class: 'radio-tagline' }, stationDot, stationText)),
+    expand, power);
+  const win = h('div', { class: 'radio-window', hidden: true });
+
+  // The display: the episode in large digits with the status and time beside it, then what is on air and
+  // one line about it.
+  const digits = sevenSegment(Math.max(3, String(newest.n).length));
+  const epText = h('span', { class: 'visually-hidden' });
+  const clockNow = h('span');
+  const clockTotal = h('span', { class: 'lcd-total' });
+  const clock = h('span', { class: 'lcd-clock' }, clockNow, clockTotal);
+  const titleText = h('span');
+  const titleBox = h('div', { class: 'lcd-title' }, titleText);
+  const subDot = h('span', { class: 'dot' });
+  const subText = h('span', { class: 'lcd-subtext' });
+  const eye = magicEye();
+  const lcd = h('div', { class: 'radio-lcd' },
+    h('div', { class: 'lcd-main' }, h('span', { class: 'lcd-ep' }, h('small', { text: 'EP' }), digits.el, epText), eye.el),
+    titleBox,
+    h('div', { class: 'lcd-sub' }, subDot, subText, clock));
+
+  // The timeline: the episode on air from start to end, a band for each question in its subject's colour,
+  // time marks and the playhead. Click or drag along it, or use the arrow keys, to move through the episode.
+  const tlSvg = s('svg', { class: 'tl-svg', 'aria-hidden': 'true', focusable: 'false' });
+  const playhead = h('span', { class: 'tl-head', 'aria-hidden': 'true' });
+  const tlTrack = h('div', { class: 'tl-track' }, tlSvg, playhead);
+  const tlLabels = h('div', { class: 'tl-labels', 'aria-hidden': 'true' });
+  const timeline = h('div', { class: 'radio-timeline', role: 'slider', tabindex: '0', 'aria-label': 'Position in the episode', title: 'Click or drag to move through the episode' }, tlTrack, tlLabels);
+  let tlDrawn = '', seekAt = null, seekTimer = 0;
+  const timeMark = m => m === 0 ? '0' : m < 60 ? `${m}m` : m % 60 ? `${Math.floor(m / 60)}h${pad2(m % 60)}` : `${m / 60}h`;
+  function drawTimeline(e) {
+    // Drawn in whole pixels at the track's own width, so its lines stay sharp.
+    const W = Math.round(tlTrack.clientWidth), H = 16;
+    if (!W || `${e.n}:${W}` === tlDrawn) return;
+    tlDrawn = `${e.n}:${W}`;
+    const X = t => Math.max(0, Math.min(W, t / e.duration * W));
+    const timed = TIMED.get(e.n), parts = [];
+    const firstAt = timed.length ? timed[0].start : e.duration;
+    if (firstAt > 1) parts.push(s('rect', { class: 'tl-band tl-intro', x: 0, y: 2, width: r2(Math.max(1, X(firstAt) - 1.5)), height: 4, rx: 1.5 }));
+    timed.forEach((q, i) => {
+      const x0 = X(q.start), x1 = X(i + 1 < timed.length ? timed[i + 1].start : e.duration);
+      parts.push(s('rect', { class: 'tl-band', x: r2(x0), y: 2, width: r2(Math.max(1, x1 - x0 - 1.5)), height: 4, rx: 1.5, style: `fill:${colorOf(q.cat)}` }));
+    });
+    // A labelled mark every major step (at most six of them), a small one halfway between.
+    const minutes = e.duration / 60;
+    const major = [5, 10, 15, 20, 30, 60, 90, 120].find(m => minutes / m <= 6) || 180;
+    const labels = [];
+    for (let m = 0; m * 60 <= e.duration; m += major / 2) {
+      const big = m % major === 0, x = Math.round(X(m * 60)) + 0.5;
+      parts.push(s('line', { class: big ? 'tl-tick major' : 'tl-tick', x1: x, x2: x, y1: 9, y2: big ? 15 : 12 }));
+      if (big && X(m * 60) < W - 20) labels.push(h('span', { style: `left:${r2(X(m * 60) / W * 100)}%`, text: timeMark(m) }));
+    }
+    tlSvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    tlSvg.setAttribute('width', W);
+    tlSvg.setAttribute('height', H);
+    tlSvg.replaceChildren(...parts);
+    tlLabels.replaceChildren(...labels);
+  }
+  function commitSeek() {
+    clearTimeout(seekTimer);
+    if (seekAt == null) return;
+    const t = seekAt;
+    seekAt = null;
+    time = t;
+    stopped = null;
+    ended = false;
+    if (station !== 'all') answer = answerAt(ep, t);
+    if (on && ready) { settleUntil = now() + 800; player.seekTo(t, true); crackle(); }
+    save();
+    show();
+  }
+  // A short burst of static and a flicker of the display, when the timeline moves to another question.
+  function crackle() {
+    hiss(true);
+    box.classList.add('crackle');
+    setTimeout(() => { hiss(false); box.classList.remove('crackle'); }, 280);
+  }
+  timeline.addEventListener('pointerdown', ev => {
+    if (ev.button !== 0 || tuning) return;
+    ev.preventDefault();
+    timeline.focus({ preventScroll: true });
+    const e = BY_EP.get(ep);
+    const x0 = ev.clientX;
+    let moved = 0;
+    const move = m => {
+      const r = tlTrack.getBoundingClientRect();
+      moved = Math.max(moved, Math.abs(m.clientX - x0));
+      seekAt = Math.max(0, Math.min(e.duration - 1, (m.clientX - r.left) / r.width * e.duration));
+      show();
+    };
+    move(ev);
+    timeline.classList.add('seeking');
+    dragWith(timeline, ev, move, () => {
+      timeline.classList.remove('seeking');
+      // A click lands on the start of the question whose band it hit; a drag lands where it stops.
+      if (moved < 4 && seekAt != null) {
+        const timed = TIMED.get(e.n), q = timed[questionIndex(timed, seekAt)];
+        seekAt = q ? q.start : 0;
+      }
+      commitSeek();
+    });
+  });
+  sliderInput(timeline, {
+    step: 10, page: 60, wheelStep: 10, get: () => Math.round(seekAt ?? time), ends: () => [0, Math.floor(BY_EP.get(ep).duration) - 1],
+    change: v => { if (tuning) return; seekAt = Math.max(0, v); show(); clearTimeout(seekTimer); seekTimer = setTimeout(commitSeek, 450); },
+    release: () => commitSeek(),
+  });
+  new ResizeObserver(() => { tlDrawn = ''; drawTimeline(tuning ? domain[dialIndex] : BY_EP.get(ep)); }).observe(tlTrack);
+
+  // The screen, like the front of a television set. While the radio plays it shows YouTube's picture,
+  // switching on and off like a 90s television. Otherwise it shows a test card that says Please stand by, and
+  // while the tuning knob turns, snow. It keeps its size either way, so the radio never moves.
+  const standby = (() => {
+    const W = 210, top = ['#BFBFBF', '#BFBF00', '#00BFBF', '#00BF00', '#BF00BF', '#BF0000', '#0000BF'];
+    const mid = ['#0000BF', '#131313', '#BF00BF', '#131313', '#00BFBF', '#131313', '#BFBFBF'], bw = W / 7, parts = [];
+    top.forEach((c, i) => parts.push(s('rect', { x: r2(i * bw), y: 0, width: r2(bw + 0.5), height: 128, fill: c })));
+    mid.forEach((c, i) => parts.push(s('rect', { x: r2(i * bw), y: 128, width: r2(bw + 0.5), height: 16, fill: c })));
+    for (const [c, x, w] of [['#00214C', 0, 37.5], ['#EDEDED', 37.5, 37.5], ['#32006A', 75, 37.5], ['#131313', 112.5, 97.5]]) parts.push(s('rect', { x, y: 144, width: w, height: 56, fill: c }));
+    parts.push(s('rect', { class: 'standby-banner', x: 20, y: 74, width: 170, height: 50, rx: 8 }),
+      s('text', { class: 'standby-text', x: 105, y: 96, 'text-anchor': 'middle' }, 'PLEASE STAND BY'),
+      s('text', { class: 'standby-brand', x: 105, y: 113, 'text-anchor': 'middle' }, 'Ganji FM'));
+    return s('svg', { class: 'standby', viewBox: `0 0 ${W} 200`, preserveAspectRatio: 'xMidYMid slice', 'aria-hidden': 'true', focusable: 'false' }, parts);
+  })();
+  const snow = h('canvas', { class: 'screen-snow', width: '108', height: '102', 'aria-hidden': 'true' });
+  let snowRaf = 0;
+  function snowTick() {
+    snowRaf = 0;
+    if (!tuning) return;
+    const ctx = snow.getContext('2d'), img = ctx.createImageData(snow.width, snow.height), d = img.data;
+    for (let i = 0; i < d.length; i += 4) { const v = Math.random() * 255 | 0; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; }
+    ctx.putImageData(img, 0, 0);
+    snowRaf = requestAnimationFrame(snowTick);
+  }
+  const screenBox = h('div', { class: 'radio-screen' }, standby, snow, win);
+
+  // The front: a cloth speaker grille carrying the volume knob, the ON / OFF switch with its pilot lamp, and
+  // the tuning knob, a click per episode.
+  const volKnob = rotaryKnob({ label: 'Volume', cls: 'vol', min: 0, max: 100, value: volume, keyStep: 5, pageStep: 20,
+    valueText: v => v ? `${v}%` : 'Muted', onInput: v => setVolume(v) });
+  const tuneKnob = rotaryKnob({
+    label: 'Tune episode', cls: 'tune', endless: true, step: 18, min: 0, max: 0,
+    valueText: v => { const e = domain[v]; return e ? `Episode ${e.n}, ${plural(e.questions, 'question')}, ${fmtDuration(e.duration)}` : ''; },
+    onInput: v => dial(v), onRelease: v => dial(v, { delay: 250 }),
+  });
+  const playBtn = h('button', { class: 'radio-switch', type: 'button', role: 'switch', 'aria-checked': 'false', 'aria-label': 'Radio on', title: 'On / off',
+    on: { click: () => { if (fromDisk) powerOff(); else togglePlay(); } } },
+  h('span', { class: 'switch-lamp', 'aria-hidden': 'true' }),
+  h('span', { class: 'switch-plate', 'aria-hidden': 'true' }, h('span', { class: 'switch-on', text: 'ON' }), h('span', { class: 'switch-slot' }, h('span', { class: 'switch-lever' })), h('span', { class: 'switch-off', text: 'OFF' })));
+  const deck = h('div', { class: 'radio-deck' }, volKnob.el, playBtn, tuneKnob.el);
+  // The glass front holds YouTube's player, the display and the timeline.
+  const glass = h('div', { class: 'radio-glass' }, lcd, timeline);
+  box.append(head, screenBox, glass, deck, live);
+
+  /* The level meter. YouTube's embedded player does not let a page read its sound, so the level follows the
+     episode's subtitles instead: it rises while a line is being spoken, more for faster speech and for
+     laughter, and falls in the pauses between lines. The flicker within a line is a steady pattern tied to
+     the playing time, so it is the same each time that moment plays. Without the subtitles yet, it follows
+     the words spoken in each minute. */
+  let cues = null, cuesEp = null, meterRaf = 0, timeAt = 0, level = 0, peak = 0, peakAt = 0;
+  function loadCues(n) {
+    if (cuesEp === n) return;
+    cuesEp = n;
+    cues = null;
+    loadTranscript(n, 'roman').then(t => {
+      if (cuesEp !== n) return;
+      cues = t.cues.map(c => {
+        const words = c.text.replace(/\[[a-z]+\]/gi, ' ').trim().split(/\s+/).filter(Boolean).length;
+        return { start: c.start, words, laugh: /\[laughter\]/i.test(c.text) };
+      });
+    }).catch(() => { /* the minute-by-minute words stand in */ });
+  }
+  function speechLevel(t) {
+    const flutter = 0.62 + 0.38 * (0.5 + 0.5 * Math.sin(t * 29.3) * Math.sin(t * 6.7 + 1.3));
+    if (!cues) {
+      const wpm = (BY_EP.get(ep).minutes || [])[Math.floor(t / 60)] || 0;
+      return wpm ? Math.min(1, 0.3 + wpm / 500) * flutter : 0.04;
+    }
+    let lo = 0, hi = cues.length - 1, i = -1;
+    while (lo <= hi) { const mid = (lo + hi) >> 1; if (cues[mid].start <= t) { i = mid; lo = mid + 1; } else hi = mid - 1; }
+    if (i < 0) return 0.04;
+    const c = cues[i], end = i + 1 < cues.length ? cues[i + 1].start : c.start + 4, span = Math.max(0.3, end - c.start);
+    // How long the line's words take at an ordinary pace; after that, a pause until the next line.
+    if (t - c.start > Math.min(span, c.words / 3.2 + 0.3) + 0.15) return 0.05;
+    return Math.min(1, 0.34 + c.words / span * 0.1 + (c.laugh ? 0.3 : 0)) * flutter;
+  }
+  function meterTick() {
+    meterRaf = 0;
+    if (!(on && playing && !tuning)) { level = peak = 0; return; }
+    const t = time + Math.min(0.5, (now() - timeAt) / 1000);
+    const target = speechLevel(t) * volume / 100;
+    level += (target - level) * (target > level ? 0.5 : 0.14);
+    if (level >= peak) { peak = level; peakAt = now(); }
+    else if (now() - peakAt > 600) peak = Math.max(level, peak - 0.015);
+    eye.set(6 + 40 * (1 - Math.min(1, level * 1.6) ** 0.6));
+    meterRaf = requestAnimationFrame(meterTick);
+  }
+
+  /* The display, refreshed four times a second while the radio is on */
+  const setText = (el, text) => { if (el.textContent !== text) el.textContent = text; };
+  function setTitle(text) {
+    if (text === lastTitle) return;
+    lastTitle = text;
+    titleText.textContent = text;
+    titleBox.classList.remove('scroll');
+    // Titles too long for the display scroll back and forth.
+    requestAnimationFrame(() => {
+      const over = titleText.offsetWidth - titleBox.clientWidth;
+      if (over <= 4) return;
+      titleBox.style.setProperty('--shift', `${-over - 6}px`);
+      titleBox.style.setProperty('--dur', `${r2(Math.max(6, over / 22 + 4))}s`);
+      titleBox.classList.add('scroll');
+    });
+  }
+  new ResizeObserver(() => { const text = lastTitle; lastTitle = null; if (text != null) setTitle(text); }).observe(titleBox);
+  function show() {
+    const e = tuning ? domain[dialIndex] : BY_EP.get(ep);
+    const timed = TIMED.get(e.n);
+    const airing = on && playing && !tuning;
+    box.classList.toggle('on', on || fromDisk);
+    box.classList.toggle('playing', airing);
+    loadCues(e.n);
+    if (airing && !meterRaf) meterRaf = requestAnimationFrame(meterTick);
+    box.classList.toggle('tuning', tuning);
+    // The window shows YouTube's player only while it plays or loads: YouTube needs it on screen then,
+    // and it folds away when paused, ended or cued, leaving the radio compact.
+    // The picture shows only while it plays, never during the pause between programmes.
+    box.classList.toggle('screen', fromDisk || (on && !tuning && now() >= holdUntil && (ytState === 1 || ytState === 3)));
+    box.classList.toggle('folded', prefs.folded);
+    for (const [key, text] of [['aria-label', prefs.folded ? 'Turn the radio on' : 'Turn the radio off'], ['title', prefs.folded ? 'Turn the radio on' : 'Turn the radio off']]) power.setAttribute(key, text);
+    if (tuning && !snowRaf) snowRaf = requestAnimationFrame(snowTick);
+    digits.set(e.n);
+    setText(epText, `Episode ${e.n}`);
+    drawTimeline(e);
+    const tAt = tuning ? 0 : seekAt ?? time;
+    playhead.style.left = `${r2(Math.max(0, Math.min(1, tAt / Math.max(1, e.duration))) * 100)}%`;
+    timeline.setAttribute('aria-valuemin', '0');
+    timeline.setAttribute('aria-valuemax', String(Math.floor(e.duration)));
+    timeline.setAttribute('aria-valuenow', String(Math.floor(tAt)));
+    timeline.setAttribute('aria-valuetext', `${fmtClock(tAt)} of ${fmtClock(e.duration)}`);
+    setText(stationText, station === 'all' ? 'All episodes' : `${catName(station)} station`);
+    stationDot.hidden = station === 'all';
+    // The switch is up while the radio plays or is about to; the eye glows while it is on.
+    const lit = on && !fromDisk && wantOn;
+    playBtn.setAttribute('aria-checked', String(lit));
+    playBtn.classList.toggle('up', lit);
+    if (!airing) eye.set(!on || fromDisk ? 150 : tuning || !ready ? 70 : 42);
+    if (now() > messageUntil) message = '';
+    // One title and one line about it: the question and its subject, the intro and when the first question
+    // comes, or while tuning, the episode and what is in it.
+    let q = null, title, sub, color = null, at = '', total = '';
+    if (tuning) {
+      title = `Episode ${e.n}`;
+      sub = station === 'all' ? `${plural(e.questions, 'question')} · ${fmtDuration(e.duration)}`
+        : `${plural(stationAnswers(station).filter(x => x.ep === e.n).length, 'answer')} on ${catName(station)}`;
+      color = station === 'all' ? null : colorOf(station);
+    } else {
+      q = timed[questionIndex(timed, time)] || null;
+      const intro = !q && timed.length;
+      title = message || (fromDisk ? 'Plays here on the website' : !on || !wantOn ? (time > 5 ? 'Switch on to resume' : 'Switch on to listen')
+        : q ? q.title : intro ? 'Intro' : `Episode ${e.n}`);
+      if ((!on || !wantOn) && !fromDisk && time <= 5) sub = `${plural(e.questions, 'question')} · ${fmtDuration(e.duration)}`;
+      else if (q) { sub = `${q.catName} · Q${q.order} of ${e.qs.length}`; color = colorOf(q.cat); }
+      else if (intro) sub = `First question at ${fmtClock(timed[0].start)}`;
+      else sub = station === 'all' ? 'All episodes' : `${catName(station)} station`;
+      at = fmtClock(Math.min(tAt, e.duration));
+      total = ` / ${fmtClock(e.duration)}`;
+    }
+    setTitle(title);
+    setText(subText, sub);
+    subDot.hidden = !color;
+    if (color) subDot.style.background = color;
+    setText(clockNow, at);
+    setText(clockTotal, total);
+    if (airing && q && q !== lastQ) announce(`Question ${q.order}: ${q.title}`);
+    if (!tuning) lastQ = q;
+  }
+
+  /* Tuning: the dial moves at once, and the station locks in when you stop turning */
+  function dial(i, { delay = 650 } = {}) {
+    i = Math.max(0, Math.min(domain.length - 1, i));
+    const moved = i !== dialIndex;
+    dialIndex = i;
+    tuneKnob.set(i);
+    clearTimeout(tuneTimer);
+    if (!on) { lockIn(); return; }
+    if (moved) {
+      if (!tuning) {
+        tuning = true;
+        // The programme stops while the dial turns.
+        if (ready && playing) { quietPause = true; player.pauseVideo(); }
+        clearTimeout(holdTimer);
+      }
+      hiss(true);
+    }
+    show();
+    tuneTimer = setTimeout(lockIn, delay);
+  }
+  function lockIn() {
+    clearTimeout(tuneTimer);
+    if (tuning) { tuning = false; hiss(false); }
+    const e = domain[dialIndex];
+    // Back on the same station: it picks up again after a moment, if the radio is switched on.
+    if (e.n === ep) { if (on && ready) standBy(null, time); else show(); return; }
+    const { t, q } = startOf(e);
+    jump(e.n, t, q, { start: false });
+    announce(`Tuned to episode ${e.n}`);
+  }
+  // Plays episode n from time t; q is the station answer that starts there.
+  function jump(n, t, q = null, { start = true } = {}) {
+    if (start) wantOn = true;
+    ep = n; time = t; answer = q; stopped = null; ended = false;
+    clearTimeout(skipTimer);
+    dialIndex = indexOf(n);
+    tuneKnob.set(dialIndex);
+    save();
+    show();
+    if (!on) { if (start) powerOn(); return; }
+    if (!ready) { pending = true; return; }
+    settleUntil = now() + 1500;
+    const video = BY_EP.get(n).video;
+    if (video === loaded) {
+      player.seekTo(t, true);
+      if (wantOn) { expectPlay(); player.playVideo(); }
+    } else standBy(video, t);
+  }
+  // A pause between programmes: the new one is cued while the screen says Please stand by, then, if the
+  // radio is switched on, the set comes on with it.
+  function standBy(video, t) {
+    if (video) { loaded = video; player.cueVideoById({ videoId: video, startSeconds: t }); }
+    else { quietPause = playing; player.pauseVideo(); }
+    holdUntil = now() + STAND_BY;
+    clearTimeout(holdTimer);
+    holdTimer = setTimeout(() => {
+      holdUntil = 0;
+      if (on && ready && wantOn) { expectPlay(); player.seekTo(time, true); player.playVideo(); }
+      show();
+    }, STAND_BY);
+    show();
+  }
+
+  /* What comes next: the play order is by episode, older or newer first (Up next), and in time within one */
+  const pickOther = (list, current) => {
+    if (list.length < 2) return list[0];
+    let x;
+    do x = list[Math.floor(Math.random() * list.length)]; while (x === current);
+    return x;
+  };
+  function order() {
+    const newer = prefs.upNext === 'newer';
+    const items = station === 'all' ? RADIO_EPS.slice() : stationAnswers(station).slice();
+    return items.sort((a, b) => (newer ? epOf(a) - epOf(b) : epOf(b) - epOf(a)) || (a.start || 0) - (b.start || 0));
+  }
+  // The first item in play order after episode n at time t, starting over at the end.
+  function after(list, n, t) {
+    const newer = prefs.upNext === 'newer';
+    return list.find(x => epOf(x) === n ? (x.start || 0) > t : newer ? epOf(x) > n : epOf(x) < n) || list[0];
+  }
+  // What plays when an episode or answer ends: the next in play order, or a random one on Shuffle.
+  function next() {
+    const shuffle = prefs.upNext === 'shuffle';
+    const list = order();
+    if (station === 'all') {
+      const e = shuffle ? pickOther(list, BY_EP.get(ep)) : after(list, ep, Infinity);
+      const { t, q } = startOf(e);
+      jump(e.n, t, q);
+      return;
+    }
+    const target = shuffle ? pickOther(list, answer) : answer ? list[(list.indexOf(answer) + 1) % list.length] : after(list, ep, time);
+    jump(target.ep, target.start, target);
+  }
+  // An episode or a station answer came to its end.
+  function finished() {
+    if (now() < settleUntil) return;
+    if (prefs.upNext === 'stop') {
+      if (station !== 'all' && answer) {
+        stopped = answer;
+        player.pauseVideo();
+        say('Answer over · ▶ plays the next one', 6000);
+      }
+      return;
+    }
+    next();
+  }
+  function setStation(id) {
+    station = id;
+    stopped = null;
+    domain = domainFor(id);
+    tuneKnob.setRange(0, domain.length - 1);
+    box.style.setProperty('--station', id === 'all' ? 'var(--acc)' : colorOf(id));
+    announce(id === 'all' ? 'Station: all episodes' : `Station: ${catName(id)}, its answers back to back`);
+    const inside = id === 'all' ? null : answerAt(ep, time);
+    if (id === 'all' || inside) {
+      // Already somewhere this station plays: carry on from here.
+      answer = inside;
+      dialIndex = indexOf(ep);
+      tuneKnob.set(dialIndex);
+      save();
+      show();
+      return;
+    }
+    const target = stationAnswers(id).find(x => x.ep === ep && x.start >= time) || startOf(domain[nearestIndex(ep)]).q;
+    jump(target.ep, target.start, target, { start: false });
+  }
+
+  /* Sound */
+  function setVolume(v) {
+    volume = v;
+    duckUntil = now() + 1200;
+    if (ready) { player.unMute(); player.setVolume(v); }
+    save();
+  }
+  // Static between stations: filtered noise from the Web Audio API, only while the dial turns.
+  let noise = null, noiseOff = 0;
+  function hiss(active) {
+    if (!prefs.static) active = false;
+    if (active && !noise) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      try {
+        const ctx = new Ctx(), buffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), data = buffer.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+        const source = ctx.createBufferSource(), band = ctx.createBiquadFilter(), gain = ctx.createGain();
+        source.buffer = buffer;
+        source.loop = true;
+        band.type = 'bandpass';
+        band.Q.value = 0.8;
+        gain.gain.value = 0;
+        source.connect(band);
+        band.connect(gain);
+        gain.connect(ctx.destination);
+        source.start();
+        noise = { ctx, band, gain };
+      } catch (error) { return; }
+    }
+    if (!noise) return;
+    const { ctx, band, gain } = noise, at = ctx.currentTime;
+    clearTimeout(noiseOff);
+    if (active) {
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      band.frequency.setTargetAtTime(900 + Math.random() * 3200, at, 0.03);
+      gain.gain.setTargetAtTime(0.12 * volume / 100, at, 0.02);
+    } else {
+      gain.gain.setTargetAtTime(0, at, 0.08);
+      noiseOff = setTimeout(() => { if (ctx.state === 'running') ctx.suspend().catch(() => {}); }, 800);
+    }
+  }
+
+  /* Power and the YouTube player */
+  function powerOn() {
+    if (!canEmbed()) {
+      // Opened from disk, YouTube will not play inside the page: the window says where it will, on the
+      // published site or a local preview, rather than sending you off to YouTube.
+      fromDisk = true;
+      const site = websiteUrl();
+      win.hidden = false;
+      win.replaceChildren(h('div', { class: 'radio-fallback' },
+        h('strong', { text: 'Plays here on the website' }),
+        h('span', { text: 'YouTube won’t play inside a page opened from a file.' }),
+        site ? h('a', { class: 'primary-button', href: site, target: '_blank', rel: 'noopener', text: 'Open the website ↗' }) : null,
+        h('span', { class: 'radio-fallback-note' }, 'Or preview it locally: ', h('code', { text: LOCAL_PREVIEW }))));
+      show();
+      return;
+    }
+    on = true;
+    ready = false;
+    pending = false;
+    ytState = -1;
+    win.hidden = false;
+    const target = h('div');
+    win.replaceChildren(target);
+    show();
+    const token = ++powerToken;
+    loadYouTubeApi().then(YT => {
+      if (!on || player || token !== powerToken) return;
+      loaded = BY_EP.get(ep).video;
+      settleUntil = now() + 2000;
+      player = new YT.Player(target, {
+        host: 'https://www.youtube-nocookie.com',
+        videoId: loaded,
+        width: '100%',
+        height: '100%',
+        // YouTube's own controls are off (its official controls: 0): the radio's knobs and buttons run it.
+        // A click on the picture still pauses or plays, and the radio follows.
+        playerVars: { playsinline: 1, rel: 0, controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3, start: Math.floor(time), autoplay: 1, origin: location.origin },
+        events: {
+          onReady: () => {
+            if (!on) return;
+            ready = true;
+            player.setVolume(volume);
+            const video = BY_EP.get(ep).video;
+            if (pending && video !== loaded) { loaded = video; player.loadVideoById({ videoId: video, startSeconds: time }); }
+            else { if (pending) player.seekTo(time, true); player.playVideo(); }
+            pending = false;
+            show();
+          },
+          onStateChange: ev => onState(ev.data),
+          onError: ev => noSignal(ev.data),
+          onAutoplayBlocked: () => { playing = false; say('Press ▶ to start: the browser held it back', 8000); },
+        },
+      });
+      timer = setInterval(poll, 250);
+    }).catch(error => {
+      if (!on || token !== powerToken) return;
+      win.replaceChildren(h('div', { class: 'radio-fallback' }, h('span', { text: error.message }), youtubeLink(ep, time, 'Listen on YouTube ↗')));
+    });
+  }
+  function powerOff() {
+    save();
+    clearInterval(timer);
+    clearTimeout(tuneTimer);
+    clearTimeout(skipTimer);
+    if (tuning) { tuning = false; hiss(false); }
+    try { if (player && player.destroy) player.destroy(); } catch (error) { /* already gone */ }
+    player = null;
+    on = ready = playing = pending = ended = fromDisk = wantOn = false;
+    ytState = -1;
+    clearTimeout(holdTimer);
+    holdUntil = 0;
+    loaded = '';
+    win.replaceChildren();
+    win.hidden = true;
+    show();
+    // The power button goes with the window; keep the focus on the radio when it is in view.
+    if (rail.classList.contains('open') || !matchMedia('(max-width: 960px)').matches) playBtn.focus();
+  }
+  function togglePlay() {
+    if (!on) { wantOn = true; prefs.folded = false; powerOn(); return; }
+    if (!ready) return;
+    if (wantOn) {
+      wantOn = false;
+      clearTimeout(holdTimer);
+      holdUntil = 0;
+      player.pauseVideo();
+      show();
+    } else {
+      wantOn = true;
+      if (stopped || ended) next();
+      else if (now() < holdUntil) show();
+      else { expectPlay(); player.playVideo(); }
+    }
+  }
+  // About to play: open the window first, so the player is in view before it starts.
+  function expectPlay() {
+    ytState = -1;
+    show();
+  }
+  function onState(data) {
+    const S = window.YT.PlayerState;
+    ytState = data;
+    playing = data === S.PLAYING || data === S.BUFFERING;
+    if (data === S.PLAYING) {
+      ended = false;
+      wantOn = true;
+      // One thing plays at a time: the episode explorer's player pauses for the radio.
+      try { if (session && session.player && session.ready && session.player.getPlayerState() === S.PLAYING) session.player.pauseVideo(); } catch (error) { /* already gone */ }
+    }
+    // A pause the radio made itself, to tune, leaves it switched on; any other (a click on the picture) switches it off.
+    if (data === S.PAUSED) { if (quietPause) quietPause = false; else if (!tuning && now() >= holdUntil) wantOn = false; save(); }
+    if (data === S.ENDED) { ended = true; finished(); }
+    show();
+  }
+  function noSignal(code) {
+    playing = false;
+    say(`No signal: ${playerError(code)}`, 6000);
+    if (prefs.upNext !== 'stop') skipTimer = setTimeout(() => { if (on) next(); }, 3500);
+  }
+  function poll() {
+    if (!ready || !player) return;
+    let t, state, vol, muted, url;
+    try { t = player.getCurrentTime(); state = player.getPlayerState(); vol = player.getVolume(); muted = player.isMuted(); url = player.getVideoUrl() || ''; } catch (error) { return; }
+    // Right after a jump the player can still report the old video or time, so it gets a moment to settle.
+    if (Number.isFinite(t) && now() > settleUntil && url.includes(BY_EP.get(ep).video)) {
+      const jumped = Math.abs(t - time) > 3;
+      time = t;
+      timeAt = now();
+      if (station !== 'all') {
+        // A jump, or playing on past an answer (YouTube's own ▶ after Stop), finds the answer there anew.
+        if (jumped || !answer || t > answerEnd(answer) + 1) { const q = answerAt(ep, t); if (q || jumped || answer) answer = q; }
+        if (answer && answer !== stopped && state === window.YT.PlayerState.PLAYING && t >= answerEnd(answer) - 0.25) finished();
+      }
+      if (now() - savedAt > 5000 && playing) save();
+      // If the player stalls at the very end without saying it has ended, the radio goes on all the same.
+      let length = 0;
+      try { length = player.getDuration(); } catch (error) { /* not known yet */ }
+      if (length > 0 && t >= length - 1 && (state === window.YT.PlayerState.PLAYING || state === window.YT.PlayerState.BUFFERING)) {
+        if (!endSince) endSince = now();
+        else if (now() - endSince > 2500) { endSince = 0; ended = true; finished(); }
+      } else endSince = 0;
+    }
+    // The player's own volume control turns the knob too.
+    if (!tuning && now() > duckUntil && !muted && Number.isFinite(vol) && Math.round(vol) !== volume) {
+      volume = Math.round(vol);
+      volKnob.set(volume);
+    }
+    show();
+  }
+  // Folded, a click anywhere on the radio opens it; the power key is what folds it.
+  box.addEventListener('click', ev => { if (prefs.folded && !ev.target.closest('.radio-power')) { prefs.folded = false; save(); show(); } });
+  // The focus outline is for the keyboard: after a click or a touch on the radio it stays hidden.
+  box.addEventListener('pointerdown', () => box.classList.add('by-pointer'));
+  box.addEventListener('keydown', () => box.classList.remove('by-pointer'));
+  window.addEventListener('pagehide', save);
+
+  box.style.setProperty('--station', station === 'all' ? 'var(--acc)' : colorOf(station));
+  domain = domainFor(station);
+  dialIndex = indexOf(ep);
+  if (domain[dialIndex].n !== ep) ({ t: time } = startOf(domain[dialIndex]));
+  ep = domain[dialIndex].n;
+  tuneKnob.setRange(0, domain.length - 1);
+  tuneKnob.set(dialIndex);
+  if (station !== 'all') answer = answerAt(ep, time);
+  show();
+
+  return {
+    save,
+    refresh: () => show(),
+    station: () => station,
+    setStation,
+    // Pauses the radio for another player.
+    pause() { if (on && ready && playing) player.pauseVideo(); },
+    // Plays a question's answer; a subject's station switches to all episodes for one outside it.
+    playQuestion(q) {
+      if (!BY_EP.get(q.ep).video) return false;
+      if (station !== 'all' && q.cat !== station) setStation('all');
+      jump(q.ep, q.start ?? 0, station === 'all' ? null : q);
+      return true;
+    },
+    // Carries on from episode n at time t, as the episode explorer hands over.
+    playAt(n, t) {
+      if (station !== 'all' && !answerAt(n, t)) setStation('all');
+      jump(n, t, station === 'all' ? null : answerAt(n, t));
+    },
+  };
+}
+const radioApi = RADIO_EPS.length ? createRadio(document.getElementById('radio')) : null;
+if (!radioApi) document.getElementById('radio').hidden = true;
+
+/* ---------- Settings: the theme, the radio and the transcript language, in a dialog from the sidebar ---------- */
+const settingsDialog = h('dialog', { class: 'settings', 'aria-labelledby': 'settings-title' });
+document.body.append(settingsDialog);
+// A click on the backdrop closes it, like Escape.
+settingsDialog.addEventListener('click', ev => { if (ev.target === settingsDialog) settingsDialog.close(); });
+function setPref(key, value) {
+  prefs[key] = value;
+  if (radioApi) { radioApi.save(); radioApi.refresh(); }
+  else { try { localStorage.setItem(RADIO_KEY, JSON.stringify({ ...savedRadio, ...prefs })); } catch (error) { /* storage unavailable */ } }
+}
+function settingRow(name, hint, control) {
+  return h('div', { class: 'setting' },
+    h('div', { class: 'setting-text' }, h('div', { class: 'setting-name', text: name }), hint ? h('div', { class: 'setting-hint', text: hint }) : null),
+    control);
+}
+function switchRow(name, hint, checked, onChange) {
+  const input = h('input', { class: 'switch', type: 'checkbox', role: 'switch', checked, on: { change: () => onChange(input.checked) } });
+  return h('label', { class: 'setting' },
+    h('span', { class: 'setting-text' }, h('span', { class: 'setting-name', text: name }), h('span', { class: 'setting-hint', text: hint })),
+    input);
+}
+function stationPicker() {
+  const picker = h('select', { class: 'select settings-select', 'aria-label': 'Station' },
+    h('option', { value: 'all', text: 'All episodes' }),
+    h('optgroup', { label: 'One subject’s answers' }, TOPICS.map(c => h('option', { value: c.id, text: `${c.name} · ${fmtInt(stationAnswers(c.id).length)}` }))));
+  picker.value = radioApi.station();
+  picker.addEventListener('change', () => radioApi.setStation(picker.value));
+  return picker;
+}
+function openSettings() {
+  const group = (title, ...rows) => h('section', { class: 'settings-group' }, h('h3', { text: title }), rows);
+  settingsDialog.replaceChildren(h('div', { class: 'settings-body' },
+    h('div', { class: 'settings-head' },
+      h('h2', { id: 'settings-title', text: 'Settings' }),
+      h('button', { class: 'icon-button', type: 'button', 'aria-label': 'Close settings', title: 'Close', text: '×', on: { click: () => settingsDialog.close() } })),
+    group('Appearance',
+      settingRow('Theme', 'Auto follows your device', segmented('Colour theme', THEMES.map(([v, l]) => [l, v]), currentTheme, applyTheme))),
+    radioApi ? group('Ganji FM radio',
+      settingRow('Up next', 'When an episode or answer ends, the radio goes straight on to the next older or newer one, a random one, or stops',
+        segmented('Up next', UP_NEXT.map(([v, l]) => [l, v]), prefs.upNext, v => setPref('upNext', v))),
+      settingRow('Station', 'All episodes, or one subject’s answers back to back', stationPicker()),
+      switchRow('Skip the intro', 'Tuning to an episode starts it at the first question', prefs.skipIntro, v => setPref('skipIntro', v)),
+      switchRow('Static while tuning', 'A soft hiss while the dial turns, like a real radio', prefs.static, v => setPref('static', v)),
+      settingRow('Question ▶ buttons', 'Open the episode explorer with its transcript, or play on the radio and stay on the page',
+        segmented('Question play buttons', [['Explorer', 'explorer'], ['Radio', 'radio']], prefs.playOn, v => { setPref('playOn', v); if (state.tab !== 'episode') render(); }))) : null,
+    SCRIPTS.length > 1 ? group('Transcripts',
+      settingRow('Language', 'For transcripts and the openings of questions', segmented('Transcript language', SCRIPTS.map(sc => [SCRIPT_NAMES[sc], sc]), state.script, v => {
+        // Re-render to show it, keeping the episode explorer's place and whether it was playing.
+        if (state.tab === 'episode' && session) {
+          state.t = Math.floor(session.time) || null;
+          try { state.play = !!session.player && session.player.getPlayerState() === 1; } catch (error) { state.play = false; }
+        }
+        setScript(v);
+        render();
+      }))) : null,
+    h('div', { class: 'settings-foot' },
+      h('span', { class: 'muted', text: 'Kept in this browser' }),
+      h('button', { class: 'primary-button', type: 'button', text: 'Done', on: { click: () => settingsDialog.close() } }))));
+  settingsDialog.showModal();
+}
+document.getElementById('settings-button').addEventListener('click', openSettings);
 
 /* ---------- About ---------- */
 // A card whose body stays folded away until asked for: reference tables that would crowd the page.
@@ -2389,7 +3372,8 @@ function renderAbout(panel) {
       h('li', {}, strong('See exact numbers'), ': every chart has a Table button.'),
       h('li', {}, strong('Play any moment'), ': a ▶ time opens the episode explorer and plays from that point.'),
       h('li', {}, strong('Share a view'), ': the address keeps the page, the filter and the playback time.'),
-      h('li', {}, strong('Light or dark'), ': switch the theme at the bottom of the sidebar.')));
+      radioApi ? h('li', {}, strong('Listen while you browse'), ': Ganji FM, at the bottom of the sidebar, plays whole episodes or one subject’s answers back to back, and keeps going as you move between sections.') : null,
+      h('li', {}, strong('Light or dark'), ': pick a theme in Settings, at the bottom of the sidebar.')));
   panel.append(intro.el, guide.el);
 
   const made = card({ title: 'How the data was made', span: 'span-6' });

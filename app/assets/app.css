@@ -22,9 +22,10 @@ code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-siz
 /* ---------- Shell: sidebar rail + main column ---------- */
 .shell { display: grid; grid-template-columns: 296px minmax(0, 1fr); min-height: 100vh; min-height: 100dvh; }
 /* The rail is as tall as the space the browser really shows (100dvh leaves out its address bar), so the page never
-   has to scroll to reach either end of it. The brand and the foot stay put, and the sections scroll between them. */
+   has to scroll to reach either end of it. The brand and the foot stay put, and the sections scroll between them.
+   When the radio leaves too little room for the sections, they keep a few rows and the whole rail scrolls. */
 .rail {
-  position: sticky; top: 0; height: 100vh; height: 100dvh; overflow: hidden;
+  position: sticky; top: 0; height: 100vh; height: 100dvh; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin;
   background: var(--rail); border-right: 1px solid var(--line);
   display: flex; flex-direction: column; gap: 6px; padding: 18px 14px;
 }
@@ -34,7 +35,7 @@ code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-siz
 .brand-name { font-weight: 700; font-size: 15.5px; letter-spacing: -0.015em; }
 .brand-sub { color: var(--muted); font-size: 12px; }
 /* It reaches the rail's edges so that scrolling does not cut off the current section's marker or a focus outline */
-.nav { flex: 0 1 auto; min-height: 0; margin: -4px -14px; padding: 4px 14px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; display: grid; gap: 2px; }
+.nav { flex: 0 1 auto; min-height: 128px; margin: -4px -14px; padding: 4px 14px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; display: grid; gap: 2px; }
 .nav-item {
   display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 12px; border: 0; border-radius: 10px;
   background: transparent; color: var(--ink-soft); font-weight: 500; text-align: left; cursor: pointer; position: relative;
@@ -78,7 +79,14 @@ code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-siz
 .tree-subs { grid-column: 2; display: grid; gap: 1px; margin: 2px 0 6px 11px; padding-left: 6px; border-left: 1px dashed var(--line-hot); }
 .tree-subs .tree-row { grid-template-columns: minmax(0, 1fr) auto; padding: 5px 7px; font-size: 12.5px; }
 .tree-all { grid-template-columns: 9px minmax(0, 1fr) auto; margin-left: 22px; width: calc(100% - 22px); }
-.rail-foot { flex: none; margin-top: auto; padding: 14px 8px 4px; border-top: 1px solid var(--line); display: grid; gap: 10px; }
+.rail-foot { flex: none; margin-top: auto; padding: 14px 8px 4px; border-top: 1px solid var(--line); display: grid; gap: 12px; }
+.rail-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rail-settings {
+  display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--surface); border-radius: 8px;
+  padding: 4px 10px 4px 8px; font-size: 12.5px; font-weight: 500; color: var(--ink-soft); cursor: pointer; transition: background-color 0.15s, border-color 0.15s;
+}
+.rail-settings:hover { color: var(--ink); background: var(--acc-wash); border-color: var(--acc-dim); }
+.rail-settings svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
 .rail-link { color: var(--ink-soft); text-decoration: none; font-size: 13px; }
 .rail-link:hover { color: var(--acc-hi); }
 .rail-note { margin: 0; color: var(--muted); font-size: 11.5px; line-height: 1.45; }
@@ -173,8 +181,6 @@ main { padding: 28px 32px 40px; flex: 1; }
 .segmented button { border: 0; border-radius: 7px; background: transparent; padding: 4px 11px; cursor: pointer; color: var(--muted); font-size: 12.5px; font-weight: 500; }
 .segmented button:hover { color: var(--ink); }
 .segmented button[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(16, 24, 40, 0.1); }
-.theme-switch { width: 100%; }
-.theme-switch button { flex: 1; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .chips + .chips { padding-top: 10px; border-top: 1px solid var(--line); }
 .chips-label { font-size: 11px; font-weight: 700; color: var(--muted); min-width: 92px; text-transform: uppercase; letter-spacing: 0.05em; }
@@ -454,7 +460,8 @@ td .dot { display: inline-block; margin-right: 6px; vertical-align: -1px; }
 .side { min-width: 0; }
 .player-card { gap: 14px; }
 .player-card > .card-head { margin-top: 2px; }
-.player-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 8px; overflow: hidden; }
+/* YouTube's embed rules need at least 200 × 200, so on a phone the frame stays 200 tall and the video letterboxes */
+.player-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; min-height: 200px; background: #000; border-radius: 8px; overflow: hidden; }
 .player-frame::before { content: "Loading the player…"; position: absolute; inset: 0; display: grid; place-items: center; color: #9a9a9a; font-size: 13px; }
 .player-frame iframe, .player-frame > div { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .player-fallback {
@@ -463,6 +470,7 @@ td .dot { display: inline-block; margin-right: 6px; vertical-align: -1px; }
 }
 .player-fallback strong { font-size: 18px; }
 .player-fallback span { max-width: 52ch; color: #e0e0e0; font-size: 13.5px; }
+.fallback-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 a.primary-button { display: inline-block; text-decoration: none; }
 .now-playing { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 12px 14px; border-radius: 8px; background: var(--acc-wash); border: 1px solid color-mix(in srgb, var(--acc) 28%, transparent); }
 .now-line { display: flex; gap: 10px; align-items: baseline; min-width: 0; }
@@ -547,6 +555,283 @@ a.primary-button { display: inline-block; text-decoration: none; }
 .peek .tt-title { margin-bottom: 3px; }
 .peek .tt-row strong { font-size: 12.5px; }
 
+/* ---------- Ganji FM: the radio at the bottom of the sidebar ----------
+   A valve radio of the 1950s in the theme's own colours: an arched dial window lit warm from below, with the
+   episode numbers round its curve and a needle that pivots up to them; a magic eye that glows green while it
+   plays; and a cloth speaker grille carrying the volume knob, the ON / OFF switch and the tuning knob. The
+   knobs are cream bakelite in the light theme and dark in the dark one, with gilt trim, all mixed from the
+   theme's surfaces. Everything is drawn with smooth gradients and vectors, so it stays sharp at any size. */
+.radio {
+  --station: var(--acc);
+  --metal-hi: color-mix(in srgb, var(--surface) 94%, var(--ink));
+  --metal-lo: color-mix(in srgb, var(--surface) 76%, var(--ink));
+  --sheen: color-mix(in srgb, var(--surface) 86%, #fff);
+  --panel: color-mix(in srgb, var(--surface-3) 82%, var(--surface-2));
+  --trim: color-mix(in srgb, var(--surface-3) 55%, #C29A5B);
+  --trim-hi: color-mix(in srgb, var(--surface) 55%, #E3C487);
+  --bake-hi: color-mix(in srgb, var(--surface) 80%, #E2C48F);
+  --bake: color-mix(in srgb, var(--surface-3) 68%, #B58E58);
+  --bake-lo: color-mix(in srgb, var(--surface-3) 45%, #7E5C34);
+  --cloth: color-mix(in srgb, var(--surface-2) 86%, #B48C55);
+  display: grid; gap: 12px; padding: 12px 12px 14px; border-radius: 20px 20px 16px 16px; border: 1px solid var(--line-hot);
+  background: linear-gradient(180deg, var(--surface) 0%, var(--surface-2) 100%);
+  box-shadow: inset 0 1px 0 var(--sheen), inset 0 0 0 3px color-mix(in srgb, var(--trim) 22%, transparent), 0 1px 2px rgba(16, 24, 40, 0.06), 0 14px 26px -18px rgba(16, 24, 40, 0.45);
+}
+
+.radio.by-pointer :focus-visible { outline: none; }
+
+/* The name plate: the logo, ringed in red while on air, the name, and the station under it */
+.radio-head { display: flex; align-items: center; gap: 10px; padding: 0 2px 0 1px; }
+.radio-logo { position: relative; width: 34px; height: 34px; flex: none; border-radius: 50%; }
+.radio-logo img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; box-shadow: 0 1px 3px rgba(16, 24, 40, 0.22), 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent); }
+.radio-logo::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid transparent; transition: border-color 0.25s, box-shadow 0.25s; }
+.radio.on .radio-logo::after { border-color: var(--line-hot); }
+.radio.playing .radio-logo::after { border-color: var(--acc); box-shadow: 0 0 10px -1px color-mix(in srgb, var(--acc) 55%, transparent); animation: radio-pulse 2.4s ease-in-out infinite; }
+@keyframes radio-pulse { 50% { box-shadow: 0 0 3px -1px color-mix(in srgb, var(--acc) 30%, transparent); } }
+.radio-name { display: grid; gap: 2px; min-width: 0; margin-right: auto; }
+.radio-name b { font: italic 700 17px/1.05 Georgia, "Times New Roman", serif; letter-spacing: 0.005em; color: var(--ink); white-space: nowrap; }
+.radio-name b span { margin-left: 2px; font: 700 10.5px/1 Georgia, "Times New Roman", serif; font-style: normal; letter-spacing: 0.22em; vertical-align: 2px; color: var(--acc-hi); }
+.radio-tagline { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: 10.5px; line-height: 1.2; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.radio-tagline > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.radio-tagline .dot { width: 6px; height: 6px; background: var(--station); }
+.radio-mini {
+  width: 26px; height: 26px; flex: none; display: grid; place-items: center; padding: 0; border-radius: 50%; cursor: pointer;
+  border: 1px solid var(--line-hot); background: linear-gradient(180deg, var(--surface), var(--surface-2)); color: var(--ink-soft);
+  box-shadow: inset 0 1px 0 var(--sheen), 0 1px 2px rgba(16, 24, 40, 0.12); transition: color 0.15s, box-shadow 0.15s;
+}
+.radio-mini:hover { color: var(--ink); }
+.radio-mini:active { transform: translateY(1px); }
+.radio-mini svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+.radio-expand { display: none; }
+.radio.folded :is(.radio-screen, .radio-glass, .radio-deck) { display: none; }
+.radio.folded .radio-power { color: var(--acc-hi); }
+.radio.folded { cursor: pointer; transition: box-shadow 0.15s; }
+.radio.folded:hover { box-shadow: inset 0 1px 0 var(--sheen), inset 0 0 0 3px color-mix(in srgb, var(--trim) 40%, transparent), 0 4px 14px -6px rgba(16, 24, 40, 0.35); }
+
+/* The display: recessed into the body, in the theme's own colours */
+.radio-glass {
+  display: grid; padding: 6px; border-radius: 13px; background: var(--panel);
+  box-shadow: inset 0 1px 3px rgba(16, 24, 40, 0.16), inset 0 0 0 1px color-mix(in srgb, var(--ink) 7%, transparent), 0 1px 0 var(--sheen);
+}
+/* The screen, like a television's: a gilt bezel round a softly curved glass that keeps its size. It shows the
+   tuning dial, or while the radio plays, YouTube's picture at least 200 × 200 as YouTube's rules need. The
+   picture switches on like a 90s television, a bright line opening into the picture, and off by collapsing to
+   a line and a dot. */
+.radio-screen {
+  position: relative; height: 216px; border-radius: 24px / 28px; overflow: hidden; isolation: isolate; background: #0A0B0D;
+  box-shadow: inset 0 0 0 3px var(--trim), inset 0 0 0 4px color-mix(in srgb, var(--ink) 16%, transparent), inset 0 0 26px rgba(16, 24, 40, 0.28), 0 1px 0 var(--sheen);
+}
+/* The glass: a curved reflection over the dial; it never lies over the picture */
+/* The test card, faded like an old broadcast, with fine scan lines over it */
+.standby { position: absolute; inset: 0; width: 100%; height: 100%; filter: saturate(0.72) brightness(0.9) contrast(0.96); transition: opacity 0.3s ease 0.45s; }
+.radio.screen .standby { opacity: 0; transition: opacity 0.15s ease 0s; }
+.standby-banner { fill: #0E0E0E; fill-opacity: 0.9; stroke: #EDEDED; stroke-width: 1.2; }
+.standby-text { font: 700 13.5px Georgia, "Times New Roman", serif; letter-spacing: 0.14em; fill: #F5F5F5; }
+.standby-brand { font: italic 700 10.5px Georgia, "Times New Roman", serif; letter-spacing: 0.04em; fill: #FF8A78; }
+.radio-screen::after {
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; border-radius: inherit;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.13) 0 1px, transparent 1px 3px), radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.38));
+}
+/* Snow, while the tuning knob turns */
+.screen-snow { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; opacity: 0; pointer-events: none; transition: opacity 0.15s; }
+.radio.tuning .screen-snow { opacity: 0.92; }
+.radio-window {
+  position: absolute; inset: 0; z-index: 3; min-width: 200px; min-height: 200px; border-radius: inherit; overflow: hidden; background: #000; visibility: hidden;
+}
+.radio.screen .radio-window { visibility: visible; animation: tv-on 0.6s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.radio.on:not(.screen) .radio-window { animation: tv-off 0.5s ease-in both; }
+/* The bright line of the tube while it switches */
+.radio-window::after { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, #fff, #E4EDFF 55%, #A9BFFF); }
+.radio.screen .radio-window::after { animation: tv-glow-on 0.6s ease-out both; }
+.radio.on:not(.screen) .radio-window::after { animation: tv-glow-off 0.5s ease-in both; }
+@keyframes tv-on {
+  0% { visibility: visible; transform: scale(0.02, 0.006); }
+  35% { transform: scale(1, 0.01); }
+  70%, 100% { visibility: visible; transform: scale(1, 1); }
+}
+@keyframes tv-off {
+  0% { visibility: visible; transform: scale(1, 1); opacity: 1; }
+  45% { transform: scale(1, 0.01); opacity: 1; }
+  80% { transform: scale(0.03, 0.01); opacity: 1; }
+  100% { visibility: hidden; transform: scale(0, 0); opacity: 0; }
+}
+@keyframes tv-glow-on { 0%, 35% { opacity: 1; } 80%, 100% { opacity: 0; } }
+@keyframes tv-glow-off { 0%, 20% { opacity: 0; } 45%, 100% { opacity: 1; } }
+.radio-window iframe, .radio-window > div { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.radio-fallback { display: grid; place-content: center; justify-items: center; gap: 7px; padding: 12px; text-align: center; color: #e0e0e0; font-size: 12px; line-height: 1.4; background: #111; }
+.radio-fallback strong { color: #fff; font-size: 13.5px; }
+.radio-fallback .primary-button { padding: 6px 12px; font-size: 12.5px; }
+.radio-fallback-note { color: #a9a9a9; font-size: 11px; }
+.radio-fallback code { background: rgba(255, 255, 255, 0.1); color: #f2f2f2; overflow-wrap: anywhere; }
+
+/* The episode in large segment digits with the time beside it, a hairline, then the title and one line about it */
+.radio-lcd { container: lcd / inline-size; position: relative; display: grid; gap: 3px; padding: 5px 6px 4px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.lcd-main { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; padding-bottom: 6px; margin-bottom: 4px; border-bottom: 1px solid var(--line-hot); }
+.lcd-ep { display: inline-flex; align-items: flex-end; gap: 7px; }
+.lcd-ep small { margin-bottom: 2px; font-size: 9px; font-weight: 700; letter-spacing: 0.16em; color: var(--muted); }
+.seg { display: block; height: 28px; width: auto; overflow: visible; }
+.seg polygon { fill: transparent; }
+.seg polygon.on { fill: var(--ink); }
+.lcd-clock { font: 600 11.5px/1 ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--muted); white-space: nowrap; }
+.lcd-clock > span:first-child { color: var(--ink); }
+.lcd-title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13.5px; font-weight: 650; line-height: 1.4; letter-spacing: -0.005em; }
+.lcd-title > span { display: inline-block; }
+/* Titles too long for the display scroll back and forth, like radio text, fading at its edges */
+.lcd-title.scroll { text-overflow: clip; -webkit-mask-image: linear-gradient(90deg, transparent, #000 6px, #000 calc(100% - 12px), transparent); mask-image: linear-gradient(90deg, transparent, #000 6px, #000 calc(100% - 12px), transparent); }
+.lcd-title.scroll > span { animation: lcd-marquee var(--dur, 10s) ease-in-out infinite alternate; }
+@keyframes lcd-marquee { 0%, 15% { transform: translateX(0); } 85%, 100% { transform: translateX(var(--shift, 0)); } }
+.lcd-sub { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 11.5px; color: var(--muted); }
+.lcd-subtext { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lcd-sub .lcd-clock { flex: none; }
+/* The level meter: a needle swinging over a printed scale, red at the top */
+.magic-eye { display: block; flex: none; width: 40px; height: 40px; overflow: visible; }
+.eye-bezel { fill: #101512; stroke: var(--trim); stroke-width: 3; }
+.eye-glow { fill: url(#ganji-eye-glow); opacity: 0.16; transition: opacity 0.4s; }
+.eye-core { stop-color: color-mix(in srgb, var(--h3) 45%, #fff); }
+.eye-edge { stop-color: var(--h3); }
+.eye-shadow { fill: #08110D; }
+.eye-cap { fill: #1B1F1D; stroke: #2E3431; stroke-width: 1.5; }
+.radio.on .eye-glow { opacity: 0.6; }
+.radio.playing .eye-glow { opacity: 1; }
+.radio.playing .magic-eye { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--h3) 65%, transparent)); }
+.lcd-sub .dot { width: 6px; height: 6px; }
+/* Between stations the display flickers behind a veil of static */
+.radio.tuning .radio-lcd::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: 6px;
+  background: repeating-linear-gradient(0deg, color-mix(in srgb, var(--ink) 7%, transparent) 0 1px, transparent 1px 3px); animation: lcd-static 0.18s steps(3) infinite;
+}
+.radio.tuning :is(.lcd-title, .lcd-sub, .seg) { animation: lcd-flicker 0.16s steps(2) infinite; }
+@keyframes lcd-static { to { background-position: 0 3px; } }
+@keyframes lcd-flicker { 50% { opacity: 0.55; } }
+/* A narrow display, as when docked on a phone, keeps the episode, the time played and the title */
+@container lcd (max-width: 180px) {
+  .lcd-total, .lcd-sub .dot, .magic-eye { display: none; }
+  .lcd-main { padding-bottom: 5px; margin-bottom: 2px; gap: 6px; }
+  .seg { height: 22px; }
+  .lcd-ep small { display: none; }
+  .lcd-title { font-size: 12.5px; }
+}
+
+/* A crackle of static when the timeline moves to another question */
+.radio.crackle .radio-lcd { animation: lcd-flicker 0.14s steps(2) 2; }
+
+/* The timeline: a band per question in its subject's colour, time marks and the playhead */
+.radio-timeline {
+  margin: 6px -6px -6px; padding: 9px 12px 7px; border-top: 1px solid var(--line-hot); border-radius: 0 0 13px 13px;
+  cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.radio-timeline:focus-visible { outline-offset: -3px; }
+.tl-track { position: relative; height: 16px; }
+.tl-svg { position: absolute; left: 0; top: 0; display: block; overflow: visible; }
+.tl-band { opacity: 0.9; }
+.tl-band.tl-intro { fill: var(--line-hot); opacity: 1; }
+.tl-tick { stroke: var(--line-hot); stroke-width: 1; shape-rendering: crispEdges; }
+.tl-tick.major { stroke: var(--muted); }
+.tl-head { position: absolute; top: -3px; bottom: 0; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--acc); pointer-events: none; }
+.tl-head::before { content: ""; position: absolute; top: -2px; left: 50%; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 0 2px var(--panel), 0 1px 3px rgba(16, 24, 40, 0.35); }
+.tl-labels { position: relative; height: 11px; margin-top: 3px; }
+.tl-labels span { position: absolute; top: 0; transform: translateX(-50%); font-size: 9.5px; font-weight: 600; line-height: 1; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tl-labels span:first-child { transform: none; }
+
+/* The front: a woven speaker cloth in a gilt frame, carrying the knobs and the switch */
+.radio-deck {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 12px; border-radius: 14px;
+  background-color: var(--cloth);
+  background-image:
+    repeating-linear-gradient(0deg, color-mix(in srgb, var(--ink) 8%, transparent) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--ink) 6%, transparent) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.18), transparent 70%);
+  box-shadow: inset 0 0 0 2px var(--trim), inset 0 0 0 3px color-mix(in srgb, var(--ink) 12%, transparent), inset 0 4px 10px -4px rgba(16, 24, 40, 0.35), 0 1px 0 var(--sheen);
+}
+
+/* Knobs: matte black bakelite chicken-heads on gilt plates. Volume points round 0 to 10; tuning, with a red
+   inlay, clicks round evenly spaced ticks. Bakelite is the one material here that keeps its own colour in
+   both themes. */
+.rotary { --size: 78px; position: relative; flex: none; width: var(--size); height: var(--size); }
+.knob-cap { position: absolute; inset: 0; border-radius: 50%; cursor: grab; touch-action: none; }
+.knob-cap.turning { cursor: grabbing; }
+.knob-cap:focus-visible { outline-offset: 2px; }
+.knob-svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.plate-hi { stop-color: color-mix(in srgb, var(--trim-hi) 40%, var(--trim)); }
+.plate-lo { stop-color: var(--trim); }
+.knob-plate { stroke: color-mix(in srgb, var(--trim) 55%, #000); stroke-width: 0.8; filter: drop-shadow(0 1px 1.5px rgba(16, 24, 40, 0.35)); }
+.knob-tick { stroke: color-mix(in srgb, #1A140E 60%, var(--trim)); stroke-width: 1; stroke-linecap: round; }
+.knob-tick.major { stroke: #1A140E; stroke-width: 1.5; }
+.knob-num { font: italic 700 9.5px Georgia, "Times New Roman", serif; fill: #1A140E; }
+.bake-hi { stop-color: #3D3129; }
+.bake-mid { stop-color: #251C16; }
+.bake-lo { stop-color: #120D0A; }
+.knob-shadow { filter: drop-shadow(0 3px 2.5px rgba(0, 0, 0, 0.45)); }
+.knob-rotor { transform-origin: 50px 50px; transition: transform 0.1s ease-out; }
+.knob-cap.turning .knob-rotor { transition: transform 0.04s linear; }
+.knob-skirt, .knob-head { stroke: #050403; stroke-width: 0.6; }
+.knob-inlay { stroke: #F3E9D8; stroke-width: 2.6; stroke-linecap: round; }
+.knob-inlay.red { stroke: var(--acc); }
+.knob-rivet { fill: var(--trim-hi); stroke: var(--trim); stroke-width: 0.8; }
+.knob-cap:hover .knob-shadow, .knob-cap.turning .knob-shadow { filter: drop-shadow(0 3px 2.5px rgba(0, 0, 0, 0.45)) brightness(1.12); }
+
+/* The switch: a chrome bat lever on a gilt plate engraved ON and OFF, with a jewel pilot lamp above that
+   glows while the radio plays */
+.radio-switch { position: relative; flex: none; display: grid; justify-items: center; gap: 7px; padding: 2px 0; border: 0; border-radius: 10px; background: transparent; cursor: pointer; color: var(--ink); }
+.radio-switch:focus-visible { outline-offset: 2px; }
+.switch-lamp {
+  width: 13px; height: 13px; border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, color-mix(in srgb, var(--acc) 30%, #4A1E14), #2A100A 75%);
+  box-shadow: 0 0 0 2px var(--trim), 0 0 0 3px color-mix(in srgb, var(--ink) 18%, transparent), inset 0 1px 2px rgba(0, 0, 0, 0.5);
+  transition: background 0.25s, box-shadow 0.25s;
+}
+.radio-switch.up .switch-lamp {
+  background: radial-gradient(circle at 40% 35%, #FFE0B0, color-mix(in srgb, var(--acc) 85%, #FFB36B) 60%, var(--acc-hi));
+  box-shadow: 0 0 0 2px var(--trim), 0 0 0 3px color-mix(in srgb, var(--ink) 18%, transparent), 0 0 10px 2px color-mix(in srgb, var(--acc) 60%, transparent);
+}
+.switch-plate {
+  display: grid; justify-items: center; gap: 3px; width: 34px; padding: 4px 0 5px; border-radius: 7px;
+  background: radial-gradient(circle at 40% 25%, var(--trim-hi), var(--trim) 80%);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5), 0 1px 3px rgba(16, 24, 40, 0.35);
+  font: 700 7.5px/1 Georgia, "Times New Roman", serif; letter-spacing: 0.12em; color: color-mix(in srgb, var(--ink) 75%, var(--trim));
+}
+.switch-slot { position: relative; width: 10px; height: 26px; border-radius: 5px; background: #1A1A1A; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6); }
+.switch-lever {
+  position: absolute; left: 50%; bottom: 50%; width: 8px; height: 17px; margin-left: -4px; border-radius: 4px 4px 3px 3px; transform-origin: 50% 100%;
+  background: linear-gradient(90deg, #8D9299, #F2F4F7 45%, #A9AEB5 75%, #70757C);
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.45); transform: scaleY(-1); transition: transform 0.18s cubic-bezier(0.5, 1.6, 0.6, 1);
+}
+.radio-switch.up .switch-lever { transform: scaleY(1); }
+.radio-switch:active .switch-plate { filter: brightness(0.97); }
+
+/* The episode explorer's hand-over to the radio */
+.radio-handoff { display: inline-flex; align-items: center; gap: 7px; }
+.radio-handoff svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- Settings ---------- */
+.settings {
+  width: min(500px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; overflow: auto;
+  border: 1px solid var(--line-hot); border-radius: 16px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow);
+}
+.settings::backdrop { background: rgba(0, 0, 0, 0.45); }
+.settings-body { display: grid; gap: 20px; padding: 18px 20px 20px; }
+.settings-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.settings-head h2 { font-size: 18px; letter-spacing: -0.01em; }
+.settings-group h3 { margin-bottom: 4px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.setting { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 11px 0; border-top: 1px solid var(--line); }
+label.setting { cursor: pointer; }
+.setting-text { display: grid; gap: 1px; min-width: 0; }
+.setting-name { font-size: 13.5px; font-weight: 600; }
+.setting-hint { font-size: 12px; line-height: 1.4; color: var(--muted); }
+.setting > .segmented { flex: none; }
+.settings-select { flex: none; width: 210px; max-width: 100%; height: 34px; cursor: pointer; }
+.switch {
+  appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 38px; height: 22px; margin: 0; border-radius: 999px;
+  background: var(--line-hot); cursor: pointer; transition: background-color 0.15s;
+}
+.switch::before { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3); transition: transform 0.15s; }
+.switch:checked { background: var(--acc-hi); }
+.switch:checked::before { transform: translateX(16px); }
+.settings-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 4px; font-size: 12.5px; }
+@media (max-width: 560px) {
+  .setting:has(> .segmented) { flex-wrap: wrap; }
+}
+
 /* ---------- Responsive ---------- */
 @media (max-width: 1440px) {
   .span-3 { grid-column: span 6; }
@@ -559,8 +844,27 @@ a.primary-button { display: inline-block; text-decoration: none; }
 }
 @media (max-width: 960px) {
   .shell { grid-template-columns: minmax(0, 1fr); }
-  .rail { position: fixed; inset: 0 auto 0 0; width: 300px; z-index: 40; transform: translateX(-100%); transition: transform 0.2s ease; box-shadow: var(--shadow); }
-  .rail.open { transform: none; }
+  /* The drawer slides by its left edge, not a transform, so that the radio inside it can dock to the screen */
+  .rail { position: fixed; inset: 0 auto 0 0; left: -320px; width: 300px; z-index: 40; transition: left 0.2s ease; }
+  .rail.open { left: 0; box-shadow: var(--shadow); }
+  /* While the radio is on and the drawer is closed, it docks at the bottom of the screen, its player in view.
+     Opening the drawer brings back the whole radio. */
+  .rail:not(.open) .radio.on {
+    position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); max-width: 620px; margin-inline: auto;
+    grid-template-columns: 200px minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: "win head" "win lcd" "win deck";
+    gap: 8px 10px; padding: 8px; box-shadow: inset 0 1px 0 var(--sheen), var(--shadow);
+  }
+  .rail:not(.open) .radio.on .radio-glass { display: contents; }
+  .rail:not(.open) .radio.on .radio-screen { grid-area: win; width: 200px; height: 200px; border-radius: 14px; }
+  .rail:not(.open) .radio.on .radio-head { grid-area: head; }
+  .rail:not(.open) .radio.on .radio-lcd { grid-area: lcd; padding: 5px 7px 7px; border-radius: 10px; background: var(--panel); box-shadow: inset 0 1px 3px rgba(16, 24, 40, 0.16), inset 0 0 0 1px color-mix(in srgb, var(--ink) 7%, transparent); }
+  .rail:not(.open) .radio.on .radio-deck { grid-area: deck; align-self: stretch; justify-content: center; align-items: center; gap: 8px; padding: 6px 10px; }
+  /* Paused, the window folds away and the dock shrinks to the display beside the dials */
+  .rail:not(.open) .radio.on:not(.screen) { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; grid-template-areas: "head head" "lcd deck"; }
+  .rail:not(.open) .radio.on:not(.screen) .radio-screen { display: none; }
+  .rail:not(.open) .radio.on :is(.radio-timeline, .radio-tagline, .rotary) { display: none; }
+  .rail:not(.open) .radio.on .radio-expand { display: grid; }
+  body:has(.rail:not(.open) .radio.on) main { padding-bottom: calc(250px + env(safe-area-inset-bottom, 0px)); }
   .icon-button.rail-close, .icon-button.menu-button { display: inline-grid; }
   .topbar { padding: 12px 16px; flex-wrap: wrap; }
   .topbar-actions { width: 100%; }
@@ -591,6 +895,21 @@ a.primary-button { display: inline-block; text-decoration: none; }
   .rail { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
   .nav { flex: none; overflow: visible; }
 }
+/* On a phone the dock's top row tightens to fit beside the player */
+@media (max-width: 440px) {
+  .rail:not(.open) .radio.on .radio-head { gap: 6px; padding-left: 1px; }
+  .rail:not(.open) .radio.on .radio-name b { font-size: 13.5px; }
+  .rail:not(.open) .radio.on .radio-logo { width: 26px; height: 26px; }
+  .rail:not(.open) .radio.on .radio-mini { width: 24px; height: 24px; }
+}
+/* A wider dock has room for the knobs as well */
+@media (min-width: 600px) and (max-width: 960px) {
+  .rail:not(.open) .radio.on .rotary { display: block; --size: 60px; }
+}
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; scroll-behavior: auto !important; }
+  .radio, .radio * { animation: none !important; }
+  .radio.tuning .radio-lcd::after, .radio-window::after { display: none; }
+  .lcd-title.scroll { text-overflow: ellipsis; -webkit-mask-image: none; mask-image: none; }
+  .lcd-title.scroll > span { display: inline; }
 }

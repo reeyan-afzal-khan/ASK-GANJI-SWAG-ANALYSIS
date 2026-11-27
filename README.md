@@ -103,7 +103,7 @@ bash ganji-model/run.sh finetune --data my_questions.jsonl --save my-model
 
 ## The app
 
-Plain HTML and JavaScript. Open `app/index.html`, or preview with `bash app/run.sh --serve` (the built-in video player needs the preview).
+Plain HTML and JavaScript. Open `app/index.html`, or preview with `bash app/run.sh --serve`. The built-in player and the Ganji FM radio need the preview or the published site, because YouTube won't play inside a page opened from a file. On Windows, `python app\tools\build_data.py --skip-build` previews it without rebuilding.
 
 | Section | Shows |
 | --- | --- |
@@ -114,6 +114,7 @@ Plain HTML and JavaScript. Open `app/index.html`, or preview with `bash app/run.
 | Episodes | Length, pace and subjects of every episode |
 | Episode explorer | The video with a live transcript, Roman Urdu or English |
 | About | How to use the app and how the data was made |
+| Ganji FM | A radio in the sidebar: whole episodes, or one subject's answers back to back, while you browse |
 
 Run `bash app/run.sh` again after changing the subtitles, the labels (`app/tools/question_labels.json`), the categories (`app/tools/config.json`) or the colours (`app/skins/`).
 
@@ -123,4 +124,19 @@ Run `bash app/run.sh` again after changing the subtitles, the labels (`app/tools
 - [CrisperWhisper](https://github.com/nyrahealth/CrisperWhisper/blob/main/DOCS.md) and its [2.0 Large model](https://huggingface.co/nyralabs/CrisperWhisper2.0_large)
 - [Urdu-to-Roman model](https://huggingface.co/Mavkif/m2m100_rup_ur_to_rur)
 
-Model and media licences belong to their owners.
+## Disclaimer and legal notice
+
+Ask Ganji Swag Analytics is an unofficial, non-commercial fan project. It is not made, endorsed or sponsored by Ask Ganji Swag or anyone involved in the show. The show's name, logo, episodes and words belong to their creators, and the models listed above belong to their owners, each under its own licence.
+
+**What it shares, and what it doesn't**
+
+- **No video or audio.** An episode's audio is downloaded only to be transcribed on the maintainer's computer, and is deleted once its subtitles are made. No audio or video is kept in this repository or served by the site.
+- **Playback stays on YouTube.** Episodes play only in YouTube's own embedded player, in privacy-enhanced mode and within YouTube's embed rules: the player is shown on the page at 200 × 200 pixels or more whenever it plays, and the site offers no hidden, audio-only or background playback. If a video is removed, made private or closed to embedding, it stops playing here too.
+- **Subtitles.** The transcripts and translations are machine-made from each episode, in full, so their words belong to the show. They are shared to make the episodes searchable and accessible, and in the app every line links back to its moment in the original video.
+- **Questions.** The titles come from the videos' own chapters and descriptions.
+- **Analysis.** The categories, counts, charts, word statistics and the Ganji model are this project's own work.
+- **No money.** The site itself shows no ads, has no sign-ups and asks for no payment.
+
+**The basis it relies on.** The project uses the show for research, commentary and accessibility. It studies what viewers ask, points people to the original videos rather than replacing them, credits the creators throughout, and earns nothing. These are the purposes that copyright exceptions such as fair use (United States) and fair dealing (Pakistan, India, the United Kingdom) exist for. Whether a particular use qualifies is decided case by case, though, so this is the project's good-faith reading, not a guarantee and not legal advice.
+
+**Rights holders.** If you own the rights to anything here and want it changed or removed, [open an issue](https://github.com/reeyan-afzal-khan/ASK-GANJI-SWAG-ANALYSIS/issues) and I will comply.

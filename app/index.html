@@ -11,6 +11,8 @@
 <meta property="og:image" content="assets/logo.png">
 <meta name="theme-color" content="#FB4D3A">
 <meta name="author" content="Reeyan-Afzal-Khan">
+<!-- The published app. Opened from disk, where YouTube will not play embedded, the players link here instead. -->
+<link rel="canonical" href="https://reeyan-afzal-khan.github.io/ASK-GANJI-SWAG-ANALYSIS/app/">
 <link rel="icon" href="assets/logo.png">
 <link rel="stylesheet" href="assets/theme.css">
 <link rel="stylesheet" href="assets/app.css">
@@ -28,8 +30,13 @@
     </div>
     <nav class="nav" id="nav" aria-label="Sections"></nav>
     <div class="rail-foot">
-      <div class="segmented theme-switch" id="theme-switch" role="group" aria-label="Colour theme"></div>
-      <a id="playlist-link" class="rail-link" href="#" target="_blank" rel="noopener">YouTube playlist ↗</a>
+      <section class="radio" id="radio" aria-label="Ganji FM radio"></section>
+      <div class="rail-row">
+        <a id="playlist-link" class="rail-link" href="#" target="_blank" rel="noopener">YouTube playlist ↗</a>
+        <button class="rail-settings" id="settings-button" type="button" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"/></svg>Settings
+        </button>
+      </div>
       <p class="rail-note">An unofficial, fan-made analysis by <strong>Reeyan-Afzal-Khan</strong>. All episode content belongs to its creators.</p>
     </div>
   </aside>
