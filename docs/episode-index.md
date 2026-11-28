@@ -2906,6 +2906,20 @@
 
 </details>
 
+<details open>
+<summary><strong>Episode 245</strong></summary>
+
+1. [Youtube Comments](https://youtu.be/-szQG__j0v0?list=PLinUrn8TVRE-hm3-CsyoQaySKYbxLtG6B&t=1122)
+2. [Bad Relationship Se Pareshani](https://youtu.be/-szQG__j0v0?list=PLinUrn8TVRE-hm3-CsyoQaySKYbxLtG6B&t=1900)
+3. [A Sticky Situation with an Ex-Girlfriend](https://youtu.be/-szQG__j0v0?list=PLinUrn8TVRE-hm3-CsyoQaySKYbxLtG6B&t=2824)
+4. [From Kolkata: Cricket & Career](https://youtu.be/-szQG__j0v0?list=PLinUrn8TVRE-hm3-CsyoQaySKYbxLtG6B&t=4155)
+5. [What Other Pakistani Stories Are We Missing?](https://youtu.be/-szQG__j0v0?list=PLinUrn8TVRE-hm3-CsyoQaySKYbxLtG6B&t=5809)
+6. [After the Break](https://youtu.be/-szQG__j0v0?list=PLinUrn8TVRE-hm3-CsyoQaySKYbxLtG6B&t=7004)
+7. [Should I Withdraw My MBA & PhD Plans and UK Visa?](https://youtu.be/-szQG__j0v0?list=PLinUrn8TVRE-hm3-CsyoQaySKYbxLtG6B&t=7090)
+8. [Am I Building a Career or Just Protecting My Peace?](https://youtu.be/-szQG__j0v0?list=PLinUrn8TVRE-hm3-CsyoQaySKYbxLtG6B&t=8414)
+
+</details>
+
 
 
 

@@ -31,9 +31,9 @@ A new episode's audio waits in the root folder as `episode_NNN.mp3`, NNN being i
 
 `transcripts-urdu-roman/` + `transcripts-english/` + `docs/episode-index.md` + the labels checked by hand → `ganji-model/run.sh pretrain`, `train` → `ganji-model/weights/` → `ganji-model/run.sh label` → the labels of new episodes
 
-The original transcription, in Urdu script, is a working file: `.cache/transcripts-urdu/` holds the SRTs of episodes made since it moved there, outside Git. `.cache/alignment/` also holds their words, so each later step works with or without the SRT. Episodes 1–242 have no SRT there; theirs are in the Git history as `urdu_transcript_crisper/` (commit `91c2afd`).
+The original transcription, in Urdu script, is a working file: `.cache/transcripts-urdu/` holds the SRTs of episodes made since it moved there, outside Git. `.cache/alignment/` also holds their words, so each later step works with or without the SRT. Episodes 1–242 have no SRT there; theirs are in the Git history as `urdu_transcript_crisper/` (commit `91c2afd`). Once an episode's subtitles are final, both may be deleted: the episode is then finished for good. Validation still checks its numbering, timing, single lines and Latin letters, pacing leaves it as it is, and the app hides its English/Urdu view (which needs the original for every episode). Its Urdu script cannot be rebuilt exactly from the Roman Urdu, which no longer tells apart letters such as س ص ث; the original or a new transcription from the audio can.
 
-Run scripts with Bash in Ubuntu/WSL2. Each resolves the repository root from its own location, so it also works when invoked by absolute path from another directory. Paths with spaces are quoted. Each numbered folder under `scripts/` contains its `run.sh` command and step-specific helpers or settings. `scripts/.shared/` contains the shell environment helper, repository paths, subtitle parser and the management code shared by formatting, validation and tests. Run steps 01–02 once, then `scripts/add-episode.sh` for each new episode; step 08 runs code tests. The analytics app in `app/` is rebuilt with `bash app/run.sh`; it takes no lock because it only reads subtitles and writes `app/data/`. Runtime files are kept in the ignored `.cache/` folder. The shared `.ct2-batch.lock` prevents overlapping download, setup, transcription, romanization and formatting commands. Do not remove a lock to bypass a running process.
+Run scripts with Bash in Ubuntu/WSL2. Each resolves the repository root from its own location, so it also works when invoked by absolute path from another directory. Paths with spaces are quoted. Each numbered folder under `scripts/` contains its `run.sh` command and step-specific helpers or settings. `scripts/.shared/` contains the shell environment helper, repository paths, subtitle parser and the management code shared by formatting, validation and tests. Run step 01 once (it runs step 02 too), then `scripts/add-episode.sh` for each new episode; hints in error messages name commands that work from the folder you ran them in; step 08 runs code tests. The analytics app in `app/` is rebuilt with `bash app/run.sh`; it takes no lock because it only reads subtitles and writes `app/data/`. Runtime files are kept in the ignored `.cache/` folder. The shared `.ct2-batch.lock` prevents overlapping download, setup, transcription, romanization and formatting commands. Do not remove a lock to bypass a running process.
 
 ## Commands
 
@@ -42,8 +42,8 @@ Every entry point takes `--help`. `scripts/.shared/common.sh` and the Python fil
 | Command | Purpose |
 | --- | --- |
 | `bash scripts/add-episode.sh [--episodes 243,244]` | The newest playlist episode, from download to the app |
-| `bash scripts/01-setup/run.sh [all\|transcription\|roman\|download]` | Install ffmpeg and prepare the Linux environments and yt-dlp |
-| `bash scripts/02-download-model/run.sh` | Fetch the pinned Roman Urdu model and tokenizer (skips files already in `.cache/roman-model/`) |
+| `bash scripts/01-setup/run.sh [check\|download\|transcription\|roman\|models]` | Everything at once with no argument: ffmpeg, yt-dlp, the Linux environments and the models; `check` only reports what is missing |
+| `bash scripts/02-download-model/run.sh [all\|roman\|crisper]` | Fetch the pinned Roman Urdu model and CrisperWhisper 2.0 Large, skipping what is already there |
 | `bash scripts/03-download-audio/run.sh [NUMBER VIDEO_URL]` | Download new playlist episodes and add their questions to the index, or one chosen video |
 | `bash scripts/04-transcribe/run.sh` | Transcribe MP3 episodes that have no subtitles yet |
 | `bash scripts/05-romanize/run.sh` | Convert missing outputs to single-line Roman Urdu |
@@ -62,7 +62,7 @@ bash scripts/03-download-audio/run.sh
 bash scripts/03-download-audio/run.sh 243 "https://www.youtube.com/watch?v=VIDEO_ID"
 ```
 
-A video in the playlist is new when the index does not list it. Its episode number comes from its title (`... | Ask Ganjiswag #243`), or else it is the next number after the highest in the index; a place in the playlist is not used, since a removed video would shift every place after it. yt-dlp works in `.cache/downloads/`, where the video's metadata stays as `episode_NNN.info.json`, so a download that stops leaves nothing in the root folder; only the finished audio moves there. Audio already in the root folder is used as it is, and an episode that has both subtitles is not downloaded again: only its chapters are read.
+A video is known by its ID, never by its title: the channel may rename a video, and YouTube may show different versions of a title at once (the playlist and the video page can disagree within one run), so each `New:` line names the video ID too. A video in the playlist is new when the index does not list its ID. Once downloaded, it keeps the number it was downloaded under, whatever its title becomes: `.cache/downloads/episode_NNN.info.json` ties the two until the index does. Otherwise its number comes from its title (`... | Ask Ganjiswag #243`), or else it is the next free number, oldest video first whichever way the playlist is sorted; a place in the playlist is not used, since a removed video would shift every place after it. When two new videos would get the same number, or a title gives a number the index already holds for another video (a re-upload, or a typo), nothing is guessed: each run reports them as `[CHECK]` with their IDs and leaves them alone until you add one with `bash scripts/03-download-audio/run.sh NUMBER URL`. A download never goes under a number that was downloaded from another video. yt-dlp works in `.cache/downloads/`, where the video's metadata stays as `episode_NNN.info.json`, so a download that stops leaves nothing in the root folder; only the finished audio moves there. Audio already in the root folder is used as it is, and an episode that has both subtitles is not downloaded again: only its chapters are read.
 
 The video's chapters become the episode's block in `docs/episode-index.md`, or the timestamps in its description if it has no chapters. Intro and outro chapters are left out, and the comments chapter is named Youtube Comments, as everywhere in the index. For episodes 236–242 this gives the questions the index holds, with the same titles, in the same order and within two seconds. What the index already holds is never changed, so hand edits are safe. A video with no chapters yet is reported and gets no block; the next run tries again.
 
@@ -127,7 +127,7 @@ bash scripts/06-format/run.sh --translate --repair
 
 ## Validation
 
-Validation checks that every source episode has a corresponding Roman output, each cue contains one text line, cue IDs and timestamps match, non-Latin letters are absent, and existing English text is retained. It writes `.cache/reports/validation.json` and exits nonzero on failure; `--episodes` limits it to selected episodes.
+Validation checks that every source episode has a corresponding Roman output, each cue contains one text line, cue IDs and timestamps match, non-Latin letters are absent, and existing English text is retained. It writes `.cache/reports/validation.json` and exits nonzero on failure; `--episodes` limits it to selected episodes. An episode with no original kept (neither its SRT nor its alignment cache) is counted as such and checked for everything that needs no original: consecutive cue numbers, no overlaps, one line per cue and Latin letters only.
 
 Roman files paced by step 06 no longer share the source's cue timings, so for them validation checks instead that cues are numbered consecutively, never overlap and stay within the source's time (widened by passages added for missed speech, which include intros and outros the original run skipped), and that every English word survives in order. The exceptions are stitching duplicates and decoding loops, which pacing may leave out; both are found from the original transcript alone, so this check works without the cache. While the alignment cache is present, words that differ from it are listed as hand corrections: a warning, not an error. For an episode without its original SRT, the original cues come from the alignment cache, which holds them word for word, and every episode with either one must have its Roman file. When `transcripts-english/` exists, each of its files must belong to a Roman file and be numbered in order, one line per cue, without overlaps.
 
@@ -153,14 +153,22 @@ Romanization, formatting and validation also accept `--episodes`. Use `--source`
 
 ## Setup on a new machine
 
-Use Ubuntu/WSL2 with an NVIDIA GPU and a CUDA-compatible Windows driver.
+Use Ubuntu/WSL2 with an NVIDIA GPU and a CUDA-compatible Windows driver. One command sets up everything; the first run downloads about 12 GB, and running it again skips what is done:
 
 ```bash
 bash scripts/01-setup/run.sh
-bash scripts/02-download-model/run.sh
+bash scripts/01-setup/run.sh check   # reports what is missing, installs nothing
 ```
 
-Setup installs `ffmpeg` and `python3-venv` with apt if they are missing (with `sudo` unless you are root), then creates one environment each for transcription and Romanization, with Python 3.12 and the repository's pinned stack, and one for downloads. The download environment, `~/.venvs/yt-dlp`, holds yt-dlp and Deno, the JavaScript runtime it needs for YouTube's challenges; step 03 finds them there. They are not pinned, because yt-dlp has to keep up with YouTube: when downloads start failing, update them with `bash scripts/01-setup/run.sh download`. The environments live under the home folder of the user who runs setup, so run the pipeline as that same user. Transcription and Romanization use separate environments to protect the Crisper CT2 fork. Models, caches, reports, backups, logs, local environments, audio and video, model weights and archives are excluded from Git by folder and file type; subtitles, source code and the spelling glossary stay under version control.
+In order, setup:
+
+1. installs `ffmpeg` and `python3-venv` with apt if they are missing (with `sudo` unless you are root);
+2. creates the download environment, `~/.venvs/yt-dlp`, with yt-dlp and Deno, the JavaScript runtime yt-dlp needs for YouTube's challenges. They are not pinned, because yt-dlp has to keep up with YouTube: every setup run updates them, and `bash scripts/01-setup/run.sh download` does only that, for when downloads start failing;
+3. creates the transcription environment, `~/.venvs/ask-ganji-ct2`, with Python 3.12, CUDA torch and the pinned CrisperWhisper stack;
+4. creates the Romanization environment, `~/.venvs/ask-ganji-roman`, which the Ganji model also uses;
+5. runs step 02: the pinned Roman Urdu model into `.cache/roman-model/`, and CrisperWhisper 2.0 Large into the Hugging Face cache, converted once for CTranslate2 into `~/.cache/crisperwhisper/`. Transcription would fetch CrisperWhisper on its first run anyway, but English translation only looks for it in the cache.
+
+Setup stamps each Python environment with its requirements once `pip check` passes, and skips an environment whose stamp still matches; after the requirements change, the next run installs them again. `bash scripts/add-episode.sh` runs the same check before it starts, and offers to run setup when something is missing. The environments live under the home folder of the user who runs setup, so run the pipeline as that same user (the README opens Ubuntu as root). Transcription and Romanization use separate environments to protect the Crisper CT2 fork. Models, caches, reports, backups, logs, local environments, audio and video, model weights and archives are excluded from Git by folder and file type; subtitles, source code and the spelling glossary stay under version control.
 
 ## Transcription
 
@@ -205,7 +213,7 @@ The report is Roman Urdu only: `romanize.py --alignment` passes every heard pass
 
 ## English translation
 
-`scripts/06-format/translate.py` (`run.sh --translate`, in the transcription environment) translates speech to English with CrisperWhisper 2.0, the model that made the transcription. It loads `nyralabs/CrisperWhisper2.0_large` with transformers, from a Hugging Face cache or from `TRANSLATE_MODEL`, and runs Whisper's translate task (`<|ur|><|translate|>`) with timestamps. Windows hold whole Roman cues (at most 28 s, closed at any pause of 2 s, with 0.2 s of audio either side). A window under 4 s joins the window before it, or else the one after, if the two fit in 28 s: alone, a second of audio comes back as invented English ("Thank you very much." for "thoughts. So"). Windows holding only tags such as [UH] or [breath] are skipped. The rest are decoded greedily, eight at a time. As in Whisper, a window whose English compresses more than 2.4 times under zlib is decoded again at temperatures 0.2 and 0.4. That happens when the model, trained to transcribe verbatim, echoes a stutter ("over-over-over…"). Warmer tries were dropped: where every temperature failed, the warmest try was invented text.
+`scripts/06-format/translate.py` (`run.sh --translate`, in the transcription environment) translates speech to English with CrisperWhisper 2.0, the model that made the transcription. It loads `nyralabs/CrisperWhisper2.0_large` with transformers, from a Hugging Face cache (setup puts it there) or from `TRANSLATE_MODEL`, and runs Whisper's translate task (`<|ur|><|translate|>`) with timestamps. The model runs in float16, except the encoder's two input convolutions, which run in float32: on a Turing GPU (an NVIDIA T1000 with cuDNN 9.19), cuDNN's float16 kernel for the second one returns NaN for every window, which turned all the English into nonsense and then stopped the run on a CUDA assert. Windows hold whole Roman cues (at most 28 s, closed at any pause of 2 s, with 0.2 s of audio either side). A window under 4 s joins the window before it, or else the one after, if the two fit in 28 s: alone, a second of audio comes back as invented English ("Thank you very much." for "thoughts. So"). Windows holding only tags such as [UH] or [breath] are skipped. The rest are decoded greedily, eight at a time. As in Whisper, a window whose English compresses more than 2.4 times under zlib is decoded again at temperatures 0.2 and 0.4. That happens when the model, trained to transcribe verbatim, echoes a stutter ("over-over-over…"). Warmer tries were dropped: where every temperature failed, the warmest try was invented text.
 
 English that still looks wrong gets further tries. A window is doubtful when it still repeats, or holds Urdu or Hindi letters (the model sometimes writes an Urdu phrase inside English speech in Urdu or Devanagari script), or is empty, or has under a third as many words as the window's spoken Roman words, tags not counted. That last one is how it looks when the model stops at a switch between Urdu and English and drops the rest. A doubtful window is translated again as pieces of whole cues of about 10 s, and a piece that is still doubtful as pieces of about 5 s. Pieces replace what they were cut from when they do better. A try that neither repeats nor leaves English beats one that does, whatever its length; after that, fewer doubts win, then more words. In the first full run, 1,088 of 50,422 windows were thin, 26 still repeating, 9 not English and 5 empty.
 
@@ -298,12 +306,16 @@ The transcript folders keep their locations under the names above. User-deleted 
 
 | Symptom | Action |
 | --- | --- |
-| Missing environment | Run `bash scripts/01-setup/run.sh transcription` or `bash scripts/01-setup/run.sh roman` in the same Linux user account. |
-| yt-dlp or ffmpeg is missing, or yt-dlp fails | Run `bash scripts/01-setup/run.sh download`, which also updates yt-dlp, in the same Linux user account. |
+| Setup is not finished, or something is missing | Run `bash scripts/01-setup/run.sh` in the same Linux user account; `bash scripts/01-setup/run.sh check` lists what is missing. |
+| Setup was done, but as another Linux user | The check says which; open Ubuntu as that user (`wsl -d Ubuntu -u NAME`) or run setup again as yourself. |
+| yt-dlp fails | Run `bash scripts/01-setup/run.sh download`, which updates yt-dlp and Deno. |
+| `CrisperWhisper 2.0 not found` from the English step | Run `bash scripts/02-download-model/run.sh crisper`. |
+| `[CHECK] Left alone: video …` from the download | Two videos claim one episode number, or a title's number is already in the index for another video. Look at the videos, then add the right one with `bash scripts/03-download-audio/run.sh NUMBER https://youtu.be/VIDEO_ID`. |
+| `episode N was downloaded from video X, not Y` | That number belongs to another download. Pick another number; if the earlier download was the mistake, delete `.cache/downloads/episode_N.info.json` and `episode_N.mp3` (and any subtitles made from it) first. |
 | Episode has no chapters on YouTube yet | Run `bash scripts/add-episode.sh` again later; it only reads the chapters, since the episode has its subtitles. Until then the episode has no questions in the app. |
 | A question is in the wrong category | `bash ganji-model/run.sh label --review --episodes NUMBER`, then `bash app/run.sh`. |
 | No CUDA GPU | Check `nvidia-smi` in Windows and WSL. The installed Windows NVIDIA driver supplies WSL GPU support. |
-| Missing local Roman model | Run `bash scripts/02-download-model/run.sh`. |
+| Missing local Roman model | Run `bash scripts/02-download-model/run.sh roman`. |
 | Missing cached word | Omit `--cached-only` to generate candidates, or add a reviewed spelling to the glossary. |
 | Existing output skipped | Use `--overwrite` only when you want to regenerate it; it is backed up first. |
 | Validation warns about `�` | Listen to that moment in the episode's video; the missing character cannot be recovered by formatting. |

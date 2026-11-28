@@ -30,6 +30,24 @@ def alignment_for(path, source):
     data = json.loads(cache.read_text(encoding='utf-8'))
     return data if not original.is_file() or data.get('source_sha256') == sha256(original) else None
 
+def has_original(path, source):
+    """Whether any record of the episode's original transcription is kept: its SRT or its alignment cache.
+    A finished episode may have neither once they are deleted; its Roman and English files are then final."""
+    return (Path(source) / Path(path).name).is_file() or (ALIGNMENT / f'{Path(path).stem}.json').is_file()
+
+def check_structure(cues):
+    """Cues numbered from 1 without gaps, each ending after it starts, none overlapping the next."""
+    if [c.number for c in cues] != [str(n) for n in range(1, len(cues) + 1)]:
+        raise ValueError('Cue numbers are not consecutive')
+    spans = [span(c) for c in cues]
+    for cue, (start, end) in zip(cues, spans):
+        if end <= start:
+            raise ValueError(f'Cue {cue.number} ends before it starts')
+    for k in range(1, len(spans)):
+        if spans[k][0] < spans[k - 1][1]:
+            raise ValueError(f'Cue {cues[k].number} overlaps the cue before it')
+    return spans
+
 def original_cues(path, source):
     """The original transcription's cues for a Roman file, with its alignment cache (see alignment_for):
     from the source SRT, or once that folder is gone, from the cache, which holds them word for word."""
@@ -52,16 +70,8 @@ def check_paced(path, data, cues, before):
     episode's alignment cache, or None when it was made from another version of the source.
     Returns warnings: Roman words that differ from the alignment cache are hand corrections, kept.
     """
-    if [c.number for c in cues] != [str(n) for n in range(1, len(cues) + 1)]:
-        raise ValueError('Cue numbers are not consecutive')
-    spans = [span(c) for c in cues]
-    for cue, (start, end) in zip(cues, spans):
-        if end <= start:
-            raise ValueError(f'Cue {cue.number} ends before it starts')
-    for k in range(1, len(spans)):
-        if spans[k][0] < spans[k - 1][1]:
-            raise ValueError(f'Cue {cues[k].number} overlaps the cue before it')
-    applied = [s for s in data.get('supplements', []) if s.get('applied')] if data else []
+    spans = check_structure(cues)
+    applied =[s for s in data.get('supplements', []) if s.get('applied')] if data else []
     timing = [span(c) for c in before] + [(s['start'], s['end']) for s in applied]
     if spans[0][0] < min(start for start, _ in timing) - 0.5 or spans[-1][1] > max(end for _, end in timing) + 2.0:
         raise ValueError('Cues fall outside the timing of the source')
@@ -116,7 +126,7 @@ def check_english(folder, episodes=None):
     return {'files':len(files),'cues':cues_total,'errors':errors}
 
 def validate(folder, source, episodes=None):
-    results = []; errors = []; warnings = []
+    results = []; errors = []; warnings = []; final = 0
     files = select_files(folder, episodes)
     if not episodes:
         # The original transcription's episodes: its SRTs, and the alignment cache of those now gone.
@@ -130,6 +140,14 @@ def validate(folder, source, episodes=None):
                 raise ValueError('Subtitle text spans multiple lines')
             if any(non_latin(c.text) for c in cues):
                 raise ValueError('Non-Latin letters remain')
+            if not has_original(path, source):
+                # A finished episode whose original was deleted: everything that needs no original is checked.
+                check_structure(cues)
+                final += 1
+                corrupt = sum(c.text.count('�') for c in cues)
+                if corrupt: warnings.append(f'{path.name}: {corrupt} pre-existing replacement characters need audio review')
+                results.append({'file':path.name,'cues':len(cues),'paced':None,'sha256':hashlib.sha256(path.read_bytes()).hexdigest()})
+                continue
             before, data = original_cues(path, source)
             paced = [(c.number,c.timing) for c in cues] != [(c.number,c.timing) for c in before]
             if paced:
@@ -154,10 +172,14 @@ def validate(folder, source, episodes=None):
     # The English translation (step 06 --translate) keeps its own timing; it only needs to be sound.
     english=check_english(ENGLISH,episodes) if ENGLISH.is_dir() else None
     if english:errors.extend(english['errors'])
-    report={'files':len(files),'validated':len(results),'cues':sum(r['cues'] for r in results),'paced':sum(r['paced'] for r in results),'errors':errors,'warnings':warnings,'results':results,'english':english}
+    report={'files':len(files),'validated':len(results),'cues':sum(r['cues'] for r in results),'paced':sum(bool(r['paced']) for r in results),
+            'without_original':final,'errors':errors,'warnings':warnings,'results':results,'english':english}
     REPORTS.mkdir(parents=True,exist_ok=True)
     atomic_write(REPORTS/'validation.json', json.dumps(report,indent=2))
     print(f'Validated {len(results)}/{len(files)} files ({report["paced"]} paced); {report["cues"]:,} cues; {len(errors)} errors; {len(warnings)} warnings.')
+    if final:
+        print(f'{final} of them have no original transcription kept, so their cue numbering, timing, single lines and '
+              f'Latin letters were checked, not their words against the original.')
     for error in errors: print(error)
     if warnings: print('Warnings recorded in .cache/reports/validation.json.')
     return bool(errors)
@@ -248,9 +270,11 @@ def review(folder, source, episodes=None):
     return False
 
 def pace(folder, source, episodes=None, check=False):
-    """Rewrite Roman SRTs as evenly paced single-line cues from the cached word alignment."""
+    """Rewrite Roman SRTs as evenly paced single-line cues from the cached word alignment.
+    A finished episode with no original kept (has_original) has nothing to pace from and is left as it is."""
     pending=[]; stale=[]; before_all=[]; after_all=[]; repeats=[]; filled=[]; swapped=[]; marks=[]; unromanised=0
     for path in select_files(folder,episodes):
+        if not has_original(path,source):continue
         data=alignment_for(path,source)
         if data is None:
             stale.append(path.stem); continue

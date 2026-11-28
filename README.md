@@ -28,21 +28,26 @@
 
 ## Quick start
 
-Open Ubuntu from PowerShell:
+You need Windows with WSL2 (Ubuntu) and an NVIDIA GPU. In PowerShell, open Ubuntu in the project folder:
 
 ```powershell
+cd "$HOME\Desktop\ASK-GANJI-SWAG-ANALYSIS"
 wsl -d Ubuntu -u root
 ```
 
-Then, in Bash:
+Ubuntu starts in the same folder. On a new machine, set up once (about 12 GB of downloads; safe to run again):
 
 ```bash
-cd /mnt/c/Users/irvin/Desktop/ASK-GANJI-SWAG-ANALYSIS
-bash scripts/07-validate/run.sh   # check the subtitles
-bash app/run.sh --serve           # open the app at http://localhost:8765/
+bash scripts/01-setup/run.sh         # tools, Python environments and models
+bash scripts/01-setup/run.sh check   # what is still missing, if anything
 ```
 
-On a new machine, first run `bash scripts/01-setup/run.sh` and `bash scripts/02-download-model/run.sh`.
+Then:
+
+```bash
+bash scripts/add-episode.sh       # add the newest episode
+bash app/run.sh --serve           # open the app at http://localhost:8765/
+```
 
 ## Add a new episode
 
@@ -50,7 +55,7 @@ On a new machine, first run `bash scripts/01-setup/run.sh` and `bash scripts/02-
 bash scripts/add-episode.sh
 ```
 
-This takes the newest episode in the playlist all the way into the app. It needs the GPU. If it stops, run it again: finished work is skipped.
+This takes the newest episode in the playlist all the way into the app. It needs the GPU. It checks setup first, and offers to run it if something is missing. If it stops, run it again: finished work is skipped. From PowerShell in the project folder, `wsl -d Ubuntu -u root -- bash scripts/add-episode.sh` does the same in one line.
 
 | Part | What happens |
 | --- | --- |
@@ -76,8 +81,8 @@ bash app/run.sh
 
 | Step | What it does |
 | --- | --- |
-| 01 setup | Python environments, yt-dlp and ffmpeg (once) |
-| 02 download-model | Roman Urdu model (once) |
+| 01 setup | Everything below needs, once: ffmpeg, yt-dlp, the Python environments and the models; `check` reports what is missing |
+| 02 download-model | The Roman Urdu model and CrisperWhisper (setup runs it) |
 | 03 download-audio | Newest playlist episode: audio and questions |
 | 04 transcribe | Speech to text with CrisperWhisper (GPU) |
 | 05 romanize | Urdu script to Roman Urdu |

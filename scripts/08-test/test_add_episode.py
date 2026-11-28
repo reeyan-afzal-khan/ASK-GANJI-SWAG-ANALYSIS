@@ -55,14 +55,61 @@ class NewEpisodeTests(unittest.TestCase):
         index={1:[('A','a',0)],2:[('B','b',0)]}
         entries=[{'id':'a','title':'x | Ask Ganjiswag #1'},{'id':'b','title':'y | Ask Ganjiswag #2'},
                  {'id':'d','title':'w | Ask Ganjiswag #4'},{'id':'c','title':'z | Ask Ganjiswag #3'}]
-        self.assertEqual([n for n,_,_ in download.new_episodes(entries,index)],[3,4])
-        self.assertEqual(download.new_episodes(entries[:2],index),[])
+        self.assertEqual([n for n,_,_ in download.new_episodes(entries,index)[0]],[3,4])
+        self.assertEqual(download.new_episodes(entries[:2],index),([],[]))
 
     def test_title_without_a_number_takes_the_next_one(self):
         # The playlist lost a video, so places would say 2 and 3 here.
         index={1:[('A','a',0)],5:[('E','e',0)]}
         entries=[{'id':'a','title':'x'},{'id':'e','title':'y'},{'id':'f','title':'A special | Ask Ganjiswag'},{'id':'g','title':None}]
-        self.assertEqual(download.new_episodes(entries,index),[(6,'f','A special | Ask Ganjiswag'),(7,'g','')])
+        self.assertEqual(download.new_episodes(entries,index),([(6,'f','A special | Ask Ganjiswag'),(7,'g','')],[]))
+
+    # The show's playlist runs newest first, as YouTube lists it.
+    INDEXED={243:[('Q','c',0)],244:[('Q','d',0)]}
+    OLDER=[{'id':'d','title':'Diwali | Ask Ganjiswag #244'},{'id':'c','title':'Pressure | Ask Ganjiswag #243'}]
+
+    def test_a_renamed_video_keeps_the_number_it_was_downloaded_under(self):
+        # Downloaded as 245 before it had chapters; since then the title lost its number, then gained a wrong one.
+        for title in ('Sir & Madam - Self-Centred Attitude at its Best','A Sticky Situation | Ask Ganjiswag #246'):
+            entries=[{'id':'x','title':title},*self.OLDER]
+            self.assertEqual(download.new_episodes(entries,self.INDEXED,{'x':245}),([(245,'x',title)],[]))
+
+    def test_untitled_videos_are_numbered_oldest_first_in_a_newest_first_playlist(self):
+        entries=[{'id':'f','title':'No number yet'},{'id':'e','title':'x | Ask Ganjiswag #245'},*self.OLDER]
+        self.assertEqual(download.new_episodes(entries,self.INDEXED)[0],[(245,'e','x | Ask Ganjiswag #245'),(246,'f','No number yet')])
+        entries=[{'id':'g','title':'Newest'},{'id':'f','title':'Older'},*self.OLDER]
+        self.assertEqual(download.new_episodes(entries,self.INDEXED)[0],[(245,'f','Older'),(246,'g','Newest')])
+
+    def test_an_untitled_video_never_takes_a_number_already_downloaded(self):
+        entries=[{'id':'y','title':'No number'},{'id':'x','title':'Renamed'},*self.OLDER]
+        self.assertEqual(download.new_episodes(entries,self.INDEXED,{'x':245})[0],[(245,'x','Renamed'),(246,'y','No number')])
+
+    def test_two_videos_on_one_number_are_reported_not_guessed(self):
+        entries=[{'id':'f','title':'A | Ask Ganjiswag #245'},{'id':'e','title':'B | Ask Ganjiswag #245'},*self.OLDER]
+        found,problems=download.new_episodes(entries,self.INDEXED)
+        self.assertEqual(found,[])
+        self.assertEqual(sorted(v for v,_,_ in problems),['e','f'])
+        self.assertIn('2 new videos would be episode 245',problems[0][2])
+
+    def test_a_number_the_index_gives_another_video_is_reported(self):
+        # A re-upload, or a title with a wrong number: the index keeps what it has.
+        entries=[{'id':'z','title':'Re-upload | Ask Ganjiswag #244'},*self.OLDER[1:]]
+        found,problems=download.new_episodes(entries,self.INDEXED)
+        self.assertEqual(found,[])
+        self.assertEqual(problems,[('z','Re-upload | Ask Ganjiswag #244','it would be episode 244, which the index already gives to video d')])
+
+    def test_downloaded_videos_come_from_the_kept_metadata(self):
+        with tempfile.TemporaryDirectory(dir=TEST_TEMP) as d:
+            for name,content in (('episode_245.info.json',{'id':'x'}),('episode_246.info.json',{}),('episode_abc.info.json',{'id':'y'})):
+                (Path(d)/name).write_text(json.dumps(content),encoding='utf-8')
+            (Path(d)/'episode_247.info.json').write_text('{broken',encoding='utf-8')
+            self.assertEqual(download.downloaded_videos(d),{'x':245})
+
+    def test_video_ids_come_from_any_youtube_url(self):
+        for url in ('https://www.youtube.com/watch?v=-szQG__j0v0','https://youtu.be/-szQG__j0v0?list=PL&t=10',
+                    'https://www.youtube.com/watch?list=PL&v=-szQG__j0v0','https://youtube.com/live/-szQG__j0v0'):
+            self.assertEqual(download.video_of(url),'-szQG__j0v0')
+        self.assertIsNone(download.video_of('https://example.com/a.mp3'))
 
     def test_chapters_become_questions(self):
         questions=download.questions_of(download.chapters_of({'chapters':CHAPTERS}))
@@ -144,6 +191,24 @@ class DownloadTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir=TEST_TEMP) as d:
             self.assertNotIn('--skip-download',self.fetch(Path(d),roman=True)[0])
 
+    def test_a_number_downloaded_from_another_video_is_refused(self):
+        with tempfile.TemporaryDirectory(dir=TEST_TEMP) as d:
+            root=Path(d);work=root/'.cache'/'downloads';work.mkdir(parents=True)
+            (work/'episode_244.info.json').write_text(json.dumps({'id':'other'}),encoding='utf-8')
+            (root/'episode_244.mp3').write_bytes(b'the other video')
+            with patch.multiple(download,AUDIO=root,DOWNLOADS=work),patch.object(download.subprocess,'run') as run:
+                with self.assertRaisesRegex(ValueError,'downloaded from video other, not v244'):
+                    download.download(244,'https://youtu.be/v244')
+            run.assert_not_called()
+            self.assertEqual((root/'episode_244.mp3').read_bytes(),b'the other video')
+
+    def test_the_same_video_again_reads_its_metadata_afresh(self):
+        with tempfile.TemporaryDirectory(dir=TEST_TEMP) as d:
+            root=Path(d);work=root/'.cache'/'downloads';work.mkdir(parents=True)
+            (work/'episode_244.info.json').write_text(json.dumps({'id':'v244','title':'Old title'}),encoding='utf-8')
+            self.assertIn('--skip-download',self.fetch(root,audio=True)[0])
+            self.assertNotIn('Old title',(work/'episode_244.info.json').read_text(encoding='utf-8'))
+
 
 ROMAN='1\n00:00:00,000 --> 00:00:02,000\nCanada visa aur masters\n\n'
 SOURCE=ROMAN.replace('aur','اور')
@@ -182,8 +247,40 @@ class WithoutTheOriginalSrtTests(unittest.TestCase):
                 (roman/'episode_002.srt').write_text(ROMAN,encoding='utf-8')
                 self.assertFalse(manage.validate(roman,source))
                 (roman/'episode_001.srt').unlink()
-                (roman/'episode_003.srt').write_text(ROMAN,encoding='utf-8')
                 self.assertTrue(manage.validate(roman,source))
+
+    def test_a_finished_episode_without_its_original_is_still_checked(self):
+        # Episode 3's original SRT and cache were deleted once its subtitles were final.
+        with tempfile.TemporaryDirectory(dir=TEST_TEMP) as d:
+            source,roman,cache=self.folders(Path(d))
+            reports=Path(d)/'reports'
+            with patch.object(manage,'ALIGNMENT',cache),patch.object(manage,'REPORTS',reports),patch.object(manage,'ENGLISH',Path(d)/'none'):
+                (roman/'episode_003.srt').write_text(ROMAN+'2\n00:00:02,500 --> 00:00:04,000\nShukriya\n\n',encoding='utf-8')
+                self.assertFalse(manage.validate(roman,source))
+                report=json.loads((reports/'validation.json').read_text(encoding='utf-8'))
+                self.assertEqual((report['validated'],report['without_original']),(2,1))
+                for broken in ('2\n00:00:01,500 --> 00:00:04,000\nShukriya\n\n',   # overlaps cue 1
+                               '3\n00:00:02,500 --> 00:00:04,000\nShukriya\n\n',   # skips number 2
+                               '2\n00:00:02,500 --> 00:00:04,000\nشکریہ\n\n',      # Urdu letters left
+                               '2\n00:00:02,500 --> 00:00:04,000\nShukriya\nbhai\n\n'):  # two lines
+                    (roman/'episode_003.srt').write_text(ROMAN+broken,encoding='utf-8')
+                    self.assertTrue(manage.validate(roman,source),broken)
+
+    def test_pacing_leaves_finished_episodes_alone_but_not_stale_ones(self):
+        with tempfile.TemporaryDirectory(dir=TEST_TEMP) as d:
+            source,roman,cache=self.folders(Path(d))
+            (roman/'episode_003.srt').write_text(ROMAN,encoding='utf-8')
+            final=(roman/'episode_003.srt').read_bytes()
+            with patch.object(manage,'ALIGNMENT',cache),patch.object(manage,'REPORTS',Path(d)/'reports'),patch.object(manage,'ROOT',Path(d)):
+                # Episode 1 has its cache and is paced; episode 3 has nothing to pace from and stays as it is.
+                self.assertFalse(manage.pace(roman,source))
+                self.assertFalse(manage.pace(roman,source,check=True))
+                self.assertEqual((roman/'episode_003.srt').read_bytes(),final)
+                # An original SRT that no cache was made from is still work to do.
+                (source/'episode_003.srt').write_text(SOURCE,encoding='utf-8')
+                self.assertTrue(manage.pace(roman,source,check=True))
+                with self.assertRaisesRegex(ValueError,'episode_003'):
+                    manage.pace(roman,source)
 
 class RomanizeTests(unittest.TestCase):
     def test_arabic_ligatures_become_ordinary_words(self):
@@ -232,12 +329,27 @@ class AddEpisodeTests(unittest.TestCase):
         for folder in ('transcripts-urdu-roman','transcripts-english'):
             (root/folder).mkdir();(root/folder/'episode_243.srt').write_text('made',encoding='utf-8')
 
-    def add_episode(self,*arguments,validate='0'):
-        """Runs it; returns how it went and the steps it ran."""
+    def add_episode(self,*arguments,validate='0',env=None):
+        """Runs it; returns how it went and the steps it ran. The steps are stubs, so setup is not checked."""
         log=self.root/'steps.log';log.unlink(missing_ok=True)
+        env=env or dict(os.environ,GANJI_SKIP_SETUP_CHECK='1')
         done=subprocess.run(['bash','scripts/add-episode.sh',*arguments],cwd=self.root,capture_output=True,text=True,
-                            env=dict(os.environ,LOG=str(log),VALIDATE=validate))
+                            stdin=subprocess.DEVNULL,env=dict(env,LOG=str(log),VALIDATE=validate))
         return done,[line.strip() for line in log.read_text(encoding='utf-8').splitlines()] if log.exists() else []
+
+    def test_unfinished_setup_stops_before_any_step(self):
+        (self.root/'episode_244.mp3').write_bytes(b'audio')
+        home=self.root/'home';home.mkdir()
+        hidden=('GANJI_PYTHON','CRISPER_PYTHON','CRISPER_MODEL','GANJI_SKIP_SETUP_CHECK','HF_HOME','HF_HUB_CACHE','CRISPERWHISPER_CACHE',
+                'CALLER_DIR','SETUP_COMMAND')
+        env={k:v for k,v in os.environ.items() if k not in hidden}
+        done,steps=self.add_episode(env=dict(env,HOME=str(home)))
+        self.assertEqual(done.returncode,1)
+        self.assertEqual(steps,[])
+        self.assertIn('Setup is not finished',done.stderr)
+        self.assertIn('the Roman Urdu model is not downloaded',done.stderr)
+        self.assertIn('bash scripts/01-setup/run.sh',done.stderr)
+        self.assertTrue((self.root/'episode_244.mp3').exists())
 
     def test_new_audio_becomes_subtitles_then_goes(self):
         (self.root/'episode_244.mp3').write_bytes(b'audio')

@@ -1,16 +1,20 @@
 """Download new episodes of the playlist and add their questions to docs/episode-index.md.
 
 With no arguments, every video in the playlist that the index does not list yet counts as new: normally
-just the last one. Its number comes from its title ("... | Ask Ganjiswag #243"), or else it is the next
-number after the highest in the index. Its audio goes to the root folder as episode_NNN.mp3, where it
-waits until the episode has its subtitles. Audio already there is used as it is, and an episode that
-already has both subtitles is not downloaded again. The video's chapters become the episode's questions
-in the index; a video without chapters yet gets them when this runs again.
+just the last one. A video is known by its ID, never by its title, which YouTube lets the channel change
+or test in several versions at once. A new video's number comes from its title ("... | Ask Ganjiswag
+#243"), or else it is the next free number, oldest video first; once downloaded, it keeps that number
+whatever its title becomes. Two videos claiming one number are reported, not guessed between. Its audio
+goes to the root folder as episode_NNN.mp3, where it waits until the episode has its subtitles. Audio
+already there is used as it is, and an episode that already has both subtitles is not downloaded again.
+The video's chapters become the episode's questions in the index; a video without chapters yet gets
+them when this runs again.
 
 NUMBER and URL download one chosen video instead.
 """
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -37,18 +41,72 @@ def episode_number(title):
     return int(match.group(1)) if match else None
 
 
-def new_episodes(entries, index):
-    """(number, video id, title) of the playlist's videos that the index does not list, oldest first.
-    A title without a number takes the next one, in playlist order; a place in the playlist is not
-    used, since a removed video shifts every place after it."""
-    known = {video for items in index.values() for _, video, _ in items}
-    last, found = max(index, default=0), []
+def video_of(url):
+    """The YouTube video ID in a URL, if it has one."""
+    match = re.search(r'(?:[?&]v=|youtu\.be/|/shorts/|/live/)([\w-]+)', url or '')
+    return match.group(1) if match else None
+
+
+def downloaded_videos(folder=None):
+    """{video id: episode number} of the videos downloaded before, from the metadata that stays in
+    .cache/downloads/ as episode_NNN.info.json. It ties a video to its number until the index does."""
+    videos = {}
+    for path in sorted(Path(folder or DOWNLOADS).glob('episode_*.info.json')):
+        number = path.name[len('episode_'):-len('.info.json')]
+        if not number.isdigit():
+            continue
+        try:
+            video = json.loads(path.read_text(encoding='utf-8')).get('id')
+        except (OSError, ValueError):
+            continue
+        if video:
+            videos.setdefault(video, int(number))
+    return videos
+
+
+def new_episodes(entries, index, downloaded=None):
+    """The playlist's videos that the index does not list: [(number, video id, title)] oldest first, and
+    [(video id, title, why)] for those left alone because their number is unclear.
+
+    A video is known by its ID. One downloaded before keeps the number it was downloaded under, so a
+    renamed title changes nothing. Otherwise the number comes from the title, and a title without one
+    takes the next free number, oldest video first, whichever way the playlist is sorted; a place in the
+    playlist is never a number, since a removed video shifts every place after it. Two new videos on one
+    number, or a number the index already gives another video, are reported rather than guessed."""
+    indexed = {video: number for number, items in index.items() for _, video, _ in items}
+    downloaded = {video: number for video, number in (downloaded or {}).items() if video not in indexed}
+    entries = [entry for entry in entries if entry.get('id')]
+    # The show's playlist lists the newest video first; the numbers it already knows tell which way it runs.
+    known = [indexed.get(e['id']) or downloaded.get(e['id']) or episode_number(e.get('title')) for e in entries]
+    known = [number for number in known if number]
+    if len(known) > 1 and known[0] > known[-1]:
+        entries = entries[::-1]
+    claims, untitled = {}, []
     for entry in entries:
-        if entry.get('id') not in known:
-            number = episode_number(entry.get('title')) or last + 1
-            last = max(last, number)
-            found.append((number, entry['id'], entry.get('title') or ''))
-    return sorted(found)
+        video, title = entry['id'], entry.get('title') or ''
+        if video in indexed:
+            continue
+        number = downloaded.get(video) or episode_number(title)
+        if number:
+            claims.setdefault(number, []).append((video, title))
+        else:
+            untitled.append((video, title))
+    found, problems = [], []
+    for number, videos in sorted(claims.items()):
+        others = sorted({video for _, video, _ in index.get(number, [])} - {video for video, _ in videos})
+        if number in index:
+            problems += [(video, title, f'it would be episode {number}, which the index already gives to video '
+                          f'{", ".join(others) or "(none)"}') for video, title in videos]
+        elif len(videos) > 1:
+            problems += [(video, title, f'{len(videos)} new videos would be episode {number}: '
+                          f'{", ".join(v for v, _ in videos)}') for video, title in videos]
+        else:
+            found.append((number, *videos[0]))
+    last = max([*index, *claims, *downloaded.values()], default=0)
+    for video, title in untitled:
+        last += 1
+        found.append((last, video, title))
+    return sorted(found), problems
 
 
 def chapters_of(info):
@@ -112,6 +170,12 @@ def download(number, url):
     name = f'episode_{number:03d}'
     audio = AUDIO / f'{name}.mp3'
     DOWNLOADS.mkdir(parents=True, exist_ok=True)
+    # Never put one video's audio or metadata under the number another video was downloaded as.
+    before = {n: v for v, n in downloaded_videos(DOWNLOADS).items()}.get(number)
+    if before and video_of(url) and before != video_of(url):
+        raise ValueError(f'episode {number} was downloaded from video {before}, not {video_of(url)}. Choose another '
+                         f'number, or if that download was the mistake, delete .cache/downloads/{name}.info.json '
+                         f'and {name}.mp3 (and its subtitles, if any were made) first.')
     common = ['--no-playlist', '--write-info-json', '-P', str(DOWNLOADS), '-o', f'{name}.%(ext)s', '--', url]
     if audio.is_file() or has_subtitles(name):
         why = f'{audio.name} is in the root folder' if audio.is_file() else 'it already has both subtitles'
@@ -150,14 +214,20 @@ def main():
             return
         print('Reading the playlist', flush=True)
         playlist = json.loads(yt_dlp('--flat-playlist', '--dump-single-json', PLAYLIST))
-        found = new_episodes(playlist['entries'], read_index(INDEX))
-        if not found:
+        found, problems = new_episodes(playlist['entries'], read_index(INDEX), downloaded_videos())
+        for video, title, why in problems:
+            print(f'[CHECK] Left alone: video {video} "{title}": {why}.\n'
+                  f'        Once you know its number, add it with: '
+                  f'bash scripts/03-download-audio/run.sh NUMBER https://youtu.be/{video}', flush=True)
+        if not found and not problems:
             print(f'Nothing new: all {len(playlist["entries"])} videos of the playlist are in the index.')
         for number, video, title in found:
-            print(f'New: episode {number}, "{title}"', flush=True)
+            # The title is only for reading: YouTube may show another version of it elsewhere.
+            print(f'New: episode {number}, video {video}, "{title}"', flush=True)
             print(index_episode(number, download(number, f'https://www.youtube.com/watch?v={video}')))
     except subprocess.CalledProcessError as exc:
-        parser.exit(1, f'Error: yt-dlp failed ({exc.returncode}). If YouTube changed something, update it: bash scripts/01-setup/run.sh download\n')
+        setup = os.environ.get('SETUP_COMMAND', 'bash scripts/01-setup/run.sh')
+        parser.exit(1, f'Error: yt-dlp failed ({exc.returncode}). If YouTube changed something, update it: {setup} download\n')
     except (ValueError, OSError, KeyError) as exc:
         parser.exit(1, f'Error: {exc}\n')
 

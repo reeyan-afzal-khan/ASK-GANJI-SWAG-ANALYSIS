@@ -1,15 +1,21 @@
 #!/usr/bin/env bash
 source "$(dirname -- "${BASH_SOURCE[0]}")/.shared/common.sh"
 usage() {
-    echo 'Usage: bash scripts/add-episode.sh [--episodes 243,244]'
-    echo 'The one command for a new episode. It downloads the newest playlist episode and its question list,'
-    echo 'makes its subtitles (Urdu, then Roman Urdu with even timing, then English), checks them, sorts its'
-    echo 'questions into categories and rebuilds the app. The subtitles need the GPU.'
-    echo 'The audio waits in the root folder as episode_NNN.mp3, NNN being the episode number, and is deleted'
-    echo 'once both subtitles pass the check; an episode that has them is never made again. Audio put there'
-    echo 'by hand is used instead of a download.'
-    echo 'If it stops, run it again: finished work is skipped. --episodes works on audio in the root folder,'
-    echo 'without looking at the playlist.'
+    cat <<EOF
+Usage: $(hint scripts/add-episode.sh) [--episodes 243,244]
+
+The one command for a new episode. It downloads the newest playlist episode and its question list,
+makes its subtitles (Urdu, then Roman Urdu with even timing, then English), checks them, sorts its
+questions into categories and rebuilds the app. Making subtitles needs the GPU.
+
+The first time, it checks that setup is done and offers to run it ($SETUP_COMMAND).
+
+The audio waits in the root folder as episode_NNN.mp3, NNN being the episode number, and is deleted
+once both subtitles pass the check; an episode that has them is never made again. Audio put there
+by hand is used instead of a download. --episodes works on such audio without looking at the playlist.
+
+If it stops, run it again: finished work is skipped.
+EOF
 }
 episodes=''
 case "${1:-}" in
@@ -18,7 +24,31 @@ case "${1:-}" in
     --episodes) episodes="${2:?Missing episode list}" ;;
     *) usage >&2; exit 2 ;;
 esac
-step() { printf '\n=== %s ===\n' "$1"; }
+
+# Setup first: everything below needs it, and finding out halfway through costs a long GPU run.
+if [[ "${GANJI_SKIP_SETUP_CHECK:-}" != 1 ]]; then
+    problems="$(setup_problems)"
+    if [[ -n "$problems" ]]; then
+        echo 'Setup is not finished:' >&2
+        sed 's/^/  - /' <<<"$problems" >&2
+        setup_owner_hint >&2
+        if [[ -t 0 && -t 1 ]]; then
+            read -r -p 'Run setup now? It downloads about 12 GB the first time. [Y/n] ' answer
+            [[ "${answer:-y}" =~ ^[Yy] ]] || { echo "Run it when you are ready: $SETUP_COMMAND"; exit 1; }
+            bash "$PROJECT_ROOT/scripts/01-setup/run.sh"
+        else
+            echo "Run this once, then run add-episode again: $SETUP_COMMAND" >&2
+            exit 1
+        fi
+    fi
+fi
+
+current=''
+step() { current="$1"; printf '\n=== %s  [%s] ===\n' "$1" "$(date +%H:%M)"; }
+trap 'status=$?; if ((status)) && [[ -n "$current" ]]; then
+    printf "\nStopped during: %s (exit %d). Fix what the lines above say, then run %s again: finished work is skipped.\n" \
+        "$current" "$status" "$(hint scripts/add-episode.sh)" >&2; fi' EXIT
+
 # An episode has all it needs its audio for once both subtitles are made.
 has_subtitles() { [[ -s "transcripts-urdu-roman/$1.srt" && -s "transcripts-english/$1.srt" ]]; }
 # The numbers of the episodes whose audio waits in the root folder: those not made yet, or with --made the rest.
@@ -44,6 +74,11 @@ else
     episodes="$(waiting)"
 fi
 if [[ -n "$episodes" ]]; then
+    if [[ "${GANJI_SKIP_SETUP_CHECK:-}" != 1 ]] && ! gpu_ready; then
+        echo 'No NVIDIA GPU is visible (nvidia-smi fails). Making subtitles needs it: check that nvidia-smi works' >&2
+        echo 'in Windows and in Ubuntu; the Windows NVIDIA driver provides it to WSL.' >&2
+        exit 1
+    fi
     step "Transcribe episode $episodes (GPU)"
     bash scripts/04-transcribe/run.sh --episodes "$episodes"
     step 'Roman Urdu'
@@ -73,3 +108,9 @@ step 'Sort the questions'
 bash ganji-model/run.sh label
 step 'Build the app'
 bash app/run.sh
+current=''
+printf '\n=== Done  [%s] ===\n' "$(date +%H:%M)"
+if [[ -n "$made" ]]; then
+    echo "Episode $made is in the app. Preview it with $(hint app/run.sh --serve), then commit the changes."
+    echo "To check the categories the model guessed: $(hint ganji-model/run.sh label --review --episodes "$made")"
+fi

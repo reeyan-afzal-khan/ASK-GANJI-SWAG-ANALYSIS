@@ -86,6 +86,17 @@ def model_folder():
     raise ValueError('CrisperWhisper 2.0 not found; set TRANSLATE_MODEL to its folder')
 
 
+def fp32_convolutions(encoder):
+    """Run the encoder's two input convolutions in float32 and everything after them in float16. On some GPUs
+    cuDNN's float16 kernel for the strided conv2 returns NaN for every window (a Turing T1000 with cuDNN 9.19),
+    so the whole encoder output is NaN; greedy decoding then writes nonsense and the warmer retry stops on a
+    CUDA assert. The same layer is finite in float32, and the two convolutions are a tiny share of the work."""
+    for conv in (encoder.conv1, encoder.conv2):
+        conv.float()
+        conv.register_forward_pre_hook(lambda module, args: (args[0].float(), *args[1:]))
+        conv.register_forward_hook(lambda module, args, output: output.half())
+
+
 def windows_for(spans, longest=WINDOW, short=SHORT):
     """(start, end) windows of whole cues: at most `longest` seconds, closed at any pause of PAUSE or
     more. A window shorter than `short` joins the one before it, or else the one after, if they fit."""
@@ -285,6 +296,7 @@ def translate(files, force=False, output=ENGLISH, repair=False):
     transformers.logging.disable_progress_bar()
     processor = WhisperProcessor.from_pretrained(folder)
     model = WhisperForConditionalGeneration.from_pretrained(folder, dtype=torch.float16).to('cuda').eval()
+    fp32_convolutions(model.model.encoder)
     tokenizer = processor.tokenizer
     first_stamp, specials = tokenizer.convert_tokens_to_ids('<|0.00|>'), tokenizer.convert_tokens_to_ids('<|endoftext|>')
     decode = lambda ids: tokenizer.decode(ids, skip_special_tokens=True)
