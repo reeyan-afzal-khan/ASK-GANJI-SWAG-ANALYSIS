@@ -150,13 +150,13 @@ Ask Ganji Swag Analytics is an unofficial, non-commercial fan project. It is not
 
 **What it shares, and what it doesn't**
 
-- **No video or audio.** An episode's audio is downloaded only to be transcribed on the maintainer's computer, and is deleted once its subtitles are made. No audio or video is kept in this repository or served by the site.
+- **No video or audio.** An episode's audio is downloaded only to be transcribed on the user's computer, and is deleted once its subtitles are made. No audio or video is kept in this repository or served by the site.
 - **Playback stays on YouTube.** Episodes play only in YouTube's own embedded player, in privacy-enhanced mode and within YouTube's embed rules: the player is shown on the page at 200 × 200 pixels or more whenever it plays, and the site offers no hidden, audio-only or background playback. If a video is removed, made private or closed to embedding, it stops playing here too.
 - **Subtitles.** The transcripts and translations are machine-made from each episode, in full, so their words belong to the show. They are shared to make the episodes searchable and accessible, and in the app every line links back to its moment in the original video.
 - **Questions.** The titles come from the videos' own chapters and descriptions.
-- **Analysis.** The categories, counts, charts, word statistics and the Ganji model are this project's own work.
+- **Analysis.** The categories, counts, charts, word statistics and the Ganji model are this project's work.
 - **No money.** The site itself shows no ads, has no sign-ups and asks for no payment.
 
-**The basis it relies on.** The project uses the show for research, commentary and accessibility. It studies what viewers ask, points people to the original videos rather than replacing them, credits the creators throughout, and earns nothing. These are the purposes that copyright exceptions such as fair use (United States) and fair dealing (Pakistan, India, the United Kingdom) exist for. Whether a particular use qualifies is decided case by case, though, so this is the project's good-faith reading, not a guarantee and not legal advice.
+**The basis it relies on.** The project uses the show for research, commentary and accessibility. It studies what viewers ask, points people to the original videos rather than replacing them, credits the creators throughout, and earns nothing. 
 
 **Rights holders.** If you own the rights to anything here and want it changed or removed, [open an issue](https://github.com/reeyan-afzal-khan/ASK-GANJI-SWAG-ANALYSIS/issues) and I will comply.
