@@ -2,11 +2,11 @@
 
 ## Adding an episode
 
-`bash scripts/add-episode.sh` is the one command for a new episode. In order, it runs:
+`bash scripts/add-episode.sh NUMBER VIDEO_URL` imports a new episode using its direct YouTube URL. It runs these steps in order.
 
 | Part | Command | Writes |
 | --- | --- | --- |
-| Download | `bash scripts/03-download-audio/run.sh` | `episode_NNN.mp3` in the root folder, `docs/episode-index.md` |
+| Download | `bash scripts/03-download-audio/run.sh NUMBER VIDEO_URL` | `episode_NNN.mp3` in the root folder, `docs/episode-index.md` |
 | Transcribe | `bash scripts/04-transcribe/run.sh` | `.cache/transcripts-urdu/` |
 | Roman Urdu | `bash scripts/05-romanize/run.sh` | `transcripts-urdu-roman/` |
 | Word timing, missed speech and decoding loops | `bash scripts/06-format/run.sh --fill --loops --no-pace`, then `bash scripts/05-romanize/run.sh --alignment` | `.cache/alignment/` |
@@ -17,7 +17,7 @@
 | Categories | `bash ganji-model/run.sh label` | `app/tools/question_labels.json`, `ganji-model/unreviewed.json` |
 | App | `bash app/run.sh` | `app/data/` |
 
-A new episode's audio waits in the root folder as `episode_NNN.mp3`, NNN being its episode number. The subtitle parts work on each episode there that has no English subtitles yet, since English is made last. Each part skips what is already done, so a run that stopped carries on where it was when run again. Once an episode has its Roman Urdu and English subtitles and they pass the check, its audio is deleted: the later steps work from the subtitles and `.cache/alignment/`, so a finished episode is never downloaded or made again. A finished repository does nothing and needs no GPU. Audio saved in the root folder by hand under that name is used instead of a download, and `--episodes` works on such audio without looking at the playlist.
+A new episode's audio waits in the root folder as `episode_NNN.mp3`, where NNN is its episode number. Each step skips finished work. After the Roman Urdu and English subtitles pass validation, the script removes the local audio. Later steps use the subtitles and `.cache/alignment/`. The import command reuses audio already saved under that name. Run `bash scripts/add-episode.sh` to resume all pending local audio or pass `--episodes` with a comma-separated list to choose which episodes to process.
 
 ## Data flow
 
@@ -41,10 +41,11 @@ Every entry point takes `--help`. `scripts/.shared/common.sh` and the Python fil
 
 | Command | Purpose |
 | --- | --- |
-| `bash scripts/add-episode.sh [--episodes 243,244]` | The newest playlist episode, from download to the app |
+| `bash scripts/add-episode.sh NUMBER VIDEO_URL` | Import the supplied episode, from download to the app |
+| `bash scripts/add-episode.sh [--episodes 243,244]` | Process pending local audio |
 | `bash scripts/01-setup/run.sh [check\|download\|transcription\|roman\|models]` | Everything at once with no argument: ffmpeg, yt-dlp, the Linux environments and the models; `check` only reports what is missing |
 | `bash scripts/02-download-model/run.sh [all\|roman\|crisper]` | Fetch the pinned Roman Urdu model and CrisperWhisper 2.0 Large, skipping what is already there |
-| `bash scripts/03-download-audio/run.sh [NUMBER VIDEO_URL]` | Download new playlist episodes and add their questions to the index, or one chosen video |
+| `bash scripts/03-download-audio/run.sh NUMBER VIDEO_URL` | Download the supplied video and add its questions to the index |
 | `bash scripts/04-transcribe/run.sh` | Transcribe MP3 episodes that have no subtitles yet |
 | `bash scripts/05-romanize/run.sh` | Convert missing outputs to single-line Roman Urdu |
 | `bash scripts/06-format/run.sh` | Time every word on the GPU and re-pace the Roman cues evenly, after backing up changed files |
@@ -56,15 +57,14 @@ Every entry point takes `--help`. `scripts/.shared/common.sh` and the Python fil
 ### Download
 
 ```bash
-# New videos in the playlist: normally just the last one.
-bash scripts/03-download-audio/run.sh
-# One chosen video, under a chosen number.
-bash scripts/03-download-audio/run.sh 243 "https://www.youtube.com/watch?v=VIDEO_ID"
+bash scripts/03-download-audio/run.sh EPISODE_NUMBER "https://www.youtube.com/watch?v=VIDEO_ID"
 ```
 
-A video is known by its ID, never by its title: the channel may rename a video, and YouTube may show different versions of a title at once (the playlist and the video page can disagree within one run), so each `New:` line names the video ID too. A video in the playlist is new when the index does not list its ID. Once downloaded, it keeps the number it was downloaded under, whatever its title becomes: `.cache/downloads/episode_NNN.info.json` ties the two until the index does. Otherwise its number comes from its title (`... | Ask Ganjiswag #243`), or else it is the next free number, oldest video first whichever way the playlist is sorted; a place in the playlist is not used, since a removed video would shift every place after it. When two new videos would get the same number, or a title gives a number the index already holds for another video (a re-upload, or a typo), nothing is guessed: each run reports them as `[CHECK]` with their IDs and leaves them alone until you add one with `bash scripts/03-download-audio/run.sh NUMBER URL`. A download never goes under a number that was downloaded from another video. yt-dlp works in `.cache/downloads/`, where the video's metadata stays as `episode_NNN.info.json`, so a download that stops leaves nothing in the root folder; only the finished audio moves there. Audio already in the root folder is used as it is, and an episode that has both subtitles is not downloaded again: only its chapters are read.
+For a new import, [find the next episode number](../README.md#add-a-new-episode).
 
-The video's chapters become the episode's block in `docs/episode-index.md`, or the timestamps in its description if it has no chapters. Intro and outro chapters are left out, and the comments chapter is named Youtube Comments, as everywhere in the index. For episodes 236–242 this gives the questions the index holds, with the same titles, in the same order and within two seconds. What the index already holds is never changed, so hand edits are safe. A video with no chapters yet is reported and gets no block; the next run tries again.
+The supplied episode number stays tied to the YouTube video ID. The command checks the episode index and the cached download metadata before using that number. yt-dlp stores metadata and any unfinished download in `.cache/downloads/`. Completed audio moves to the root folder. The command uses audio already there and reads only the chapters for an episode that already has both subtitles.
+
+The video's chapters become direct, timestamped links in `docs/episode-index.md`. If chapters are missing, the command uses timestamps in the video description. It skips intro and outro chapters and uses the name Youtube Comments for the comments chapter. It preserves existing blocks, including hand edits. If the video has no chapter timestamps yet, retry later with the same episode number and URL.
 
 ### Transcription
 
@@ -310,9 +310,9 @@ The transcript folders keep their locations under the names above. User-deleted 
 | Setup was done, but as another Linux user | The check says which; open Ubuntu as that user (`wsl -d Ubuntu -u NAME`) or run setup again as yourself. |
 | yt-dlp fails | Run `bash scripts/01-setup/run.sh download`, which updates yt-dlp and Deno. |
 | `CrisperWhisper 2.0 not found` from the English step | Run `bash scripts/02-download-model/run.sh crisper`. |
-| `[CHECK] Left alone: video …` from the download | Two videos claim one episode number, or a title's number is already in the index for another video. Look at the videos, then add the right one with `bash scripts/03-download-audio/run.sh NUMBER https://youtu.be/VIDEO_ID`. |
+| Episode number or video already indexed for another entry | Check the episode number and direct URL in `docs/episode-index.md` before retrying. |
 | `episode N was downloaded from video X, not Y` | That number belongs to another download. Pick another number; if the earlier download was the mistake, delete `.cache/downloads/episode_N.info.json` and `episode_N.mp3` (and any subtitles made from it) first. |
-| Episode has no chapters on YouTube yet | Run `bash scripts/add-episode.sh` again later; it only reads the chapters, since the episode has its subtitles. Until then the episode has no questions in the app. |
+| Episode has no chapters on YouTube yet | Run `bash scripts/add-episode.sh NUMBER VIDEO_URL` again later. If both subtitles are ready, it only reads the chapters. |
 | A question is in the wrong category | `bash ganji-model/run.sh label --review --episodes NUMBER`, then `bash app/run.sh`. |
 | No CUDA GPU | Check `nvidia-smi` in Windows and WSL. The installed Windows NVIDIA driver supplies WSL GPU support. |
 | Missing local Roman model | Run `bash scripts/02-download-model/run.sh roman`. |

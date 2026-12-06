@@ -42,20 +42,35 @@ bash scripts/01-setup/run.sh         # tools, Python environments and models
 bash scripts/01-setup/run.sh check   # what is still missing, if anything
 ```
 
-Then:
+Preview the existing episodes with the app server. To import a video, follow [Add a new episode](#add-a-new-episode).
 
 ```bash
-bash scripts/add-episode.sh       # add the newest episode
-bash app/run.sh --serve           # open the app at http://localhost:8765/
+bash app/run.sh --serve
 ```
 
 ## Add a new episode
 
+From the project folder in Ubuntu, find the next episode number. This takes the highest number already in the index, subtitles, local audio or download metadata and adds one.
+
 ```bash
-bash scripts/add-episode.sh
+next_episode=$(
+  {
+    sed -nE 's@^<summary><strong>Episode ([0-9]+)</strong></summary>$@\1@p' docs/episode-index.md
+    printf '%s\n' episode_*.mp3 transcripts-{urdu-roman,english}/episode_*.srt \
+      .cache/downloads/episode_*.info.json |
+      sed -nE 's@^(.*/)?episode_([0-9]+)\.(mp3|srt|info\.json)$@\2@p'
+  } | awk '$1 + 0 > latest { latest = $1 + 0 } END { print latest + 1 }'
+)
+printf 'Next episode: %s\n' "$next_episode"
 ```
 
-This takes the newest episode in the playlist all the way into the app. It needs the GPU. It checks setup first, and offers to run it if something is missing. If it stops, run it again: finished work is skipped. From PowerShell in the project folder, `wsl -d Ubuntu -u root -- bash scripts/add-episode.sh` does the same in one line.
+In the same Ubuntu terminal, replace the example URL with the video's direct YouTube link.
+
+```bash
+bash scripts/add-episode.sh "$next_episode" "https://www.youtube.com/watch?v=VIDEO_ID"
+```
+
+The script checks setup, offers to run it if something is missing, and uses the GPU to make subtitles. If it stops, retry with the same episode number and URL. From PowerShell in the project folder, run `wsl -d Ubuntu -u root -- bash scripts/add-episode.sh EPISODE_NUMBER "https://www.youtube.com/watch?v=VIDEO_ID"`, substituting the episode number and URL.
 
 | Part | What happens |
 | --- | --- |
@@ -65,9 +80,9 @@ This takes the newest episode in the playlist all the way into the app. It needs
 | Categories | The [Ganji model](ganji-model/README.md) sorts each question into a subcategory |
 | App | Rebuilds `app/data/` |
 
-A new episode's audio waits in the root folder as `episode_NNN.mp3`, where NNN is its episode number: one more than the newest file in `transcripts-urdu-roman/`. Once the episode has its Roman Urdu and English subtitles, the audio is deleted, and that episode is never made again.
+A new episode's audio waits in the root folder as `episode_NNN.mp3`, where NNN is its episode number. Once the episode has its Roman Urdu and English subtitles, the audio is deleted, and that episode is never made again.
 
-Already have the audio? Save it in the root folder under that name and run the same command: it is used instead of a download. `bash scripts/add-episode.sh --episodes "new-episode-number"` does the same without looking at the playlist.
+The same command reuses audio already saved under that name. Run `bash scripts/add-episode.sh` to resume all pending local audio or `bash scripts/add-episode.sh --episodes EPISODE_NUMBER` to process a specific episode. Pass the episode number and URL to import its questions.
 
 The categories are the model's best guesses. To check them one by one, then teach it your corrections:
 
@@ -83,7 +98,7 @@ bash app/run.sh
 | --- | --- |
 | 01 setup | Everything below needs, once: ffmpeg, yt-dlp, the Python environments and the models; `check` reports what is missing |
 | 02 download-model | The Roman Urdu model and CrisperWhisper (setup runs it) |
-| 03 download-audio | Newest playlist episode: audio and questions |
+| 03 download-audio | Audio and questions for the supplied video |
 | 04 transcribe | Speech to text with CrisperWhisper (GPU) |
 | 05 romanize | Urdu script to Roman Urdu |
 | 06 format | Even subtitle timing; `--translate` for English (GPU) |
@@ -125,7 +140,7 @@ Run `bash app/run.sh` again after changing the subtitles, the labels (`app/tools
 
 ## Sources
 
-- [Ask Ganji Swag playlist](https://www.youtube.com/playlist?list=PLinUrn8TVRE-hm3-CsyoQaySKYbxLtG6B)
+- [Ask Ganji Swag episode links](docs/episode-index.md)
 - [CrisperWhisper](https://github.com/nyrahealth/CrisperWhisper/blob/main/DOCS.md) and its [2.0 Large model](https://huggingface.co/nyralabs/CrisperWhisper2.0_large)
 - [Urdu-to-Roman model](https://huggingface.co/Mavkif/m2m100_rup_ur_to_rur)
 

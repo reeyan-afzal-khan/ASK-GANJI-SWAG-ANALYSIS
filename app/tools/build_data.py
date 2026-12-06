@@ -17,7 +17,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 # Allow this entry point to run directly as well as through app/run.sh.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'scripts' / '.shared'))
-from paths import ROMAN, SOURCE, ENGLISH, INDEX, APP, CACHE, PLAYLIST, UNREVIEWED
+from paths import ROMAN, SOURCE, ENGLISH, INDEX, APP, CACHE, UNREVIEWED
 from subtitles import parse, atomic_write, select_files
 from pacing import covers
 
@@ -451,7 +451,6 @@ def build(roman=ROMAN, source=SOURCE, index_path=INDEX, output=APP / 'data', lab
             'seconds': round(sum(e['duration'] for e in episodes), 1),
             'language': language,
             'scripts': ['roman'] + list(others),
-            'playlist': PLAYLIST,
         },
         'categories': [{'id': c['id'], 'name': c['name'], 'description': c['description'],
                         'subcategories': c['subcategories'] + ([{'id': f"{c['id']}.auto", 'name': 'Not yet sorted',

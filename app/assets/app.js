@@ -1491,7 +1491,6 @@ menuButton.addEventListener('click', () => rail.classList.contains('open') ? clo
 scrim.addEventListener('click', closeRail);
 document.getElementById('rail-close').addEventListener('click', () => { closeRail(); menuButton.focus(); });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape') { hideTip(); closeRail(); } });
-document.getElementById('playlist-link').href = DATA.meta.playlist;
 
 /* ---------- Top bar: page title and active filter ---------- */
 const pageTitle = document.getElementById('page-title');
@@ -2239,6 +2238,9 @@ function mountPlayer(frame, sess, startAt, autoplay, now, tick) {
     }, 250);
   }).catch(error => { if (session === sess) playerFallback(frame, sess, `${error.message} Times in the transcript open YouTube instead.`, now); });
 }
+let oldestEpisodeFirst = false;
+try { oldestEpisodeFirst = localStorage.getItem('ganji-episode-order') === 'oldest'; } catch (error) { /* storage unavailable */ }
+
 function renderEpisode(panel) {
   const e = BY_EP.get(state.ep) || EPISODES[EPISODES.length - 1];
   state.ep = e.n;
@@ -2261,18 +2263,57 @@ function renderEpisode(panel) {
     else if (watchUrl(e.n, t)) window.open(watchUrl(e.n, t), '_blank', 'noopener');
   }
 
-  const select = h('select', { class: 'select', 'aria-label': 'Choose an episode' },
-    EPISODES.slice().reverse().map(x => h('option', { value: x.n, text: `Episode ${x.n} · ${fmtDuration(x.duration)} · ${plural(x.questions, 'question')}` })));
-  select.value = String(e.n);
-  select.addEventListener('change', () => openEpisode(Number(select.value)));
-  const step = d => h('button', { class: 'ghost-button', type: 'button', disabled: !EPISODES[index + d], text: d < 0 ? '← Previous' : 'Next →', on: { click: () => openEpisode(EPISODES[index + d].n) } });
+  // Episode navigation replaces the toolbar, so return focus to the corresponding new control.
+  function pickEpisode(number, controlId) {
+    openEpisode(number);
+    const control = document.getElementById(controlId);
+    (control.disabled ? document.getElementById('episode-select') : control).focus({ preventScroll: true });
+  }
+  const select = h('select', { id: 'episode-select', class: 'select', on: { change: ev => {
+    pickEpisode(Number(ev.currentTarget.value), 'episode-select');
+  } } });
+  const options = EPISODES.map(x => h('option', { value: x.n, text: `${x.n} · ${fmtDuration(x.duration)} · ${plural(x.questions, 'question')}` }));
+  const orderStatus = h('span', { class: 'visually-hidden', role: 'status' });
+  const orderIcon = h('span', { 'aria-hidden': 'true' });
+  const orderLabel = h('span');
+  const orderButton = h('button', { id: 'episode-order', class: 'ghost-button', type: 'button', 'aria-controls': select.id,
+    on: { click: () => {
+      oldestEpisodeFirst = !oldestEpisodeFirst;
+      try { localStorage.setItem('ganji-episode-order', oldestEpisodeFirst ? 'oldest' : 'newest'); } catch (error) { /* storage unavailable */ }
+      updateOrder();
+      orderStatus.textContent = `Episodes ordered ${orderLabel.textContent.toLowerCase()}.`;
+    } } }, orderIcon, orderLabel);
+  function updateOrder() {
+    // Reorder only the dropdown so the selected episode and its player stay in place.
+    select.replaceChildren(...(oldestEpisodeFirst ? options : options.slice().reverse()));
+    select.value = String(e.n);
+    const order = oldestEpisodeFirst ? 'Oldest first' : 'Newest first';
+    const action = oldestEpisodeFirst ? 'newest first' : 'oldest first';
+    orderIcon.textContent = oldestEpisodeFirst ? '↑' : '↓';
+    orderLabel.textContent = order;
+    orderButton.setAttribute('aria-label', `${order}. Sort episodes ${action}`);
+  }
+  updateOrder();
+  const step = d => {
+    const previous = d < 0;
+    const id = previous ? 'episode-prev' : 'episode-next';
+    const target = EPISODES[index + d];
+    return h('button', { id, class: 'ghost-button', type: 'button', disabled: !target,
+      'aria-label': previous ? 'Previous episode' : 'Next episode', text: previous ? '← Previous' : 'Next →',
+      on: { click: () => pickEpisode(target.n, id) } });
+  };
   // Hands the episode over to the radio at the same moment, to keep listening while you browse.
   const toRadio = radioApi && e.video ? h('button', { class: 'ghost-button radio-handoff', type: 'button', title: 'Keep listening on the radio in the sidebar while you browse',
     on: { click: () => {
       try { if (sess.player && sess.ready) sess.player.pauseVideo(); } catch (error) { /* already gone */ }
       radioApi.playAt(e.n, sess.time);
     } } }, icon(RADIO_ICON), 'Listen on radio') : null;
-  panel.append(h('div', { class: 'episode-picker' }, step(-1), select, step(1), toRadio, youtubeLink(e.n, null, 'Open on YouTube ↗', 'ghost-button')));
+  panel.append(h('div', { class: 'episode-picker' },
+    h('label', { class: 'episode-picker-label', for: select.id, text: 'Choose an episode' }),
+    h('div', { class: 'episode-picker-row' }, select, orderButton,
+      h('div', { class: 'episode-picker-buttons' }, step(-1), step(1)),
+      h('div', { class: 'episode-picker-buttons episode-picker-playback' }, toRadio, youtubeLink(e.n, null, 'Open on YouTube ↗', 'ghost-button'))),
+    orderStatus));
 
   const frame = h('div', { class: 'player-frame' });
   const now = nowPlaying(e, timed, seek, () => sess.time);
@@ -3349,8 +3390,7 @@ function renderAbout(panel) {
   intro.body.append(
     h('p', { class: 'about-lead' }, 'An unofficial, fan-made analysis of the ', strong(`${fmtInt(meta.questions)} viewer questions`),
       ` answered on Ask Ganji Swag across ${fmtInt(meta.episodes)} episodes (${fmt1(meta.seconds / 3600)} hours). See what viewers ask about, how that changed over the years and what was said in reply, with every answer one click away from its moment in the video.`),
-    h('p', { class: 'about-credit' }, 'Made by ', strong('Reeyan-Afzal-Khan'), ' and not affiliated with the show. All episode content belongs to its creators; videos play from YouTube, and this site hosts no video or audio. ',
-      h('a', { href: meta.playlist, target: '_blank', rel: 'noopener', text: 'Full playlist on YouTube ↗' })));
+    h('p', { class: 'about-credit' }, 'Made by ', strong('Reeyan-Afzal-Khan'), ' and not affiliated with the show. All episode content belongs to its creators. Videos play directly from YouTube, and this site hosts no video or audio.'));
 
   // A tile for each section, in sidebar order, then the moves that work everywhere.
   const tiles = [

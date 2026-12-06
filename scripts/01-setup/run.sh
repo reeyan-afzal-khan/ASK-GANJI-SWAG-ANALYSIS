@@ -32,7 +32,7 @@ report() {
         echo 'Setup is complete.'
         gpu_ready && echo "GPU: $(nvidia-smi --query-gpu=name --format=csv,noheader | head -n 1)" ||
             echo 'Warning: no NVIDIA GPU is visible (nvidia-smi). New episodes need it; update the Windows NVIDIA driver.'
-        echo "Next: $(hint scripts/add-episode.sh)"
+        echo "Next: $(hint scripts/add-episode.sh NUMBER VIDEO_URL)"
         return 0
     fi
     echo 'Setup is not finished:'

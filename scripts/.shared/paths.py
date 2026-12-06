@@ -20,4 +20,3 @@ INDEX = ROOT / 'docs' / 'episode-index.md'
 APP = ROOT / 'app'
 # Episodes whose labels are the Ganji model's guesses, until a person has checked them.
 UNREVIEWED = ROOT / 'ganji-model' / 'unreviewed.json'
-PLAYLIST = 'https://www.youtube.com/playlist?list=PLinUrn8TVRE-hm3-CsyoQaySKYbxLtG6B'

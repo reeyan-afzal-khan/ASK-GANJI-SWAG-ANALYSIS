@@ -1,4 +1,5 @@
 import importlib.util
+import io
 import json
 import os
 import shutil
@@ -42,61 +43,30 @@ INDEX='''# Index
 '''
 
 class NewEpisodeTests(unittest.TestCase):
-    def test_number_comes_from_the_title(self):
-        self.assertEqual(download.episode_number('Pyaar Ya Pressure? | Ask Ganjiswag #243'),243)
-        self.assertEqual(download.episode_number('Ask Ganjiswag #2 | Junaid Akram'),2)
-        self.assertEqual(download.episode_number('8 years | Ask Ganjiswag Special Episode #225'),225)
-        self.assertEqual(download.episode_number('India | Ask Ganjiswag Indian Special #110'),110)
-        self.assertIsNone(download.episode_number('#1 mistake | Ask Ganjiswag'))
-        self.assertIsNone(download.episode_number('Curious Case | Ask Ganjiswag'))
-        self.assertIsNone(download.episode_number(None))
+    def test_download_requires_a_number_and_direct_video_url(self):
+        for args in ([], ['2'], ['2', 'https://www.youtube.com/playlist?list=PL'],
+                     ['2', 'https://example.com/watch?v=video']):
+            with self.subTest(args=args), patch.object(sys, 'argv', ['download.py', *args]), \
+                    patch.object(sys, 'stderr', io.StringIO()), patch.object(download, 'download') as fetch:
+                with self.assertRaises(SystemExit) as stopped:
+                    download.main()
+                self.assertEqual(stopped.exception.code, 2)
+                fetch.assert_not_called()
 
-    def test_only_videos_the_index_does_not_list_are_new(self):
-        index={1:[('A','a',0)],2:[('B','b',0)]}
-        entries=[{'id':'a','title':'x | Ask Ganjiswag #1'},{'id':'b','title':'y | Ask Ganjiswag #2'},
-                 {'id':'d','title':'w | Ask Ganjiswag #4'},{'id':'c','title':'z | Ask Ganjiswag #3'}]
-        self.assertEqual([n for n,_,_ in download.new_episodes(entries,index)[0]],[3,4])
-        self.assertEqual(download.new_episodes(entries[:2],index),([],[]))
-
-    def test_title_without_a_number_takes_the_next_one(self):
-        # The playlist lost a video, so places would say 2 and 3 here.
-        index={1:[('A','a',0)],5:[('E','e',0)]}
-        entries=[{'id':'a','title':'x'},{'id':'e','title':'y'},{'id':'f','title':'A special | Ask Ganjiswag'},{'id':'g','title':None}]
-        self.assertEqual(download.new_episodes(entries,index),([(6,'f','A special | Ask Ganjiswag'),(7,'g','')],[]))
-
-    # The show's playlist runs newest first, as YouTube lists it.
-    INDEXED={243:[('Q','c',0)],244:[('Q','d',0)]}
-    OLDER=[{'id':'d','title':'Diwali | Ask Ganjiswag #244'},{'id':'c','title':'Pressure | Ask Ganjiswag #243'}]
-
-    def test_a_renamed_video_keeps_the_number_it_was_downloaded_under(self):
-        # Downloaded as 245 before it had chapters; since then the title lost its number, then gained a wrong one.
-        for title in ('Sir & Madam - Self-Centred Attitude at its Best','A Sticky Situation | Ask Ganjiswag #246'):
-            entries=[{'id':'x','title':title},*self.OLDER]
-            self.assertEqual(download.new_episodes(entries,self.INDEXED,{'x':245}),([(245,'x',title)],[]))
-
-    def test_untitled_videos_are_numbered_oldest_first_in_a_newest_first_playlist(self):
-        entries=[{'id':'f','title':'No number yet'},{'id':'e','title':'x | Ask Ganjiswag #245'},*self.OLDER]
-        self.assertEqual(download.new_episodes(entries,self.INDEXED)[0],[(245,'e','x | Ask Ganjiswag #245'),(246,'f','No number yet')])
-        entries=[{'id':'g','title':'Newest'},{'id':'f','title':'Older'},*self.OLDER]
-        self.assertEqual(download.new_episodes(entries,self.INDEXED)[0],[(245,'f','Older'),(246,'g','Newest')])
-
-    def test_an_untitled_video_never_takes_a_number_already_downloaded(self):
-        entries=[{'id':'y','title':'No number'},{'id':'x','title':'Renamed'},*self.OLDER]
-        self.assertEqual(download.new_episodes(entries,self.INDEXED,{'x':245})[0],[(245,'x','Renamed'),(246,'y','No number')])
-
-    def test_two_videos_on_one_number_are_reported_not_guessed(self):
-        entries=[{'id':'f','title':'A | Ask Ganjiswag #245'},{'id':'e','title':'B | Ask Ganjiswag #245'},*self.OLDER]
-        found,problems=download.new_episodes(entries,self.INDEXED)
-        self.assertEqual(found,[])
-        self.assertEqual(sorted(v for v,_,_ in problems),['e','f'])
-        self.assertIn('2 new videos would be episode 245',problems[0][2])
-
-    def test_a_number_the_index_gives_another_video_is_reported(self):
-        # A re-upload, or a title with a wrong number: the index keeps what it has.
-        entries=[{'id':'z','title':'Re-upload | Ask Ganjiswag #244'},*self.OLDER[1:]]
-        found,problems=download.new_episodes(entries,self.INDEXED)
-        self.assertEqual(found,[])
-        self.assertEqual(problems,[('z','Re-upload | Ask Ganjiswag #244','it would be episode 244, which the index already gives to video d')])
+    def test_download_keeps_existing_index_assignments(self):
+        index = {1: [('Should I move?', 'old', 10)]}
+        cases = [('1', 'new', 'episode 1 is already indexed for video old'),
+                 ('2', 'old', 'video old is already indexed as episode 1')]
+        for number, video, message in cases:
+            args = ['download.py', number, f'https://youtu.be/{video}']
+            with self.subTest(args=args), patch.object(sys, 'argv', args), \
+                    patch.object(sys, 'stderr', io.StringIO()) as error, \
+                    patch.object(download, 'read_index', return_value=index), patch.object(download, 'download') as fetch:
+                with self.assertRaises(SystemExit) as stopped:
+                    download.main()
+                self.assertEqual(stopped.exception.code, 1)
+                self.assertIn(message, error.getvalue())
+                fetch.assert_not_called()
 
     def test_downloaded_videos_come_from_the_kept_metadata(self):
         with tempfile.TemporaryDirectory(dir=TEST_TEMP) as d:
@@ -107,7 +77,8 @@ class NewEpisodeTests(unittest.TestCase):
 
     def test_video_ids_come_from_any_youtube_url(self):
         for url in ('https://www.youtube.com/watch?v=-szQG__j0v0','https://youtu.be/-szQG__j0v0?list=PL&t=10',
-                    'https://www.youtube.com/watch?list=PL&v=-szQG__j0v0','https://youtube.com/live/-szQG__j0v0'):
+                    'https://www.youtube.com/watch?list=PL&v=-szQG__j0v0','https://youtube.com/live/-szQG__j0v0',
+                    'https://m.youtube.com/shorts/-szQG__j0v0'):
             self.assertEqual(download.video_of(url),'-szQG__j0v0')
         self.assertIsNone(download.video_of('https://example.com/a.mp3'))
 
@@ -139,6 +110,7 @@ class NewEpisodeTests(unittest.TestCase):
             self.assertEqual(read[1],[('Should I move?','old',10)])
             self.assertEqual(read[2],[('Youtube Comments','new-video',190),('Pyaar ya Pressure','new-video',1145)])
             self.assertIn('<summary><strong>Episode 002</strong></summary>',text)
+            self.assertIn('[Youtube Comments](https://www.youtube.com/watch?v=new-video&t=190s)',text)
             self.assertIn('already in the index',download.index_episode(2,info,path))
             self.assertEqual(path.read_text(encoding='utf-8'),text)
 
@@ -201,6 +173,17 @@ class DownloadTests(unittest.TestCase):
                     download.download(244,'https://youtu.be/v244')
             run.assert_not_called()
             self.assertEqual((root/'episode_244.mp3').read_bytes(),b'the other video')
+
+    def test_a_downloaded_video_keeps_its_number_before_it_has_chapters(self):
+        with tempfile.TemporaryDirectory(dir=TEST_TEMP) as d:
+            root = Path(d)
+            work = root / '.cache' / 'downloads'
+            work.mkdir(parents=True)
+            (work / 'episode_244.info.json').write_text(json.dumps({'id': 'v244'}), encoding='utf-8')
+            with patch.multiple(download, AUDIO=root, DOWNLOADS=work), patch.object(download.subprocess, 'run') as run:
+                with self.assertRaisesRegex(ValueError, 'video v244 was already downloaded as episode 244'):
+                    download.download(245, 'https://youtu.be/v244')
+            run.assert_not_called()
 
     def test_the_same_video_again_reads_its_metadata_afresh(self):
         with tempfile.TemporaryDirectory(dir=TEST_TEMP) as d:
@@ -305,11 +288,15 @@ class RomanizeTests(unittest.TestCase):
 # Stands in for each step of scripts/add-episode.sh: notes how it was called and makes the subtitles the real step would.
 STUB='''#!/usr/bin/env bash
 set -euo pipefail
-step="$(basename "$(dirname "$0")")";args="$*";episodes=''
+step="$(basename "$(dirname "$0")")";args="$*";first="${1:-}";episodes=''
 echo "$step $args" >> "$LOG"
 while (($#));do [[ "$1" == --episodes ]] && episodes="$2";shift;done
 make(){ local n;for n in ${episodes//,/ };do echo made > "$1/episode_$(printf '%03d' "$n").srt";done; }
 case "$step" in
+    03-download-audio)
+        name="episode_$(printf '%03d' "$first")"
+        [[ -f "transcripts-english/$name.srt" ]] || echo downloaded > "$name.mp3"
+        ;;
     05-romanize) [[ "$args" == *--alignment* ]] || make transcripts-urdu-roman ;;
     06-format) [[ "$args" != *--translate* ]] || make transcripts-english ;;
     07-validate) exit "${VALIDATE:-0}" ;;
@@ -352,10 +339,10 @@ class AddEpisodeTests(unittest.TestCase):
         self.assertTrue((self.root/'episode_244.mp3').exists())
 
     def test_new_audio_becomes_subtitles_then_goes(self):
-        (self.root/'episode_244.mp3').write_bytes(b'audio')
-        done,steps=self.add_episode()
+        url='https://www.youtube.com/watch?v=video244'
+        done,steps=self.add_episode('244',url)
         self.assertEqual(done.returncode,0,done.stderr)
-        self.assertEqual(steps,['03-download-audio','04-transcribe --episodes 244','05-romanize --episodes 244',
+        self.assertEqual(steps,[f'03-download-audio 244 {url}','04-transcribe --episodes 244','05-romanize --episodes 244',
             '06-format --episodes 244 --fill --loops --no-pace','05-romanize --alignment --episodes 244',
             '06-format --episodes 244 --skip-align','06-format --translate --episodes 244','07-validate --episodes 244',
             'ganji-model label','app'])
@@ -364,26 +351,27 @@ class AddEpisodeTests(unittest.TestCase):
 
     def test_audio_stays_until_the_subtitles_pass_the_check(self):
         (self.root/'episode_244.mp3').write_bytes(b'audio')
-        done,_=self.add_episode(validate='1')
+        done,steps=self.add_episode(validate='1')
         self.assertNotEqual(done.returncode,0)
+        self.assertEqual(steps[0],'04-transcribe --episodes 244')
         self.assertTrue((self.root/'episode_244.mp3').exists())
         # Run again: the subtitles are made, so they are only checked before the audio goes.
         done,steps=self.add_episode()
         self.assertEqual(done.returncode,0,done.stderr)
-        self.assertEqual(steps,['03-download-audio','07-validate --episodes 244','ganji-model label','app'])
+        self.assertEqual(steps,['07-validate --episodes 244','ganji-model label','app'])
         self.assertFalse((self.root/'episode_244.mp3').exists())
 
     def test_an_episode_with_both_subtitles_is_never_made_again(self):
         (self.root/'episode_243.mp3').write_bytes(b'audio put back by hand')
         done,steps=self.add_episode()
         self.assertEqual(done.returncode,0,done.stderr)
-        self.assertEqual(steps,['03-download-audio','07-validate --episodes 243','ganji-model label','app'])
+        self.assertEqual(steps,['07-validate --episodes 243','ganji-model label','app'])
         self.assertFalse((self.root/'episode_243.mp3').exists())
 
     def test_nothing_new(self):
         done,steps=self.add_episode()
         self.assertEqual(done.returncode,0,done.stderr)
-        self.assertEqual(steps,['03-download-audio','ganji-model label','app'])
+        self.assertEqual(steps,['ganji-model label','app'])
         self.assertIn('No new episode',done.stdout)
 
     def test_chosen_episodes_need_their_audio_in_the_root_folder(self):

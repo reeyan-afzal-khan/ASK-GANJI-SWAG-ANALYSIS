@@ -2,27 +2,37 @@
 source "$(dirname -- "${BASH_SOURCE[0]}")/.shared/common.sh"
 usage() {
     cat <<EOF
-Usage: $(hint scripts/add-episode.sh) [--episodes 243,244]
+Usage: $(hint scripts/add-episode.sh) [NUMBER VIDEO_URL | --episodes 243,244]
 
-The one command for a new episode. It downloads the newest playlist episode and its question list,
-makes its subtitles (Urdu, then Roman Urdu with even timing, then English), checks them, sorts its
-questions into categories and rebuilds the app. Making subtitles needs the GPU.
+Give the episode number and direct YouTube video URL to download the episode and its question list.
+The script makes the subtitles (Urdu, then Roman Urdu with even timing, then English), checks them,
+sorts the questions into categories and rebuilds the app. Making subtitles needs the GPU.
 
 The first time, it checks that setup is done and offers to run it ($SETUP_COMMAND).
 
 The audio waits in the root folder as episode_NNN.mp3, NNN being the episode number, and is deleted
 once both subtitles pass the check; an episode that has them is never made again. Audio put there
-by hand is used instead of a download. --episodes works on such audio without looking at the playlist.
+by hand is used instead of a download. Run without arguments to resume all pending local audio, or
+pass --episodes to choose which local audio to process.
 
-If it stops, run it again: finished work is skipped.
+If it stops, repeat the command to resume. Finished work is skipped.
 EOF
 }
 episodes=''
+number=''
+video_url=''
 case "${1:-}" in
     '') ;;
     --help|-h) usage; exit 0 ;;
-    --episodes) episodes="${2:?Missing episode list}" ;;
-    *) usage >&2; exit 2 ;;
+    --episodes)
+        [[ $# -eq 2 && -n "$2" ]] || { usage >&2; exit 2; }
+        episodes="$2"
+        ;;
+    *)
+        [[ $# -eq 2 && "$1" =~ ^0*[1-9][0-9]*$ && -n "$2" ]] || { usage >&2; exit 2; }
+        number="$((10#$1))"
+        video_url="$2"
+        ;;
 esac
 
 # Setup first: everything below needs it, and finding out halfway through costs a long GPU run.
@@ -46,8 +56,8 @@ fi
 current=''
 step() { current="$1"; printf '\n=== %s  [%s] ===\n' "$1" "$(date +%H:%M)"; }
 trap 'status=$?; if ((status)) && [[ -n "$current" ]]; then
-    printf "\nStopped during: %s (exit %d). Fix what the lines above say, then run %s again: finished work is skipped.\n" \
-        "$current" "$status" "$(hint scripts/add-episode.sh)" >&2; fi' EXIT
+    printf "\nStopped during: %s (exit %d). Fix the error above, then repeat the command to resume.\n" \
+        "$current" "$status" >&2; fi' EXIT
 
 # An episode has all it needs its audio for once both subtitles are made.
 has_subtitles() { [[ -s "transcripts-urdu-roman/$1.srt" && -s "transcripts-english/$1.srt" ]]; }
@@ -68,9 +78,14 @@ if [[ -n "$episodes" ]]; then
         audio="episode_$(printf '%03d' "$((10#$number))").mp3"
         [[ -f "$audio" ]] || { echo "Put the episode's audio in the root folder first, as $audio" >&2; exit 1; }
     done
-else
+elif [[ -n "$video_url" ]]; then
     step 'Download'
-    bash scripts/03-download-audio/run.sh
+    bash scripts/03-download-audio/run.sh "$number" "$video_url"
+    name="episode_$(printf '%03d' "$number")"
+    if [[ -f "$name.mp3" ]] && ! has_subtitles "$name"; then
+        episodes="$number"
+    fi
+else
     episodes="$(waiting)"
 fi
 if [[ -n "$episodes" ]]; then

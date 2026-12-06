@@ -80,15 +80,13 @@ code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-siz
 .tree-subs .tree-row { grid-template-columns: minmax(0, 1fr) auto; padding: 5px 7px; font-size: 12.5px; }
 .tree-all { grid-template-columns: 9px minmax(0, 1fr) auto; margin-left: 22px; width: calc(100% - 22px); }
 .rail-foot { flex: none; margin-top: auto; padding: 14px 8px 4px; border-top: 1px solid var(--line); display: grid; gap: 12px; }
-.rail-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rail-row { display: flex; justify-content: flex-end; }
 .rail-settings {
   display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--surface); border-radius: 8px;
   padding: 4px 10px 4px 8px; font-size: 12.5px; font-weight: 500; color: var(--ink-soft); cursor: pointer; transition: background-color 0.15s, border-color 0.15s;
 }
 .rail-settings:hover { color: var(--ink); background: var(--acc-wash); border-color: var(--acc-dim); }
 .rail-settings svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
-.rail-link { color: var(--ink-soft); text-decoration: none; font-size: 13px; }
-.rail-link:hover { color: var(--acc-hi); }
 .rail-note { margin: 0; color: var(--muted); font-size: 11.5px; line-height: 1.45; }
 .rail-note strong { color: var(--ink-soft); font-weight: 600; }
 .icon-button.rail-close, .icon-button.menu-button { display: none; }
@@ -454,8 +452,12 @@ td .dot { display: inline-block; margin-right: 6px; vertical-align: -1px; }
 }
 
 /* ---------- Episode explorer: player, timeline and live transcript ---------- */
-.episode-picker { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.episode-picker .select { flex: 1 1 320px; }
+.episode-picker { grid-column: 1 / -1; min-width: 0; display: grid; gap: 6px; }
+.episode-picker-label { font-weight: 600; color: var(--ink-soft); justify-self: start; }
+.episode-picker-row, .episode-picker-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.episode-picker .select { flex: 1 1 244px; max-width: 100%; min-height: 44px; cursor: pointer; }
+.episode-picker .ghost-button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.episode-picker .select:focus-visible { outline: 2px solid var(--acc-hi); outline-offset: 2px; }
 .stack { display: grid; gap: 20px; align-content: start; min-width: 0; }
 .side { min-width: 0; }
 .player-card { gap: 14px; }
@@ -895,12 +897,17 @@ label.setting { cursor: pointer; }
   .rail { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
   .nav { flex: none; overflow: visible; }
 }
-/* On a phone the dock's top row tightens to fit beside the player */
 @media (max-width: 440px) {
+  .episode-picker .select { flex-basis: 100%; }
+  .episode-picker .ghost-button { padding-inline: 9px; }
+  /* Tighten the dock's top row to fit beside the player. */
   .rail:not(.open) .radio.on .radio-head { gap: 6px; padding-left: 1px; }
   .rail:not(.open) .radio.on .radio-name b { font-size: 13.5px; }
   .rail:not(.open) .radio.on .radio-logo { width: 26px; height: 26px; }
   .rail:not(.open) .radio.on .radio-mini { width: 24px; height: 24px; }
+}
+@media (max-width: 360px) {
+  .episode-picker .episode-picker-playback .ghost-button { padding-inline: 5px; }
 }
 /* A wider dock has room for the knobs as well */
 @media (min-width: 600px) and (max-width: 960px) {
