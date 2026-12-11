@@ -740,29 +740,40 @@ function mapLayout(aspect) {
   mapLayouts.set(aspect, layout);
   return layout;
 }
-// The view is kept between redraws, so the map glides from one focus to the next.
-const mapView = { k: 1, x: 0, y: 0, key: null, W: 0 };
-function subjectMap(container, actions) {
-  const view = mapView;
-  const zoomOut = h('button', { class: 'small-button', type: 'button', text: '−', title: 'Zoom out', 'aria-label': 'Zoom out' });
-  const zoomIn = h('button', { class: 'small-button', type: 'button', text: '+', title: 'Zoom in', 'aria-label': 'Zoom in' });
-  const reset = h('button', { class: 'small-button', type: 'button', text: 'Reset', title: 'Back to the starting view' });
-  actions.append(h('div', { class: 'map-zoom' }, zoomOut, zoomIn, reset));
-  let zoomAt = () => {}, ease = () => {};
-  zoomIn.addEventListener('click', () => { ease(); zoomAt(1.5); });
-  zoomOut.addEventListener('click', () => { ease(); zoomAt(1 / 1.5); });
-  reset.addEventListener('click', () => { ease(); zoomAt(0); });
+/* The map is a canvas of its own: a camera moves over it, kept between redraws so the view glides from one focus
+   to the next. Dragging pans it, with some give past its edges and a glide when let go mid-swipe; two fingers
+   pinch it, and Ctrl (or ⌘) with the wheel zooms it, while plain scrolling still scrolls the page. Full screen
+   gives it the whole window, where the wheel zooms by itself. */
+const mapView = { k: 1, x: 0, y: 0, key: null, W: 0, H: 0, full: false };
+const MAP_ZMAX = 8;
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function setMapFull(on) {
+  mapView.full = on;
+  document.documentElement.classList.toggle('map-open', on);
+}
+// Past an edge the map gives, less the further it is pulled, as a phone's lists do.
+const mapGive = (d, span) => { const s = Math.max(140, span * 0.5); return (1 - 1 / (d * 0.55 / s + 1)) * s; };
+const mapUngive = (g, span) => { const s = Math.max(140, span * 0.5), u = Math.min(g / s, 0.98); return (1 / (1 - u) - 1) * s / 0.55; };
+const rubber = (v, lo, hi, span) => v < lo ? lo - mapGive(lo - v, span) : v > hi ? hi + mapGive(v - hi, span) : v;
+const unrubber = (v, lo, hi, span) => v < lo ? lo - mapUngive(lo - v, span) : v > hi ? hi + mapUngive(v - hi, span) : v;
+const clampTo = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
+function subjectMap(container) {
+  const view = mapView;
   function draw() {
-    const W = Math.max(300, container.clientWidth), H = W < 640 ? 440 : 580, compact = W < 640, stacked = W < 760;
+    const full = view.full;
+    const W = Math.max(300, full ? innerWidth : container.clientWidth);
+    const H = full ? innerHeight : W < 640 ? 420 : Math.round(clampTo(innerHeight * 0.66, 440, 600));
+    const compact = W < 640, stacked = W < 760;
     const { hubs, subs, byKey } = mapLayout(Math.round(W / H * 10) / 10);
-    // Fit the subjects, their dots and room for the labels into the card.
-    const pad = 34, minX = Math.min(...subs.map(n => n.x - n.r)), maxX = Math.max(...subs.map(n => n.x + n.r));
+    // The world: the subjects, their dots and room for the labels fitted to the canvas at zoom 1.
+    const pad = full ? 56 : 34, minX = Math.min(...subs.map(n => n.x - n.r)), maxX = Math.max(...subs.map(n => n.x + n.r));
     const minY = Math.min(...subs.map(n => n.y - n.r)), maxY = Math.max(...subs.map(n => n.y + n.r));
-    // The map stretches to the card's width and height; the clusters keep their round shape at the smaller scale.
+    // The map stretches to the canvas's width and height; the clusters keep their round shape at the smaller scale.
     const kx = (W - 2 * pad) / (maxX - minX), ky = (H - 2 * pad) / (maxY - minY), k = Math.min(kx, ky);
     const X = x => r2(pad + (x - minX) * kx), Y = y => r2(pad + (y - minY) * ky);
     const dotR = r2(Math.max(1.3, Math.min(3.2, k * 0.36)));
+    const extent = { x0: pad - 10, y0: pad - 24, x1: W - pad + 10, y1: H - pad + 24 };
 
     const svg = s('svg', { class: compact ? 'subject-map compact' : 'subject-map', viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img',
       'aria-label': `A map of all ${fmtInt(QUESTIONS.length)} questions, grouped by subcategory and category, with lines between subjects asked about together` });
@@ -778,8 +789,7 @@ function subjectMap(container, actions) {
         'stroke-width': r2(0.6 + 2.2 * Math.sqrt(l.w / strongest)), 'stroke-opacity': r2(0.35 + 0.5 * Math.sqrt(l.w / strongest)) }));
     }
     // Every name on the map, with its place and rough size, so the ones that would collide can be left out.
-    const labels = [];
-    const dots = [];
+    const labels = [], dots = [];
     for (const n of subs) {
       const sub = SUB.get(n.key), cat = CAT.get(n.cat), hub = byKey.get(n.cat);
       const cx = X(n.x), cy = Y(n.y);
@@ -799,27 +809,47 @@ function subjectMap(container, actions) {
       g.append(s('path', { class: 'm-ray', d: rays.join('') }), ...marks, s('circle', { class: 'm-core', cx, cy, r: 3.2 }));
       // One-subcategory clusters carry their category's name already.
       if (cat.subs.length > 1) {
-        const y = r2(cy + (n.r + 0.3) * k + 12), el = s('text', { class: 'm-label', x: cx, y, 'text-anchor': 'middle' }, sub.name);
-        labels.push({ el, sub: n.key, n: n.n, x: cx, y: y - 4, w: sub.name.length * 6.3 + 10, h: 15 });
+        const el = s('text', { class: 'm-label' }, sub.name);
+        labels.push({ el, sub: n.key, n: n.n, x: cx, y: cy, r: (n.r + 0.3) * k, w: sub.name.length * 6.3 + 10, h: 15, at: -1 });
         g.append(el);
       }
       clusters.append(g);
     }
     for (const n of hubs) {
       const cat = CAT.get(n.cat), x = X(n.x), y = Y(n.y);
-      const el = s('text', { class: 'm-hub-label', x, y: r2(y - 13), 'text-anchor': 'middle' }, cat.name);
-      labels.push({ el, cat: n.cat, hub: true, x, y: y - 17, w: cat.name.length * (compact ? 6.6 : 7.5) + 8, h: 16 });
+      const el = s('text', { class: 'm-hub-label' }, cat.name);
+      labels.push({ el, cat: n.cat, hub: true, x, y, r: 0, w: cat.name.length * (compact ? 6.6 : 7.5) + 8, h: 16, at: -1 });
       hubLayer.append(s('g', { class: 'm-hub', 'data-cat': n.cat, style: `--cat:${cat.color}` },
         s('circle', { class: 'm-halo', cx: x, cy: y, r: 15 }), s('circle', { class: 'm-hub-core', cx: x, cy: y, r: 6.5 }), el));
     }
     root.append(links, clusters, hubLayer);
     svg.append(root);
 
+    // The canvas and what floats over it: the tools, the panel for what is chosen, a small map and a hint.
+    const selection = state.sub ? { sub: state.sub } : state.cat ? { cat: state.cat } : {};
+    const key = selection.sub || selection.cat || '';
+    const tool = (label, d, on, extra = {}) => h('button', { class: 'map-tool', type: 'button', title: label, 'aria-label': label, ...extra, on: { click: on } }, icon(d));
+    const tools = h('div', { class: 'map-hud map-tools', role: 'group', 'aria-label': 'Map view' },
+      tool('Zoom out (−)', 'M6 12h12', () => zoomBy(1 / 1.6)),
+      tool('Zoom in (+)', 'M6 12h12M12 6v12', () => zoomBy(1.6)),
+      tool('Fit the map (0)', 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', () => camTo(home)),
+      tool(full ? 'Leave full screen (Esc)' : 'Full screen (F)', full ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M9 9l-5-5M15 9l5-5M9 15l-5 5M15 15l5 5',
+        () => { setMapFull(!view.full); draw(); }, { class: 'map-tool map-tool-full' }));
+    const mini = s('svg', { class: 'map-hud map-mini', viewBox: `0 0 ${W} ${H}`, 'aria-label': 'The whole map: press to go there', role: 'img' },
+      ...subs.map(n => s('circle', { cx: X(n.x), cy: Y(n.y), r: r2(Math.max(4, n.r * k)), style: `fill:${CAT.get(n.cat).color}` })));
+    const miniView = s('rect', { class: 'map-mini-view', rx: 6 });
+    mini.append(miniView);
+    const hint = h('div', { class: 'map-hint', 'aria-hidden': 'true' });
+    const panel = key ? focusPanel(selection) : null;
+    const canvas = h('div', { class: 'map-canvas', tabindex: '0', role: 'group', 'aria-roledescription': 'map', style: `height:${H}px`,
+      'aria-label': 'Map of the questions. Drag to move, plus and minus to zoom, 0 to fit, F for full screen.' },
+      svg, tools, stacked && !full ? null : panel, mini, hint);
+    const wrap = h('div', { class: `map-wrap${stacked ? ' stacked' : ''}${full ? ' full' : ''}` }, canvas, stacked && !full ? panel : null);
+
     // Tracing: the chosen subjects in full, the subjects they are asked about with half lit and named, the lines
     // between them in the chosen subject's colour, and everything else as a faint backdrop. A whole category shows
     // the pairs asked about more than once; one subcategory shows all of its pairs.
     const groups = [...clusters.children], hubGroups = [...hubLayer.children], paths = [...links.children];
-    const selection = state.sub ? { sub: state.sub } : state.cat ? { cat: state.cat } : {};
     let current = { main: new Set(), near: new Map() };
     function focus({ sub, cat } = {}) {
       const main = new Set(sub ? [sub] : cat && CAT.has(cat) ? CAT.get(cat).subs.map(sb => sb.id) : []);
@@ -828,7 +858,7 @@ function subjectMap(container, actions) {
         const a = main.has(l.a), b = main.has(l.b);
         if (!a && !b || (!sub && l.w < 2 && !(a && b))) return;
         lit.add(i);
-        for (const [key, inside] of [[l.a, a], [l.b, b]]) if (!inside) near.set(key, (near.get(key) || 0) + l.w);
+        for (const [code, inside] of [[l.a, a], [l.b, b]]) if (!inside) near.set(code, (near.get(code) || 0) + l.w);
       });
       svg.classList.toggle('focusing', main.size > 0);
       if (main.size) svg.style.setProperty('--focus', colorOf(sub || cat));
@@ -836,75 +866,203 @@ function subjectMap(container, actions) {
       const mainCats = new Set([...main].map(catOf)), nearCats = new Set([...near.keys()].map(catOf));
       for (const g of hubGroups) { g.classList.toggle('main', mainCats.has(g.dataset.cat)); g.classList.toggle('near', !mainCats.has(g.dataset.cat) && nearCats.has(g.dataset.cat)); }
       paths.forEach((p, i) => p.classList.toggle('on', lit.has(i)));
-      current = { main, near, mainCats, nearCats };
+      current = { main, near, mainCats, nearCats, sub };
       declutter();
       return current;
     }
-    // Names are placed in order of importance, and any that would overlap one already placed is left out (its
-    // tooltip still names it): the categories in view first, then the chosen subjects, then the ones linked to them.
-    function declutter(v = view) {
-      const { main, near, mainCats = new Set(), nearCats = new Set() } = current, focusing = main.size > 0;
-      const rank = l => l.hub ? (!focusing ? 1 : mainCats.has(l.cat) ? 0 : nearCats.has(l.cat) ? 2 : -1)
-        : focusing ? (main.has(l.sub) ? 1 : near.has(l.sub) ? 3 : -1) : (!compact && l.n >= 24 ? 2 : -1);
+    // Names are placed in order of importance, and any that would overlap one already placed, or the panel and
+    // tools over the map, is left out (its tooltip still names it): the categories in view first, then the chosen
+    // subjects, then the ones linked to them.
+    function declutter() {
+      const { main, near, mainCats = new Set(), nearCats = new Set(), sub } = current, focusing = main.size > 0;
+      // A chosen subcategory's own name comes before its category's; a chosen category's before its subcategories'.
+      const rank = l => l.hub ? (!focusing ? 1 : mainCats.has(l.cat) ? (sub ? 1 : 0) : nearCats.has(l.cat) ? 2 : -1)
+        : focusing ? (main.has(l.sub) ? (sub ? 0 : 1) : near.has(l.sub) ? 3 : -1) : (!compact || view.k > 1.6) && l.n >= (view.k > 1.6 ? 1 : 24) ? 2 : -1;
       const order = labels.map(l => [l, rank(l)]).filter(([, r]) => r >= 0)
         .sort((a, b) => a[1] - b[1] || (b[0].n || 0) - (a[0].n || 0) || (near.get(b[0].sub) || 0) - (near.get(a[0].sub) || 0));
-      const placed = [], shown = new Set();
+      const placed = [tools, panel && panel.parentNode === canvas ? panel : null].filter(el => el && el.offsetWidth)
+        .map(el => ({ x: el.offsetLeft + el.offsetWidth / 2, y: el.offsetTop + el.offsetHeight / 2, w: el.offsetWidth + 8, h: el.offsetHeight + 8 }));
+      // The category dots in view are kept clear too.
+      for (const l of labels) {
+        if (!l.hub || (focusing && !mainCats.has(l.cat) && !nearCats.has(l.cat))) continue;
+        placed.push({ x: view.x + l.x * view.k, y: view.y + l.y * view.k, w: 18, h: 18 });
+      }
+      const shown = new Set();
       for (const [l] of order) {
-        const x = v.x + l.x * v.k, y = v.y + l.y * v.k;
-        if (x < -l.w / 2 || x > W + l.w / 2 || y < 0 || y > H + 8) continue;
-        if (placed.some(b => Math.abs(b.x - x) * 2 < b.w + l.w && Math.abs(b.y - y) * 2 < b.h + l.h)) continue;
-        placed.push({ x, y, w: l.w, h: l.h });
+        const sx = view.x + l.x * view.k, sy = view.y + l.y * view.k, sr = l.r * view.k;
+        // The first free place, in order: under its dots, over them, to the right, to the left (a category's
+        // name: over its dot, then under it).
+        const spots = l.hub ? [[sx, sy - 18], [sx, sy + 18]]
+          : [[sx, sy + sr + 9.5], [sx, sy - sr - 9.5], [sx + sr + 6 + l.w / 2, sy], [sx - sr - 6 - l.w / 2, sy]];
+        const at = spots.findIndex(([x, y]) => x - l.w / 2 > 2 && x + l.w / 2 < W - 2 && y - l.h / 2 > 2 && y + l.h / 2 < H - 2
+          && !placed.some(b => Math.abs(b.x - x) * 2 < b.w + l.w && Math.abs(b.y - y) * 2 < b.h + l.h));
+        if (at < 0) continue;
+        placed.push({ x: spots[at][0], y: spots[at][1], w: l.w, h: l.h });
         shown.add(l);
+        if (at !== l.at) { l.at = at; placeLabel(l); }
       }
       for (const l of labels) l.el.classList.toggle('shown', shown.has(l));
     }
 
-    // The starting view frames what is lit, beside the panel when one is open.
-    const traced = focus(selection), key = selection.sub || selection.cat || '';
+    // A name sits a fixed distance from its dots at any zoom: the offsets are in ems of a font the zoom does not grow.
+    function placeLabel(l) {
+      const [x, y, dx, dy, anchor] = l.hub ? [[l.x, l.y, 0, '-1.1em', 'middle'], [l.x, l.y, 0, '1.7em', 'middle']][l.at]
+        : [[l.x, l.y + l.r, 0, '1.25em', 'middle'], [l.x, l.y - l.r, 0, '-0.6em', 'middle'],
+          [l.x + l.r, l.y, '0.5em', '0.35em', 'start'], [l.x - l.r, l.y, '-0.5em', '0.35em', 'end']][l.at];
+      for (const [name, value] of [['x', r2(x)], ['y', r2(y)], ['dx', dx], ['dy', dy], ['text-anchor', anchor]]) l.el.setAttribute(name, value);
+    }
+    // The camera. The starting view shows the whole map, or frames what is chosen beside its panel.
+    const traced = focus(selection);
     let home = { k: 1, x: 0, y: 0 };
     if (key) {
       const lit = subs.filter(n => traced.main.has(n.key) || traced.near.has(n.key));
       const x0 = Math.min(...lit.map(n => X(n.x) - n.r * k)), x1 = Math.max(...lit.map(n => X(n.x) + n.r * k));
       const y0 = Math.min(...lit.map(n => Y(n.y) - n.r * k)), y1 = Math.max(...lit.map(n => Y(n.y) + n.r * k));
-      const left = stacked ? 0 : 336, fit = Math.max(0.6, Math.min(2.2, (W - left - 110) / (x1 - x0 || 1), (H - 64) / (y1 - y0 || 1)));
-      home = { k: fit, x: left + (W - left) / 2 - (x0 + x1) / 2 * fit, y: H / 2 - (y0 + y1) / 2 * fit + 6 };
+      const left = stacked ? 0 : 336, bottom = stacked && full ? Math.min(H * 0.45, 300) : 0;
+      const fit = clampTo(Math.min((W - left - 110) / (x1 - x0 || 1), (H - bottom - 64) / (y1 - y0 || 1)), 0.6, 2.2);
+      home = { k: fit, x: left + (W - left) / 2 - (x0 + x1) / 2 * fit, y: (H - bottom) / 2 - (y0 + y1) / 2 * fit + 6 };
     }
-    const apply = () => { root.style.transform = `translate(${r2(view.x)}px, ${r2(view.y)}px) scale(${r2(view.k)})`; svg.style.setProperty('--z', view.k); };
-    ease = (ms = 500) => { root.classList.add('easing'); clearTimeout(ease.timer); ease.timer = setTimeout(() => root.classList.remove('easing'), ms); };
-    zoomAt = (factor, px = W / 2, py = H / 2) => {
-      if (!factor) Object.assign(view, home);
-      else {
-        const next = Math.min(8, view.k * factor);
-        // Zooming out past the starting view goes back to it.
-        if (factor < 1 && next <= home.k) Object.assign(view, home);
-        else { const f = next / view.k; view.x = px - (px - view.x) * f; view.y = py - (py - view.y) * f; view.k = next; }
-      }
-      apply();
+    const zmin = Math.min(0.6, home.k * 0.8);
+    // Where the camera may stand at a zoom: a map larger than the canvas pans until its edge is a third of the
+    // canvas in from the canvas's edge; one that fits may move about within it.
+    function range(z = view.k) {
+      const mx = clampTo(Math.round(W * 0.34), 72, 320), my = clampTo(Math.round(H * 0.34), 64, 280);
+      const ax = mx - extent.x0 * z, bx = W - mx - extent.x1 * z, ay = my - extent.y0 * z, by = H - my - extent.y1 * z;
+      return { x0: Math.min(ax, bx), x1: Math.max(ax, bx), y0: Math.min(ay, by), y1: Math.max(ay, by) };
+    }
+    let free = false, anim = 0, glide = 0, frame = 0;
+    function paint() {
+      if (!free) { const r = range(); view.x = clampTo(view.x, r.x0, r.x1); view.y = clampTo(view.y, r.y0, r.y1); }
+      const { x, y, k: z } = view;
+      root.setAttribute('transform', `translate(${r2(x)} ${r2(y)}) scale(${Math.round(z * 1e4) / 1e4})`);
+      svg.style.setProperty('--z', z);
+      // The dot grid under the map moves with it, its dots spreading out as the view draws back.
+      const d = 24 * z * (z < 0.5 ? 2 : 1);
+      canvas.style.backgroundSize = `${r2(d)}px ${r2(d)}px`;
+      canvas.style.backgroundPosition = `${r2(((x % d) + d) % d)}px ${r2(((y % d) + d) % d)}px`;
+      // The small map shows where the view is; with the whole map in view there is nothing for it to find.
+      miniView.setAttribute('x', r2(-x / z)); miniView.setAttribute('y', r2(-y / z));
+      miniView.setAttribute('width', r2(W / z)); miniView.setAttribute('height', r2(H / z));
+      const whole = x + extent.x0 * z >= -2 && y + extent.y0 * z >= -2 && x + extent.x1 * z <= W + 2 && y + extent.y1 * z <= H + 2;
+      mini.classList.toggle('idle', whole);
       declutter();
-    };
-    const moving = view.W === W && view.key !== key;
-    if (view.W !== W) Object.assign(view, home);
-    Object.assign(view, { key, W });
-    apply();
-    if (moving) {
-      // Glide from the previous view to this one once the new map is on screen.
-      requestAnimationFrame(() => requestAnimationFrame(() => { ease(700); Object.assign(view, home); apply(); declutter(); }));
-    } else declutter();
+    }
+    const paintSoon = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; paint(); }); };
+    const stop = () => { cancelAnimationFrame(anim); cancelAnimationFrame(glide); free = false; };
+    function camTo(to, ms = 480) {
+      stop();
+      if (!ms || reducedMotion()) { Object.assign(view, { k: to.k, x: to.x, y: to.y }); paint(); return; }
+      const from = { k: view.k, x: view.x, y: view.y }, start = performance.now();
+      const step = now => {
+        const p = Math.min(1, (now - start) / ms), e = 1 - Math.pow(1 - p, 3);
+        view.x = from.x + (to.x - from.x) * e; view.y = from.y + (to.y - from.y) * e; view.k = from.k + (to.k - from.k) * e;
+        paint();
+        if (p < 1) anim = requestAnimationFrame(step);
+      };
+      anim = requestAnimationFrame(step);
+    }
+    function zoomAt(px, py, z) {
+      z = clampTo(z, zmin, MAP_ZMAX);
+      const wx = (px - view.x) / view.k, wy = (py - view.y) / view.k;
+      view.k = z; view.x = px - wx * z; view.y = py - wy * z;
+    }
+    function zoomBy(f) {
+      const z = clampTo(view.k * f, zmin, MAP_ZMAX), wx = (W / 2 - view.x) / view.k, wy = (H / 2 - view.y) / view.k;
+      camTo({ k: z, x: W / 2 - wx * z, y: H / 2 - wy * z }, 240);
+    }
+    // Back inside the edges where a drag or a glide left the map past them.
+    function settle() {
+      const r = range();
+      camTo({ k: view.k, x: clampTo(view.x, r.x0, r.x1), y: clampTo(view.y, r.y0, r.y1) }, 360);
+    }
+    // Let go mid-swipe: the map carries on and slows, and a spring brings it back if it runs past an edge.
+    function glideFrom(vx, vy) {
+      let last = performance.now();
+      free = true;
+      const axis = (p, v, lo, hi, dt) => {
+        if (p >= lo && p <= hi) return [p + v * dt * Math.pow(0.95, dt / 16), v * Math.pow(0.95, dt / 16)];
+        const edge = p < lo ? lo : hi, w = 0.012;
+        v += (-w * w * (p - edge) - 2 * w * v) * dt;
+        p += v * dt;
+        if ((p - edge) * (edge === lo ? 1 : -1) >= 0 && Math.abs(v) < 0.4) { p = edge; v = 0; }
+        return [p, v];
+      };
+      const step = now => {
+        let dt = Math.min(48, now - last); last = now;
+        const r = range();
+        while (dt > 0) { const t = Math.min(4, dt); dt -= t; [view.x, vx] = axis(view.x, vx, r.x0, r.x1, t); [view.y, vy] = axis(view.y, vy, r.y0, r.y1, t); }
+        paint();
+        const out = Math.max(r.x0 - view.x, view.x - r.x1, r.y0 - view.y, view.y - r.y1, 0);
+        if (Math.hypot(vx, vy) > 0.012 || out > 0.5) glide = requestAnimationFrame(step);
+        else { free = false; paint(); }
+      };
+      glide = requestAnimationFrame(step);
+    }
 
-    const toLocal = ev => { const box = svg.getBoundingClientRect(); return [(ev.clientX - box.left) * W / box.width, (ev.clientY - box.top) * H / box.height]; };
-    let drag = null, moved = false, hovered = '';
-    svg.addEventListener('pointerdown', ev => { drag = { x: ev.clientX, y: ev.clientY, vx: view.x, vy: view.y, id: ev.pointerId }; moved = false; });
-    svg.addEventListener('pointermove', ev => {
-      if (drag && (moved || Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) > 4)) {
-        if (!moved) { moved = true; svg.setPointerCapture(drag.id); svg.classList.add('dragging'); root.classList.remove('easing'); hideTip(); }
-        const box = svg.getBoundingClientRect();
-        view.x = drag.vx + (ev.clientX - drag.x) * W / box.width; view.y = drag.vy + (ev.clientY - drag.y) * H / box.height;
-        apply();
-        return;
+    // Moving between views: a new size starts at its own view, a new choice glides there from the last one.
+    const sameSize = view.W === W && view.H === H, moving = sameSize && view.key !== key;
+    if (!sameSize) Object.assign(view, { k: home.k, x: home.x, y: home.y });
+    Object.assign(view, { key, W, H });
+    container.replaceChildren(wrap);
+    paint();
+    if (moving) camTo(home, 650);
+
+    // Pointers: one drags, two pinch; a press that hardly moves is a click.
+    const over = el => el.closest('.map-hud, .map-focus');
+    const pts = new Map();
+    let pan = null, pinch = null, moved = false, trace = [], dragged = 0, hovered = '', hintTimer = 0;
+    const local = ev => { const b = canvas.getBoundingClientRect(); return [ev.clientX - b.left, ev.clientY - b.top]; };
+    const grab = (x, y) => { const r = range(); return { x, y, cx: unrubber(view.x, r.x0, r.x1, W), cy: unrubber(view.y, r.y0, r.y1, H) }; };
+    canvas.addEventListener('pointerdown', ev => {
+      if (ev.button > 1 || over(ev.target)) return;
+      stop();
+      pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      if (pts.size === 1) { pan = grab(ev.clientX, ev.clientY); moved = false; trace = []; }
+      else if (pts.size === 2) {
+        const [p, q] = [...pts.values()], b = canvas.getBoundingClientRect();
+        pinch = { d: Math.hypot(p.x - q.x, p.y - q.y) || 1, left: b.left, top: b.top, mx: (p.x + q.x) / 2 - b.left, my: (p.y + q.y) / 2 - b.top, cam: { ...view } };
+        moved = true;
+        hideTip();
+        for (const id of pts.keys()) try { canvas.setPointerCapture(id); } catch (_) { /* already released */ }
       }
+    });
+    canvas.addEventListener('pointermove', ev => {
+      if (pts.has(ev.pointerId)) {
+        pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+        if (pinch && pts.size >= 2) {
+          const [p, q] = [...pts.values()];
+          const d = Math.hypot(p.x - q.x, p.y - q.y) || 1, mx = (p.x + q.x) / 2 - pinch.left, my = (p.y + q.y) / 2 - pinch.top;
+          const z = clampTo(pinch.cam.k * d / pinch.d, zmin, MAP_ZMAX);
+          const wx = (pinch.mx - pinch.cam.x) / pinch.cam.k, wy = (pinch.my - pinch.cam.y) / pinch.cam.k;
+          view.k = z; view.x = mx - wx * z; view.y = my - wy * z;
+          paintSoon();
+          return;
+        }
+        if (pan) {
+          let dx = ev.clientX - pan.x, dy = ev.clientY - pan.y;
+          if (!moved) {
+            if (Math.hypot(dx, dy) < (ev.pointerType === 'mouse' ? 4 : 8)) return;
+            // The drag starts from here, so the map does not leap by the few pixels it took to tell it from a click.
+            moved = true; pan.x = ev.clientX; pan.y = ev.clientY; dx = 0; dy = 0;
+            try { canvas.setPointerCapture(ev.pointerId); } catch (_) { /* already released */ }
+            canvas.classList.add('grabbing');
+            hideTip();
+          }
+          const r = range();
+          free = true;
+          view.x = rubber(pan.cx + dx, r.x0, r.x1, W); view.y = rubber(pan.cy + dy, r.y0, r.y1, H);
+          paintSoon();
+          const now = performance.now();
+          trace.push({ t: now, x: ev.clientX, y: ev.clientY });
+          while (trace.length > 2 && now - trace[0].t > 100) trace.shift();
+          return;
+        }
+      }
+      // A mouse resting on the map traces what it points at.
+      if (ev.pointerType !== 'mouse' || pts.size) return;
       const dot = ev.target.closest('.m-dot'), group = ev.target.closest('.m-cluster'), hub = ev.target.closest('.m-hub');
-      const key = group ? `sub:${group.dataset.sub}` : hub ? `cat:${hub.dataset.cat}` : '';
-      if (key !== hovered) { hovered = key; focus(group ? { sub: group.dataset.sub } : hub ? { cat: hub.dataset.cat } : selection); }
+      const at = group ? `sub:${group.dataset.sub}` : hub ? `cat:${hub.dataset.cat}` : '';
+      if (at !== hovered) { hovered = at; focus(group ? { sub: group.dataset.sub } : hub ? { cat: hub.dataset.cat } : selection); }
       if (dot) {
         const q = dots[+dot.dataset.q];
         showTip(ev, displayTitle(q), [{ value: `Ep ${q.ep} · Q${q.order}`, label: q.subName, color: colorOf(q.cat) },
@@ -920,26 +1078,89 @@ function subjectMap(container, actions) {
           { value: fmtInt(cat.subs.length), label: cat.subs.length === 1 ? 'group' : 'subcategories' }], 'Click to focus on it');
       } else hideTip();
     });
-    const end = () => { if (drag && moved) { svg.classList.remove('dragging'); declutter(); } drag = null; };
-    svg.addEventListener('pointerup', end);
-    svg.addEventListener('pointercancel', end);
-    svg.addEventListener('pointerleave', () => { if (!drag) { hovered = ''; focus(selection); hideTip(); } });
-    svg.addEventListener('click', ev => {
-      if (moved) { moved = false; return; }
+    const up = ev => {
+      if (!pts.has(ev.pointerId)) return;
+      pts.delete(ev.pointerId);
+      if (pinch && pts.size < 2) {
+        pinch = null;
+        const [p] = [...pts.values()];
+        if (p) pan = grab(p.x, p.y); else { pan = null; dragged = performance.now(); settle(); }
+        trace = [];
+        return;
+      }
+      if (pts.size) return;
+      canvas.classList.remove('grabbing');
+      pan = null;
+      if (!moved) return;
+      dragged = performance.now();
+      const a = trace[0], b = trace[trace.length - 1];
+      if (a && b && b.t - a.t > 10 && performance.now() - b.t < 80 && !reducedMotion()) glideFrom((b.x - a.x) / (b.t - a.t), (b.y - a.y) / (b.t - a.t));
+      else settle();
+    };
+    canvas.addEventListener('pointerup', up);
+    canvas.addEventListener('pointercancel', up);
+    canvas.addEventListener('lostpointercapture', ev => { if (ev.target === canvas && pts.has(ev.pointerId) && ev.pointerType !== 'mouse') up(ev); });
+    canvas.addEventListener('pointerleave', ev => { if (ev.pointerType === 'mouse' && !pts.size) { hovered = ''; focus(selection); hideTip(); } });
+    canvas.addEventListener('click', ev => {
+      if (performance.now() - dragged < 250 || over(ev.target)) return;
       const dot = ev.target.closest('.m-dot'), group = ev.target.closest('.m-cluster'), hub = ev.target.closest('.m-hub');
       hideTip();
       if (dot) openQuestion(dots[+dot.dataset.q]);
       else if (group) setFilter(catOf(group.dataset.sub), state.sub === group.dataset.sub ? '' : group.dataset.sub);
       else if (hub) setFilter(state.cat === hub.dataset.cat && !state.sub ? '' : hub.dataset.cat, '');
     });
-    // Pinch on a trackpad, or Ctrl with the wheel, zooms where the pointer is; plain scrolling scrolls the page.
-    svg.addEventListener('wheel', ev => {
-      if (!ev.ctrlKey && !ev.metaKey) return;
+    canvas.addEventListener('dblclick', ev => {
+      if (over(ev.target) || ev.target.closest('.m-cluster, .m-hub')) return;
+      const [px, py] = local(ev), z = clampTo(view.k * 2, zmin, MAP_ZMAX), wx = (px - view.x) / view.k, wy = (py - view.y) / view.k;
+      camTo({ k: z, x: px - wx * z, y: py - wy * z }, 300);
+    });
+    // In the page, the wheel scrolls the page unless Ctrl or ⌘ is held (a trackpad's pinch holds Ctrl); in full
+    // screen a mouse's wheel zooms and two fingers on a trackpad pan.
+    canvas.addEventListener('wheel', ev => {
+      if (over(ev.target)) return;
+      const zoomKey = ev.ctrlKey || ev.metaKey;
+      if (!view.full && !zoomKey) {
+        hint.textContent = `Hold ${/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'} and scroll to zoom, or open full screen`;
+        canvas.classList.add('hinting');
+        clearTimeout(hintTimer);
+        hintTimer = setTimeout(() => canvas.classList.remove('hinting'), 1400);
+        return;
+      }
       ev.preventDefault();
-      zoomAt(Math.exp(-ev.deltaY * 0.01), ...toLocal(ev));
+      stop();
+      const [px, py] = local(ev), unit = ev.deltaMode === 1 ? 18 : ev.deltaMode === 2 ? H : 1;
+      const dx = ev.deltaX * unit, dy = ev.deltaY * unit, notched = ev.deltaMode !== 0 || (dx === 0 && Math.abs(dy) >= 50);
+      // A mouse's notch zooms by about a quarter; a trackpad's pinch, in its many small steps, follows the fingers.
+      if (notched && !ev.shiftKey) zoomAt(px, py, view.k * Math.exp(-dy * 0.0024));
+      else if (zoomKey) zoomAt(px, py, view.k * Math.exp(-dy * 0.012));
+      else { view.x -= ev.shiftKey && !dx ? dy : dx; view.y -= ev.shiftKey && !dx ? 0 : dy; }
+      paintSoon();
     }, { passive: false });
-    container.replaceChildren(h('div', { class: stacked ? 'map-wrap stacked' : 'map-wrap' }, svg, key ? focusPanel(selection) : null));
+    canvas.addEventListener('keydown', ev => {
+      if (ev.target !== canvas) return;
+      const keys = { '+': () => zoomBy(1.6), '=': () => zoomBy(1.6), '-': () => zoomBy(1 / 1.6), '0': () => camTo(home),
+        f: () => { setMapFull(!view.full); draw(); }, Escape: () => { if (view.full) { setMapFull(false); draw(); } },
+        ArrowLeft: () => camTo({ ...view, x: view.x + 80 }, 200), ArrowRight: () => camTo({ ...view, x: view.x - 80 }, 200),
+        ArrowUp: () => camTo({ ...view, y: view.y + 80 }, 200), ArrowDown: () => camTo({ ...view, y: view.y - 80 }, 200) };
+      const act = keys[ev.key] || keys[ev.key.toLowerCase()];
+      if (act && !ev.ctrlKey && !ev.metaKey && !ev.altKey) { ev.preventDefault(); act(); }
+    });
+    // The small map: a press or a drag on it goes there.
+    const goMini = ev => {
+      const b = mini.getBoundingClientRect(), wx = (ev.clientX - b.left) / b.width * W, wy = (ev.clientY - b.top) / b.height * H;
+      stop();
+      view.x = W / 2 - wx * view.k; view.y = H / 2 - wy * view.k;
+      paintSoon();
+    };
+    mini.addEventListener('pointerdown', ev => { mini.setPointerCapture(ev.pointerId); goMini(ev); });
+    mini.addEventListener('pointermove', ev => { if (mini.hasPointerCapture(ev.pointerId)) goMini(ev); });
+    if (view.full) requestAnimationFrame(() => canvas.focus({ preventScroll: true }));
   }
+  // Escape leaves full screen wherever the focus is.
+  document.addEventListener('keydown', function leave(ev) {
+    if (!activeCharts.includes(draw)) { document.removeEventListener('keydown', leave); return; }
+    if (ev.key === 'Escape' && mapView.full && !document.querySelector('dialog[open]')) { setMapFull(false); draw(); }
+  });
   registerChart(draw);
 }
 // The panel beside a chosen subject: its size, and the subjects it is most often asked about with. A category
@@ -1301,14 +1522,17 @@ function sankey(container, { left, right, links, heads, selected = null, label }
     bands.length = 0;
     marks.clear();
     const W = Math.max(300, container.clientWidth);
-    // Each side keeps a column for its labels, which wrap onto more lines rather than being cut short.
+    // Each side keeps a column for its labels, which wrap onto more lines rather than being cut short. The column
+    // is only as wide as its longest line, measured in this device's font, so the bands get the rest of the width.
     const side = Math.round(Math.min(230, Math.max(96, W * (W < 520 ? 0.33 : 0.27))));
     const barW = 10, LINE = 15, top = heads ? 28 : 6;
     const chars = Math.max(10, Math.floor((side - 18) / 6.4));
-    const x0 = side - barW, x1 = W - side;
     const k = Math.min(6, Math.max(160, Math.min(380, total * 1.2)) / total);
     // The count stays with the last word, and an ampersand with the word before it (no-break spaces).
     for (const n of byKey.values()) { n.count = fmtInt(n.value); n.lines = wrapWords(`${n.label.replace(/ &/g, ' &')} ${n.count}`, chars); }
+    labelRuler.font = `12.5px ${getComputedStyle(document.body).fontFamily}`;
+    const widest = nodes => Math.max(48, ...nodes.flatMap(n => n.lines.map(line => labelRuler.measureText(line).width)));
+    const x0 = Math.min(side, Math.ceil(widest(lefts)) + 12 + barW) - barW, x1 = W - Math.min(side, Math.ceil(widest(rights)) + 12 + barW);
     // Gaps keep neighbouring labels apart; each column's bars add up to the same total.
     const column = nodes => {
       const gaps = nodes.slice(1).map((n, i) => Math.max(10, (nodes[i].lines.length + n.lines.length) * LINE / 2 + 5 - (nodes[i].value + n.value) * k / 2));
@@ -1926,14 +2150,14 @@ function renderOverview(panel) {
   const across = MAP_LINKS.filter(l => catOf(l.a) !== catOf(l.b));
   const touching = QUESTIONS.filter(q => q.also.length).length;
   const map = card({ title: 'How the questions connect',
-    subtitle: 'Each dot is a question, grouped by subcategory around its category · lines join subjects asked about together · hover to trace, click to focus, drag to move, pinch or Ctrl+scroll to zoom',
+    subtitle: 'Each dot is a question, grouped by subcategory around its category · lines join subjects asked about together · drag to move, pinch or Ctrl + scroll to zoom, click a subject to focus on it',
     legend: h('div', { class: 'legend' },
       h('span', {}, h('span', { class: 'key-dot' }), 'A question'),
       h('span', {}, h('span', { class: 'key-hub' }), 'A category'),
       h('span', {}, h('span', { class: 'key-link' }), 'Asked about together; thicker is more often')),
     takeaway: across.length ? [strong(fmtPct(touching / QUESTIONS.length)), ' of questions touch a second subject. The strongest link across categories is ',
       strong(subName(across[0].a)), ' with ', strong(subName(across[0].b)), ` (${plural(across[0].w, 'question')}).`] : null });
-  subjectMap(map.body, map.actions);
+  subjectMap(map.body);
   panel.append(map.el);
 
   const series = cat ? cat.subs.map(sb => ({ key: sb.id, label: sb.name, color: sb.tone, shade: 1 }))
@@ -2795,6 +3019,7 @@ function render(push = false) {
   writeHash(push);
   updateChrome();
   hideTip();
+  if (mapView.full && state.tab !== 'overview') setMapFull(false);
   activeCharts = [];
   hoverBus.clear();
   for (const panel of document.querySelectorAll('[data-panel]')) {

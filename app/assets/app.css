@@ -314,10 +314,36 @@ button.bar-row:hover .bar-track, .bar-row:focus-visible .bar-track { background:
 .key-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-soft); }
 .key-hub { width: 11px; height: 11px; border-radius: 50%; background: var(--ink-soft); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink-soft) 18%, transparent); }
 .key-link { width: 18px; height: 2px; border-radius: 2px; background: var(--line-hot); }
-.map-zoom { display: inline-flex; gap: 4px; }
-.map-zoom .small-button { min-width: 30px; }
-.subject-map { display: block; width: 100%; height: auto; cursor: grab; touch-action: pan-y; user-select: none; border-radius: 10px; background: radial-gradient(ellipse at center, var(--surface-2), var(--surface) 75%); }
-.subject-map.dragging { cursor: grabbing; }
+/* The map's canvas: it clips what it holds, and the camera moves the map and the dot grid under it. */
+.map-canvas { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; cursor: grab; touch-action: none;
+  user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: contain; contain: layout paint;
+  background-color: color-mix(in srgb, var(--surface-2) 55%, var(--surface));
+  background-image: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--line-hot) 80%, transparent) 1px, transparent 1.4px); }
+.map-canvas.grabbing { cursor: grabbing; }
+.map-canvas:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.chart .map-canvas svg { overflow: hidden; }
+.subject-map { display: block; width: 100%; height: 100%; }
+.map-hud { position: absolute; z-index: 2; cursor: default; }
+.map-tools { top: 12px; right: 12px; display: flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 11px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(8px); box-shadow: 0 10px 24px -16px rgba(0, 0, 0, 0.55); }
+.map-tool { position: relative; width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--ink-soft); cursor: pointer; }
+.map-tool:hover, .map-tool:focus-visible { background: var(--surface-2); color: var(--ink); }
+.map-tool svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.map-tool-full { margin-left: 5px; }
+.map-tool-full::before { content: ''; position: absolute; left: -4px; top: 8px; bottom: 8px; width: 1px; background: var(--line); }
+.map-canvas .map-mini { right: 12px; bottom: 12px; width: 156px; height: auto; padding: 4px; border: 1px solid var(--line); border-radius: 10px; cursor: crosshair; overflow: hidden;
+  background: color-mix(in srgb, var(--surface) 92%, transparent); box-shadow: 0 10px 24px -16px rgba(0, 0, 0, 0.55); transition: opacity 0.2s; }
+.map-mini circle { fill-opacity: 0.75; }
+.map-canvas .map-mini.idle { opacity: 0; pointer-events: none; }
+.map-mini-view { fill: color-mix(in srgb, var(--acc) 10%, transparent); stroke: var(--acc); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.map-wrap.stacked .map-mini { display: none; }
+.map-hint { position: absolute; z-index: 3; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 10px 16px; border-radius: 999px; pointer-events: none;
+  background: color-mix(in srgb, var(--ink) 84%, transparent); color: var(--surface); font-size: 13px; font-weight: 600; white-space: nowrap; opacity: 0; transition: opacity 0.2s; }
+.map-canvas.hinting .map-hint { opacity: 1; }
+/* Full screen: the canvas takes the whole window. */
+.map-wrap.full { position: fixed; inset: 0; z-index: 45; background: var(--surface); }
+.map-wrap.full .map-canvas { border: 0; border-radius: 0; }
+html.map-open, html.map-open body { overflow: hidden; }
 .m-link { fill: none; stroke: var(--line-hot); vector-effect: non-scaling-stroke; transition: opacity 0.15s; }
 /* Pairs asked about once show only while tracing a subject. */
 .m-link.weak { display: none; }
@@ -341,8 +367,6 @@ button.bar-row:hover .bar-track, .bar-row:focus-visible .bar-track { background:
 .m-glow { fill: var(--cat); fill-opacity: 0; pointer-events: none; transition: fill-opacity 0.25s; }
 .m-cluster, .m-hub, .m-link { transition: opacity 0.25s; }
 .map-wrap { position: relative; }
-.subject-map > g { transform-origin: 0 0; }
-.subject-map > g.easing { transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
 /* Tracing a subject: it in full, its companions half lit and named, the rest a faint backdrop. */
 .subject-map.focusing .m-cluster, .subject-map.focusing .m-hub { opacity: 0.08; }
 .subject-map.focusing .m-link { opacity: 0.04; }
@@ -355,7 +379,7 @@ button.bar-row:hover .bar-track, .bar-row:focus-visible .bar-track { background:
 .subject-map.focusing .m-cluster.main .m-label { fill: var(--ink); font-weight: 650; }
 .subject-map.focusing .m-cluster.near .m-label { fill: var(--muted); }
 /* The panel beside a chosen subject */
-.map-focus { position: absolute; top: 12px; left: 12px; width: min(300px, calc(100% - 24px)); display: grid; gap: 8px; padding: 14px; border: 1px solid var(--line); border-radius: 12px;
+.map-focus { position: absolute; z-index: 2; top: 12px; left: 12px; cursor: default; width: min(300px, calc(100% - 24px)); display: grid; gap: 8px; padding: 14px; border: 1px solid var(--line); border-radius: 12px;
   background: color-mix(in srgb, var(--surface) 90%, transparent); backdrop-filter: blur(8px); box-shadow: var(--shadow); font-size: 12.5px; }
 .map-focus-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: start; }
 .map-focus-head .dot { width: 12px; height: 12px; margin-top: 4px; box-shadow: 0 0 0 4px color-mix(in srgb, var(--cat) 20%, transparent); }
@@ -374,6 +398,7 @@ button.bar-row:hover .bar-track, .bar-row:focus-visible .bar-track { background:
 .map-focus-more:hover { text-decoration: underline; }
 .map-focus-more svg { width: 14px; height: 14px; }
 .map-wrap.stacked .map-focus { position: static; width: auto; margin-top: 10px; box-shadow: none; backdrop-filter: none; }
+.map-wrap.full.stacked .map-focus { position: absolute; top: auto; left: 12px; right: 12px; bottom: 12px; width: auto; max-height: 45%; overflow: auto; box-shadow: var(--shadow); }
 
 /* Diverging bars */
 button.div-row { border: 0; }
