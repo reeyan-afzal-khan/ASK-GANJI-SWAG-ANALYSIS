@@ -311,17 +311,49 @@ button.bar-row:hover .bar-track, .bar-row:focus-visible .bar-track { background:
 .key-band { width: 18px; height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--ink-soft) 30%, transparent); }
 
 /* Subject map */
+.map-intro { display: grid; gap: 12px; }
+.findings { display: grid; gap: 8px; }
+.findings-lead { margin: 0; color: var(--ink-soft); font-size: 13px; }
+.findings-lead strong { color: var(--ink); }
+.find-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(176px, 1fr)); gap: 10px; }
+.find-card { position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 12px 13px 11px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--surface); color: var(--ink-soft); font: inherit; font-size: 12.5px; line-height: 1.4; text-align: left; cursor: pointer; overflow: hidden;
+  transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s, transform 0.15s; }
+.find-card::before { content: ''; position: absolute; inset: 0 0 auto; height: 3px; background: var(--cat); }
+.find-card:hover { border-color: var(--line-hot); box-shadow: var(--shadow); transform: translateY(-1px); }
+.find-card:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.find-card[aria-pressed="true"] { border-color: var(--cat); background: color-mix(in srgb, var(--cat) 8%, var(--surface)); }
+.find-kicker { color: var(--muted); font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.find-body { display: flex; flex-direction: column; gap: 2px; }
+.find-name { display: flex; gap: 7px; align-items: baseline; color: var(--ink); font-size: 13.5px; font-weight: 650; line-height: 1.3; }
+.find-name .dot { flex: none; width: 8px; height: 8px; transform: translateY(-1px); }
+.find-and { padding-left: 15px; color: var(--muted); font-size: 11.5px; }
+.find-note strong { color: var(--ink); font-weight: 650; }
+.find-go { display: inline-flex; gap: 5px; align-items: center; margin-top: auto; padding-top: 4px; color: var(--acc); font-size: 12px; font-weight: 650; }
+.find-quote { font-size: 13px; font-weight: 600; line-height: 1.35; color: var(--ink); }
+.find-quote::before { content: '\201C'; } .find-quote::after { content: '\201D'; }
+.find-big { font-size: 14px; font-weight: 700; color: var(--ink); }
+.findings-lead .find-name { display: inline-flex; font-weight: 700; color: var(--ink); }
+.findings-back { margin-left: 10px; padding: 0; border: 0; background: none; color: var(--acc); font: inherit; font-weight: 600; cursor: pointer; }
+.findings-back:hover { text-decoration: underline; }
+.find-go svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.15s; }
+.find-card:hover .find-go svg { transform: translateX(2px); }
+@media (max-width: 640px) {
+  .find-row { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -4px; padding: 2px 4px 6px; }
+  .find-card { flex: 0 0 78%; scroll-snap-align: start; }
+}
 .key-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-soft); }
 .key-hub { width: 11px; height: 11px; border-radius: 50%; background: var(--ink-soft); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink-soft) 18%, transparent); }
 .key-link { width: 18px; height: 2px; border-radius: 2px; background: var(--line-hot); }
 /* The map's canvas: it clips what it holds, and the camera moves the map and the dot grid under it. */
 .map-canvas { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; cursor: grab; touch-action: none;
   user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: contain; contain: layout paint;
-  background-color: color-mix(in srgb, var(--surface-2) 55%, var(--surface));
-  background-image: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--line-hot) 80%, transparent) 1px, transparent 1.4px); }
+  background-color: color-mix(in srgb, var(--surface-2) 55%, var(--surface)); }
+.map-grid { position: absolute; left: 0; top: 0; width: calc(100% + 96px); height: calc(100% + 96px); pointer-events: none; will-change: transform;
+  background-image: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--line-hot) 80%, transparent) 1px, transparent 1.4px); background-size: 24px 24px; }
 .map-canvas.grabbing { cursor: grabbing; }
 .map-canvas:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
-.chart .map-canvas svg { overflow: hidden; }
+.chart .map-canvas > .subject-map { position: relative; overflow: visible; transform-origin: 0 0; will-change: transform; }
 .subject-map { display: block; width: 100%; height: 100%; }
 .map-hud { position: absolute; z-index: 2; cursor: default; }
 .map-tools { top: 12px; right: 12px; display: flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 11px;
@@ -344,6 +376,27 @@ button.bar-row:hover .bar-track, .bar-row:focus-visible .bar-track { background:
 .map-wrap.full { position: fixed; inset: 0; z-index: 45; background: var(--surface); }
 .map-wrap.full .map-canvas { border: 0; border-radius: 0; }
 html.map-open, html.map-open body { overflow: hidden; }
+/* Zoomed out: the categories, their sizes and the lines between them, over the shapes of their subjects. */
+.m-cat-link { fill: none; stroke: var(--ink-soft); stroke-opacity: 0.28; stroke-linecap: round; vector-effect: non-scaling-stroke; pointer-events: none; opacity: 0; transition: opacity 0.3s; }
+.m-links { transition: opacity 0.3s; }
+.subject-map.far .m-cat-link { opacity: 1; }
+.subject-map.far .m-links { opacity: 0; }
+.subject-map.far .m-ray { stroke-opacity: 0; }
+.subject-map.far .m-area { fill: var(--cat); fill-opacity: 0.12; }
+.subject-map.far .m-dot { fill-opacity: 0.55; }
+.m-hub-count { display: none; fill: var(--muted); font-weight: 600; }
+.subject-map.far .m-hub-count { display: inline; }
+/* Up close: each question's episode in its dot, and its title beside it. */
+.m-ep { display: none; fill: #fff; font-size: calc(var(--ep, 9px) / var(--z, 1)); font-weight: 700; font-variant-numeric: tabular-nums; pointer-events: none;
+  paint-order: stroke; stroke: rgba(0, 0, 0, 0.22); stroke-width: calc(1.2px / var(--z, 1)); }
+.m-ep.shown { display: inline; }
+.m-label.on-core { font-size: calc(12.5px / var(--z, 1)); font-weight: 700; fill: var(--ink); stroke-width: calc(4px / var(--z, 1)); }
+.m-core { r: calc(3.6px / var(--z, 1)); }
+/* A category's marker keeps its size on screen at any zoom. */
+.m-hub-core { r: calc(6.5px / var(--z, 1)); }
+.m-halo { r: calc(15px / var(--z, 1)); }
+.m-halo { transition: fill-opacity 0.3s; }
+.subject-map.far .m-halo { r: calc(var(--hr, 15px) / var(--z, 1)); fill-opacity: 0.22; }
 .m-link { fill: none; stroke: var(--line-hot); vector-effect: non-scaling-stroke; transition: opacity 0.15s; }
 /* Pairs asked about once show only while tracing a subject. */
 .m-link.weak { display: none; }
@@ -394,8 +447,38 @@ html.map-open, html.map-open body { overflow: hidden; }
 .map-focus-bar { height: 5px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
 .map-focus-bar > span { display: block; height: 100%; border-radius: 3px; background: var(--cat); }
 .map-focus-count { color: var(--ink); font-weight: 650; text-align: right; font-variant-numeric: tabular-nums; }
+.map-focus-actions { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-top: 2px; }
+.map-focus-spread { display: inline-flex; gap: 6px; align-items: center; padding: 6px 10px; border: 1px solid var(--cat); border-radius: 8px; background: color-mix(in srgb, var(--cat) 10%, var(--surface));
+  color: var(--ink); font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; }
+.map-focus-spread:hover { background: color-mix(in srgb, var(--cat) 18%, var(--surface)); }
+.map-focus-spread svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .map-focus-more { display: inline-flex; gap: 6px; align-items: center; justify-self: start; margin-top: 2px; padding: 0; border: 0; background: none; color: var(--acc); font: inherit; font-weight: 650; cursor: pointer; }
 .map-focus-more:hover { text-decoration: underline; }
+/* A subject seen up close spreads out in place: its dots move apart, the rest of the map steps back. */
+.m-dot, .m-area, .m-ep { transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.25, 1); }
+.m-cluster .m-glow { transition: fill-opacity 0.25s, transform 0.45s cubic-bezier(0.2, 0.8, 0.25, 1); }
+.m-cluster.spread .m-ray { opacity: 0; }
+.m-cluster.spread .m-label { visibility: hidden; }
+.m-cluster.spread .m-area { fill: var(--cat); fill-opacity: 0.04; }
+.subject-map.spreading .m-cluster.spread .m-glow { fill-opacity: 0.045; }
+.subject-map .m-eps, .subject-map .m-hub, .subject-map .m-cat-links, .subject-map .m-links, .subject-map .m-cluster { transition: opacity 0.3s; }
+.subject-map.spreading .m-cluster:not(.spread) { opacity: 0.14; pointer-events: none; }
+.subject-map.spreading .m-hub, .subject-map.spreading .m-links, .subject-map.spreading .m-cat-links { opacity: 0.12; }
+.subject-map.spreading .m-cluster:not(.spread) .m-label, .subject-map.spreading .m-hub-label { visibility: hidden; }
+.m-qlabel { fill: var(--ink-soft); font-size: calc(11.5px / var(--z, 1)); cursor: pointer; visibility: hidden; opacity: 0;
+  paint-order: stroke; stroke: var(--surface); stroke-width: calc(3.5px / var(--z, 1)); stroke-linejoin: round; transition: opacity 0.2s, visibility 0s 0.2s; }
+.m-qlabel.shown { visibility: visible; opacity: 1; transition: opacity 0.3s 0.3s, visibility 0s 0.3s; }
+.m-qlabel:hover { fill: var(--acc); text-decoration: underline; }
+.m-qlabel-ep { fill: var(--cat); font-weight: 750; font-variant-numeric: tabular-nums; }
+.map-canvas .map-mini { transition: opacity 0.25s; }
+.map-canvas.spreading .map-mini { opacity: 0; pointer-events: none; }
+.map-here { position: absolute; left: 12px; bottom: 12px; display: inline-flex; gap: 7px; align-items: center; max-width: calc(100% - 24px); padding: 6px 11px;
+  border: 1px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--surface) 92%, transparent); box-shadow: var(--shadow);
+  color: var(--muted); font: inherit; font-size: 12px; white-space: nowrap; cursor: pointer; }
+.map-here[hidden] { display: none; }
+.map-here strong { color: var(--ink); font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+.map-here .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--cat); }
+.map-here:hover strong { color: var(--acc); }
 .map-focus-more svg { width: 14px; height: 14px; }
 .map-wrap.stacked .map-focus { position: static; width: auto; margin-top: 10px; box-shadow: none; backdrop-filter: none; }
 .map-wrap.full.stacked .map-focus { position: absolute; top: auto; left: 12px; right: 12px; bottom: 12px; width: auto; max-height: 45%; overflow: auto; box-shadow: var(--shadow); }

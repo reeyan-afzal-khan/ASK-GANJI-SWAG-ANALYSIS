@@ -745,7 +745,7 @@ function mapLayout(aspect) {
    pinch it, and Ctrl (or ⌘) with the wheel zooms it, while plain scrolling still scrolls the page. Full screen
    gives it the whole window, where the wheel zooms by itself. */
 const mapView = { k: 1, x: 0, y: 0, key: null, W: 0, H: 0, full: false };
-const MAP_ZMAX = 8;
+const MAP_ZMAX = 16;
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 function setMapFull(on) {
   mapView.full = on;
@@ -757,6 +757,12 @@ const mapUngive = (g, span) => { const s = Math.max(140, span * 0.5), u = Math.m
 const rubber = (v, lo, hi, span) => v < lo ? lo - mapGive(lo - v, span) : v > hi ? hi + mapGive(v - hi, span) : v;
 const unrubber = (v, lo, hi, span) => v < lo ? lo - mapUngive(lo - v, span) : v > hi ? hi + mapUngive(v - hi, span) : v;
 const clampTo = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+// A title cut to about n characters, at a word where it can be.
+function clipText(text, n) {
+  if (text.length <= n) return text;
+  const cut = text.slice(0, n - 1), space = cut.lastIndexOf(' ');
+  return `${(space > n * 0.6 ? cut.slice(0, space) : cut).replace(/[\s,.;:–-]+$/, '')}…`;
+}
 
 function subjectMap(container) {
   const view = mapView;
@@ -788,8 +794,23 @@ function subjectMap(container) {
       links.append(s('path', { class: l.w > 1 ? 'm-link' : 'm-link weak', d: `M${ax},${ay}Q${cx},${cy} ${bx},${by}`, 'data-a': l.a, 'data-b': l.b,
         'stroke-width': r2(0.6 + 2.2 * Math.sqrt(l.w / strongest)), 'stroke-opacity': r2(0.35 + 0.5 * Math.sqrt(l.w / strongest)) }));
     }
+    // From far away the map is its categories: one line for each pair of categories asked about together.
+    const catLinks = s('g', { class: 'm-cat-links' }), catPairs = new Map();
+    for (const l of MAP_LINKS) {
+      const a = catOf(l.a), b = catOf(l.b);
+      if (a === b || !byKey.has(a) || !byKey.has(b)) continue;
+      const pair = [a, b].sort().join('|');
+      catPairs.set(pair, (catPairs.get(pair) || 0) + l.w);
+    }
+    const catTop = Math.max(1, ...catPairs.values());
+    for (const [pair, w] of catPairs) {
+      const [a, b] = pair.split('|').map(c => byKey.get(c));
+      const ax = X(a.x), ay = Y(a.y), bx = X(b.x), by = Y(b.y);
+      const cx = r2((ax + bx) / 2 - (by - ay) * 0.1), cy = r2((ay + by) / 2 + (bx - ax) * 0.1);
+      catLinks.append(s('path', { class: 'm-cat-link', d: `M${ax},${ay}Q${cx},${cy} ${bx},${by}`, 'stroke-width': r2(1 + 9 * Math.sqrt(w / catTop)) }));
+    }
     // Every name on the map, with its place and rough size, so the ones that would collide can be left out.
-    const labels = [], dots = [];
+    const labels = [], dots = [], dotXY = [], clusterInfo = [];
     for (const n of subs) {
       const sub = SUB.get(n.key), cat = CAT.get(n.cat), hub = byKey.get(n.cat);
       const cx = X(n.x), cy = Y(n.y);
@@ -799,30 +820,37 @@ function subjectMap(container) {
         s('circle', { class: 'm-area', cx, cy, r: r2((n.r + 0.6) * k) }));
       const list = QUESTIONS.filter(q => q.sub === n.key).sort((a, b) => a.ep - b.ep || a.order - b.order);
       const rays = [], marks = [];
+      const info = { key: n.key, cx, cy, r: (n.r + 0.3) * k, start: dots.length, count: list.length, g, area: g.querySelector('.m-area'), glow: g.querySelector('.m-glow') };
+      clusterInfo.push(info);
       list.forEach((q, i) => {
         const radius = Math.sqrt(i + 0.6) * k, angle = i * GOLDEN;
         const x = r2(cx + Math.cos(angle) * radius), y = r2(cy + Math.sin(angle) * radius);
         rays.push(`M${cx},${cy}L${x},${y}`);
         marks.push(s('circle', { class: 'm-dot', cx: x, cy: y, r: dotR, 'data-q': dots.length }));
         dots.push(q);
+        dotXY.push(x, y);
       });
+      info.marks = marks;
       g.append(s('path', { class: 'm-ray', d: rays.join('') }), ...marks, s('circle', { class: 'm-core', cx, cy, r: 3.2 }));
       // One-subcategory clusters carry their category's name already.
       if (cat.subs.length > 1) {
         const el = s('text', { class: 'm-label' }, sub.name);
-        labels.push({ el, sub: n.key, n: n.n, x: cx, y: cy, r: (n.r + 0.3) * k, w: sub.name.length * 6.3 + 10, h: 15, at: -1 });
+        labels.push({ el, sub: n.key, n: n.n, x: cx, y: cy, r: (n.r + 0.3) * k, w: sub.name.length * 6.3 + 10, h: 15, at: '' });
         g.append(el);
       }
       clusters.append(g);
     }
     for (const n of hubs) {
       const cat = CAT.get(n.cat), x = X(n.x), y = Y(n.y);
-      const el = s('text', { class: 'm-hub-label' }, cat.name);
-      labels.push({ el, cat: n.cat, hub: true, x, y, r: 0, w: cat.name.length * (compact ? 6.6 : 7.5) + 8, h: 16, at: -1 });
-      hubLayer.append(s('g', { class: 'm-hub', 'data-cat': n.cat, style: `--cat:${cat.color}` },
+      const count = ` ${fmtInt(CAT_COUNTS.get(n.cat))}`, el = s('text', { class: 'm-hub-label' }, cat.name, s('tspan', { class: 'm-hub-count' }, count));
+      const w = cat.name.length * (compact ? 6.6 : 7.5) + 8;
+      labels.push({ el, cat: n.cat, hub: true, x, y, r: 0, w, wFar: w + count.length * 7.5, h: 16, at: '' });
+      hubLayer.append(s('g', { class: 'm-hub', 'data-cat': n.cat, style: `--cat:${cat.color};--hr:${r2(10 + Math.sqrt(CAT_COUNTS.get(n.cat)) * 1.1)}px` },
         s('circle', { class: 'm-halo', cx: x, cy: y, r: 15 }), s('circle', { class: 'm-hub-core', cx: x, cy: y, r: 6.5 }), el));
     }
-    root.append(links, clusters, hubLayer);
+    // Up close, each question's episode number sits in its dot and its title beside it; both are made as they come into view.
+    const epLayer = s('g', { class: 'm-eps' }), qLayer = s('g', { class: 'm-qlabels' });
+    root.append(catLinks, links, clusters, epLayer, hubLayer, qLayer);
     svg.append(root);
 
     // The canvas and what floats over it: the tools, the panel for what is chosen, a small map and a hint.
@@ -840,10 +868,13 @@ function subjectMap(container) {
     const miniView = s('rect', { class: 'map-mini-view', rx: 6 });
     mini.append(miniView);
     const hint = h('div', { class: 'map-hint', 'aria-hidden': 'true' });
-    const panel = key ? focusPanel(selection) : null;
+    const here = h('button', { class: 'map-hud map-here', type: 'button', hidden: true, title: 'Focus on this subject',
+      on: { click: () => { const code = here.dataset.sub; if (code) setFilter(catOf(code), code); } } });
+    const panel = key ? focusPanel(selection, selection.sub ? () => zoomToSpread(selection.sub) : null) : null;
+    const grid = h('div', { class: 'map-grid', 'aria-hidden': 'true' });
     const canvas = h('div', { class: 'map-canvas', tabindex: '0', role: 'group', 'aria-roledescription': 'map', style: `height:${H}px`,
       'aria-label': 'Map of the questions. Drag to move, plus and minus to zoom, 0 to fit, F for full screen.' },
-      svg, tools, stacked && !full ? null : panel, mini, hint);
+      grid, svg, tools, stacked && !full ? null : panel, mini, hint, here);
     const wrap = h('div', { class: `map-wrap${stacked ? ' stacked' : ''}${full ? ' full' : ''}` }, canvas, stacked && !full ? panel : null);
 
     // Tracing: the chosen subjects in full, the subjects they are asked about with half lit and named, the lines
@@ -870,18 +901,31 @@ function subjectMap(container) {
       declutter();
       return current;
     }
+    // The map's detail follows the zoom. From far away: the categories, their sizes and the lines between them.
+    // In the middle: the subcategories and what each is asked about with. Up close: the questions themselves,
+    // numbered by episode and named where their titles fit.
     // Names are placed in order of importance, and any that would overlap one already placed, or the panel and
     // tools over the map, is left out (its tooltip still names it): the categories in view first, then the chosen
-    // subjects, then the ones linked to them.
+    // subjects, then the ones linked to them, then the questions nearest the middle of the view.
+    let blockers = null, spread = null;
     function declutter() {
       const { main, near, mainCats = new Set(), nearCats = new Set(), sub } = current, focusing = main.size > 0;
+      const far = view.k < 0.97 && !focusing;
+      svg.classList.toggle('far', far);
       // A chosen subcategory's own name comes before its category's; a chosen category's before its subcategories'.
       const rank = l => l.hub ? (!focusing ? 1 : mainCats.has(l.cat) ? (sub ? 1 : 0) : nearCats.has(l.cat) ? 2 : -1)
-        : focusing ? (main.has(l.sub) ? (sub ? 0 : 1) : near.has(l.sub) ? 3 : -1) : (!compact || view.k > 1.6) && l.n >= (view.k > 1.6 ? 1 : 24) ? 2 : -1;
+        : focusing ? (main.has(l.sub) ? (sub ? 0 : 1) : near.has(l.sub) ? 3 : -1)
+        : far ? -1 : (!compact || view.k > 1.6) && l.n >= (view.k > 1.6 ? 1 : 24) ? 2 : -1;
       const order = labels.map(l => [l, rank(l)]).filter(([, r]) => r >= 0)
         .sort((a, b) => a[1] - b[1] || (b[0].n || 0) - (a[0].n || 0) || (near.get(b[0].sub) || 0) - (near.get(a[0].sub) || 0));
-      const placed = [tools, panel && panel.parentNode === canvas ? panel : null].filter(el => el && el.offsetWidth)
-        .map(el => ({ x: el.offsetLeft + el.offsetWidth / 2, y: el.offsetTop + el.offsetHeight / 2, w: el.offsetWidth + 8, h: el.offsetHeight + 8 }));
+      // What floats over the map is measured once it is on the page, and only once.
+      if (!blockers && canvas.isConnected) {
+        blockers = [tools, panel && panel.parentNode === canvas ? panel : null].filter(el => el && el.offsetWidth)
+          .map(el => ({ x: el.offsetLeft + el.offsetWidth / 2, y: el.offsetTop + el.offsetHeight / 2, w: el.offsetWidth + 8, h: el.offsetHeight + 8 }));
+      }
+      const placed = [...(blockers || [])];
+      const fits = (x, y, w, hh) => x - w / 2 > 2 && x + w / 2 < W - 2 && y - hh / 2 > 2 && y + hh / 2 < H - 2
+        && !placed.some(b => Math.abs(b.x - x) * 2 < b.w + w && Math.abs(b.y - y) * 2 < b.h + hh);
       // The category dots in view are kept clear too.
       for (const l of labels) {
         if (!l.hub || (focusing && !mainCats.has(l.cat) && !nearCats.has(l.cat))) continue;
@@ -889,28 +933,93 @@ function subjectMap(container) {
       }
       const shown = new Set();
       for (const [l] of order) {
-        const sx = view.x + l.x * view.k, sy = view.y + l.y * view.k, sr = l.r * view.k;
-        // The first free place, in order: under its dots, over them, to the right, to the left (a category's
-        // name: over its dot, then under it).
-        const spots = l.hub ? [[sx, sy - 18], [sx, sy + 18]]
-          : [[sx, sy + sr + 9.5], [sx, sy - sr - 9.5], [sx + sr + 6 + l.w / 2, sy], [sx - sr - 6 - l.w / 2, sy]];
-        const at = spots.findIndex(([x, y]) => x - l.w / 2 > 2 && x + l.w / 2 < W - 2 && y - l.h / 2 > 2 && y + l.h / 2 < H - 2
-          && !placed.some(b => Math.abs(b.x - x) * 2 < b.w + l.w && Math.abs(b.y - y) * 2 < b.h + l.h));
-        if (at < 0) continue;
-        placed.push({ x: spots[at][0], y: spots[at][1], w: l.w, h: l.h });
+        const sx = view.x + l.x * view.k, sy = view.y + l.y * view.k, sr = l.r * view.k, w = l.hub && far ? l.wFar : l.w;
+        // The first free place, in order: under its dots, over them, to the right, to the left. A subcategory seen
+        // up close is named over its middle; a category over its dot, or else under it.
+        const spots = l.hub ? [['hubAbove', sx, sy - 18, w], ['hubBelow', sx, sy + 18, w]]
+          : [...(sr > 56 ? [['core', sx, sy - 15, w * 1.22]] : []), ['below', sx, sy + sr + 9.5, w], ['above', sx, sy - sr - 9.5, w],
+            ['right', sx + sr + 6 + w / 2, sy, w], ['left', sx - sr - 6 - w / 2, sy, w]];
+        const spot = spots.find(([, x, y, sw]) => fits(x, y, sw, l.h));
+        if (!spot) continue;
+        placed.push({ x: spot[1], y: spot[2], w: spot[3], h: l.h });
         shown.add(l);
-        if (at !== l.at) { l.at = at; placeLabel(l); }
+        if (spot[0] !== l.at) { l.at = spot[0]; placeLabel(l); }
       }
       for (const l of labels) l.el.classList.toggle('shown', shown.has(l));
+      questionLabels(fits, placed, focusing ? new Set([...main, ...near.keys()]) : null);
     }
-
     // A name sits a fixed distance from its dots at any zoom: the offsets are in ems of a font the zoom does not grow.
     function placeLabel(l) {
-      const [x, y, dx, dy, anchor] = l.hub ? [[l.x, l.y, 0, '-1.1em', 'middle'], [l.x, l.y, 0, '1.7em', 'middle']][l.at]
-        : [[l.x, l.y + l.r, 0, '1.25em', 'middle'], [l.x, l.y - l.r, 0, '-0.6em', 'middle'],
-          [l.x + l.r, l.y, '0.5em', '0.35em', 'start'], [l.x - l.r, l.y, '-0.5em', '0.35em', 'end']][l.at];
+      const [x, y, dx, dy, anchor] = {
+        hubAbove: [l.x, l.y, 0, '-1.1em', 'middle'], hubBelow: [l.x, l.y, 0, '1.7em', 'middle'], core: [l.x, l.y, 0, '-0.85em', 'middle'],
+        below: [l.x, l.y + l.r, 0, '1.25em', 'middle'], above: [l.x, l.y - l.r, 0, '-0.6em', 'middle'],
+        right: [l.x + l.r, l.y, '0.5em', '0.35em', 'start'], left: [l.x - l.r, l.y, '-0.5em', '0.35em', 'end'] }[l.at];
       for (const [name, value] of [['x', r2(x)], ['y', r2(y)], ['dx', dx], ['dy', dy], ['text-anchor', anchor]]) l.el.setAttribute(name, value);
+      l.el.classList.toggle('on-core', l.at === 'core');
     }
+    // Up close, each question's dot carries its episode number once the dots are large enough to hold one, and in
+    // a spread subject each question is named beside its dot where its title fits, nearest the middle first, cut
+    // to the room there is; zoom in further and the room grows.
+    const epEls = new Map(), qEls = new Map();
+    let epShown = new Set(), qShown = new Set();
+    function questionLabels(fits, placed, lit) {
+      const z = view.k, rs = dotR * z, nextEp = new Set(), nextQ = new Set();
+      const ofSpread = spread ? i => i >= spread.c.start && i < spread.c.start + spread.c.count : null;
+      const inView = [];
+      for (let i = 0; i < dots.length && inView.length <= 600; i++) {
+        if (ofSpread ? !ofSpread(i) : lit && !lit.has(dots[i].sub)) continue;
+        const [x, y] = spreadPos(i), sx = view.x + x * z, sy = view.y + y * z;
+        if (sx >= -rs && sx <= W + rs && sy >= -rs && sy <= H + rs) inView.push([i, sx, sy, (sx - W / 2) ** 2 + (sy - H / 2) ** 2]);
+      }
+      if (rs >= 8.5 && inView.length <= 600) for (const [i] of inView) nextEp.add(i);
+      const gap = spread ? 1.77 * k * z * spread.f : 0;
+      if (spread && gap >= 34) {
+        for (const [, sx, sy] of inView) placed.push({ x: sx, y: sy, w: 2 * rs + 4, h: 2 * rs + 4 });
+        inView.sort((a, b) => a[3] - b[3]);
+        const budget = clampTo(Math.round(gap / 6.2) + 6, 14, 48), numbered = rs < 8.5;
+        for (const [i, sx, sy] of inView) {
+          // As much of the title as there is room for: the whole of it where the space allows, else shorter.
+          const q = dots[i], full = displayTitle(q), extra = numbered ? String(q.ep).length * 6.6 + 6 : 0;
+          let text = '', w = 0, spot = null;
+          for (const n of [...new Set([Math.max(budget * 2.4, 40), budget * 1.6, budget].map(Math.round))]) {
+            text = clipText(full, n); w = text.length * 6 + extra + 6;
+            spot = [['right', sx + rs + 5 + w / 2, sy], ['left', sx - rs - 5 - w / 2, sy], ['below', sx, sy + rs + 10], ['above', sx, sy - rs - 10]]
+              .find(([, x, y]) => fits(x, y, w, 14));
+            if (spot || text === full) break;
+          }
+          if (!spot) continue;
+          placed.push({ x: spot[1], y: spot[2], w, h: 14 });
+          nextQ.add(i);
+          let el = qEls.get(i);
+          if (!el) { el = s('text', { class: 'm-qlabel', 'data-q': i, style: `--cat:${colorOf(q.sub)}` }); qEls.set(i, el); qLayer.append(el); }
+          const key = `${spot[0]}|${text}|${numbered}|${r2(spread.f)}`;
+          if (el.dataset.key !== key) {
+            el.dataset.key = key;
+            const [x, y] = spreadPos(i);
+            const [ax, ay, dx, dy, anchor] = { right: [x + dotR, y, '0.45em', '0.35em', 'start'], left: [x - dotR, y, '-0.45em', '0.35em', 'end'],
+              below: [x, y + dotR, 0, '1.15em', 'middle'], above: [x, y - dotR, 0, '-0.5em', 'middle'] }[spot[0]];
+            for (const [name, value] of [['x', r2(ax)], ['y', r2(ay)], ['dx', dx], ['dy', dy], ['text-anchor', anchor]]) el.setAttribute(name, value);
+            const ep = numbered ? s('tspan', { class: 'm-qlabel-ep' }, String(q.ep)) : null;
+            el.replaceChildren(...(!ep ? [text] : spot[0] === 'left' ? [`${text} `, ep] : [ep, ` ${text}`]));
+          }
+        }
+      }
+      for (const i of nextEp) {
+        if (!epEls.has(i)) {
+          const el = s('text', { class: 'm-ep', x: dotXY[2 * i], y: dotXY[2 * i + 1], dy: '0.35em', 'text-anchor': 'middle' }, String(dots[i].ep));
+          epEls.set(i, el); epLayer.append(el);
+        }
+        const el = epEls.get(i), t = ofSpread && ofSpread(i) ? spread.c.marks[i - spread.c.start].style.transform : '';
+        if (el.style.transform !== t) el.style.transform = t;
+        if (!epShown.has(i)) el.classList.add('shown');
+      }
+      for (const i of epShown) if (!nextEp.has(i)) epEls.get(i).classList.remove('shown');
+      for (const i of nextQ) if (!qShown.has(i)) qEls.get(i).classList.add('shown');
+      for (const i of qShown) if (!nextQ.has(i)) qEls.get(i).classList.remove('shown');
+      epShown = nextEp; qShown = nextQ;
+      svg.style.setProperty('--ep', `${r2(Math.min(rs * 0.95, 13))}px`);
+    }
+
     // The camera. The starting view shows the whole map, or frames what is chosen beside its panel.
     const traced = focus(selection);
     let home = { k: 1, x: 0, y: 0 };
@@ -922,7 +1031,7 @@ function subjectMap(container) {
       const fit = clampTo(Math.min((W - left - 110) / (x1 - x0 || 1), (H - bottom - 64) / (y1 - y0 || 1)), 0.6, 2.2);
       home = { k: fit, x: left + (W - left) / 2 - (x0 + x1) / 2 * fit, y: (H - bottom) / 2 - (y0 + y1) / 2 * fit + 6 };
     }
-    const zmin = Math.min(0.6, home.k * 0.8);
+    const zmin = Math.min(0.7, home.k * 0.85);
     // Where the camera may stand at a zoom: a map larger than the canvas pans until its edge is a third of the
     // canvas in from the canvas's edge; one that fits may move about within it.
     function range(z = view.k) {
@@ -930,33 +1039,109 @@ function subjectMap(container) {
       const ax = mx - extent.x0 * z, bx = W - mx - extent.x1 * z, ay = my - extent.y0 * z, by = H - my - extent.y1 * z;
       return { x0: Math.min(ax, bx), x1: Math.max(ax, bx), y0: Math.min(ay, by), y1: Math.max(ay, by) };
     }
-    let free = false, anim = 0, glide = 0, frame = 0;
-    function paint() {
+    let free = false, anim = 0, glide = 0, frame = 0, rest = 0, drawn = null, gridD = 0;
+    // What the map is drawn at. While the view moves, the drawing is moved and scaled as one picture, which the
+    // browser does without drawing anything again; once the view rests, or the picture has been stretched too far
+    // to stay sharp, the map is drawn afresh at the new view and its names placed again. Drawing all of it on every
+    // frame of a drag was what made the map lag.
+    function commit() {
+      clearTimeout(rest); rest = 0;
+      drawn = { k: view.k, x: view.x, y: view.y };
+      root.setAttribute('transform', `translate(${r2(view.x)} ${r2(view.y)}) scale(${Math.round(view.k * 1e4) / 1e4})`);
+      svg.style.transform = '';
+      svg.style.setProperty('--z', view.k);
+      spreadCheck();
+      declutter();
+    }
+    // Close in on a subject and its questions move apart: each keeps its place in the spiral around the subject's
+    // middle, but the gaps between them grow faster than the zoom, so there is room to name them. The subject
+    // nearest the middle of the view spreads, the rest of the map steps back, and zooming out draws it back in.
+    const spreadAt = z => clampTo(Math.pow(1.77 * k * z / 14, 0.8), 1, 4.5);
+    function spreadCheck() {
+      const z = view.k, f = spreadAt(z), { main } = current, focusing = main.size > 0;
+      const left = panel && panel.parentNode === canvas ? 336 : 0, mx = left + (W - left) / 2, my = H / 2;
+      let best = null, bestD = Infinity;
+      if (f > 1.03) for (const c of clusterInfo) {
+        if (focusing && !main.has(c.key)) continue;
+        const keep = spread && spread.c === c, R = c.r * z * f;
+        const d = Math.hypot(view.x + c.cx * z - mx, view.y + c.cy * z - my);
+        if (d > Math.max(R * (keep ? 1.1 : 0.8), keep ? 120 : 80)) continue;
+        const score = d / Math.max(R, 1) - (keep ? 0.4 : 0);
+        if (score < bestD) { bestD = score; best = c; }
+      }
+      if (spread && spread.c !== best) setSpread(spread.c, 1);
+      spread = best ? { c: best, f } : null;
+      if (best) { setSpread(best, f); clusters.append(best.g); }
+      svg.classList.toggle('spreading', !!best);
+      canvas.classList.toggle('spreading', !!best);
+      here.hidden = !best || (panel && state.sub === best.key);
+      if (best && here.dataset.sub !== best.key) {
+        here.dataset.sub = best.key;
+        here.style.setProperty('--cat', colorOf(best.key));
+        here.replaceChildren(h('span', { class: 'dot' }), h('strong', { text: subName(best.key) }), ` · ${plural(best.count, 'question')}`);
+      }
+    }
+    // Where a question's dot stands now: its place in the spiral, pushed out from the subject's middle.
+    function spreadPos(i) {
+      const x = dotXY[2 * i], y = dotXY[2 * i + 1];
+      if (!spread || i < spread.c.start || i >= spread.c.start + spread.c.count) return [x, y];
+      const { c, f } = spread;
+      return [c.cx + (x - c.cx) * f, c.cy + (y - c.cy) * f];
+    }
+    function setSpread(c, f) {
+      c.g.classList.toggle('spread', f > 1);
+      const moved = f > 1 ? `scale(${Math.round(f * 1e3) / 1e3})` : '';
+      for (const el of [c.area, c.glow]) { el.style.transformOrigin = `${c.cx}px ${c.cy}px`; el.style.transform = moved; }
+      for (let j = 0; j < c.count; j++) {
+        const i = c.start + j, t = f > 1 ? `translate(${r2((dotXY[2 * i] - c.cx) * (f - 1))}px,${r2((dotXY[2 * i + 1] - c.cy) * (f - 1))}px)` : '';
+        c.marks[j].style.transform = t;
+        const ep = epEls.get(i);
+        if (ep) ep.style.transform = t;
+      }
+    }
+    // From the panel: close in on a subject until, spread out, it fills the room beside the panel.
+    function zoomToSpread(code) {
+      const c = clusterInfo.find(info => info.key === code);
+      if (!c) return;
+      const left = panel && panel.parentNode === canvas ? 336 : 0, room = Math.min(H - 60, W - left - 70) / 2;
+      let lo = zmin, hi = MAP_ZMAX;
+      for (let n = 0; n < 30; n++) { const mid = (lo + hi) / 2; if (c.r * mid * spreadAt(mid) > room) hi = mid; else lo = mid; }
+      const z = Math.max(lo, 30 / (1.77 * k));
+      camTo({ k: z, x: left + (W - left) / 2 - c.cx * z, y: H / 2 - c.cy * z }, 650);
+    }
+
+    function paint(now = false) {
       if (!free) { const r = range(); view.x = clampTo(view.x, r.x0, r.x1); view.y = clampTo(view.y, r.y0, r.y1); }
       const { x, y, k: z } = view;
-      root.setAttribute('transform', `translate(${r2(x)} ${r2(y)}) scale(${Math.round(z * 1e4) / 1e4})`);
-      svg.style.setProperty('--z', z);
-      // The dot grid under the map moves with it, its dots spreading out as the view draws back.
-      const d = 24 * z * (z < 0.5 ? 2 : 1);
-      canvas.style.backgroundSize = `${r2(d)}px ${r2(d)}px`;
-      canvas.style.backgroundPosition = `${r2(((x % d) + d) % d)}px ${r2(((y % d) + d) % d)}px`;
+      if (!drawn || now) commit();
+      else {
+        const f = z / drawn.k, tx = x - f * drawn.x, ty = y - f * drawn.y;
+        svg.style.transform = `translate3d(${r2(tx)}px, ${r2(ty)}px, 0) scale(${Math.round(f * 1e4) / 1e4})`;
+        if (f > 2 || f < 0.5 || Math.abs(tx) > W * 1.5 || Math.abs(ty) > H * 1.5) commit();
+        else { clearTimeout(rest); rest = setTimeout(commit, 140); }
+      }
+      // The dot grid under the map moves with it, on a layer of its own; its dots keep between 24 and 48 pixels apart.
+      let d = 24 * z;
+      while (d >= 48) d /= 2;
+      while (d < 24) d *= 2;
+      if (Math.abs(d - gridD) > 0.01) { gridD = d; grid.style.backgroundSize = `${r2(d)}px ${r2(d)}px`; }
+      grid.style.transform = `translate3d(${r2(((x % d) + d) % d - d)}px, ${r2(((y % d) + d) % d - d)}px, 0)`;
       // The small map shows where the view is; with the whole map in view there is nothing for it to find.
       miniView.setAttribute('x', r2(-x / z)); miniView.setAttribute('y', r2(-y / z));
       miniView.setAttribute('width', r2(W / z)); miniView.setAttribute('height', r2(H / z));
       const whole = x + extent.x0 * z >= -2 && y + extent.y0 * z >= -2 && x + extent.x1 * z <= W + 2 && y + extent.y1 * z <= H + 2;
       mini.classList.toggle('idle', whole);
-      declutter();
     }
     const paintSoon = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; paint(); }); };
     const stop = () => { cancelAnimationFrame(anim); cancelAnimationFrame(glide); free = false; };
     function camTo(to, ms = 480) {
       stop();
-      if (!ms || reducedMotion()) { Object.assign(view, { k: to.k, x: to.x, y: to.y }); paint(); return; }
+      if (!ms || reducedMotion()) { Object.assign(view, { k: to.k, x: to.x, y: to.y }); paint(true); return; }
       const from = { k: view.k, x: view.x, y: view.y }, start = performance.now();
       const step = now => {
         const p = Math.min(1, (now - start) / ms), e = 1 - Math.pow(1 - p, 3);
         view.x = from.x + (to.x - from.x) * e; view.y = from.y + (to.y - from.y) * e; view.k = from.k + (to.k - from.k) * e;
-        paint();
+        paint(p >= 1);
         if (p < 1) anim = requestAnimationFrame(step);
       };
       anim = requestAnimationFrame(step);
@@ -994,7 +1179,7 @@ function subjectMap(container) {
         paint();
         const out = Math.max(r.x0 - view.x, view.x - r.x1, r.y0 - view.y, view.y - r.y1, 0);
         if (Math.hypot(vx, vy) > 0.012 || out > 0.5) glide = requestAnimationFrame(step);
-        else { free = false; paint(); }
+        else { free = false; paint(true); }
       };
       glide = requestAnimationFrame(step);
     }
@@ -1060,7 +1245,7 @@ function subjectMap(container) {
       }
       // A mouse resting on the map traces what it points at.
       if (ev.pointerType !== 'mouse' || pts.size) return;
-      const dot = ev.target.closest('.m-dot'), group = ev.target.closest('.m-cluster'), hub = ev.target.closest('.m-hub');
+      const dot = ev.target.closest('[data-q]'), group = ev.target.closest('.m-cluster'), hub = ev.target.closest('.m-hub');
       const at = group ? `sub:${group.dataset.sub}` : hub ? `cat:${hub.dataset.cat}` : '';
       if (at !== hovered) { hovered = at; focus(group ? { sub: group.dataset.sub } : hub ? { cat: hub.dataset.cat } : selection); }
       if (dot) {
@@ -1103,7 +1288,7 @@ function subjectMap(container) {
     canvas.addEventListener('pointerleave', ev => { if (ev.pointerType === 'mouse' && !pts.size) { hovered = ''; focus(selection); hideTip(); } });
     canvas.addEventListener('click', ev => {
       if (performance.now() - dragged < 250 || over(ev.target)) return;
-      const dot = ev.target.closest('.m-dot'), group = ev.target.closest('.m-cluster'), hub = ev.target.closest('.m-hub');
+      const dot = ev.target.closest('[data-q]'), group = ev.target.closest('.m-cluster'), hub = ev.target.closest('.m-hub');
       hideTip();
       if (dot) openQuestion(dots[+dot.dataset.q]);
       else if (group) setFilter(catOf(group.dataset.sub), state.sub === group.dataset.sub ? '' : group.dataset.sub);
@@ -1163,9 +1348,99 @@ function subjectMap(container) {
   });
   registerChart(draw);
 }
+// The findings over the map. With nothing chosen they are about the whole map; with a subject or a category
+// chosen, about that one: what it is asked with, when it comes up most, who asks, and questions worth opening.
+// Each is a button that takes the next step: focus the map, open the questions, or open one question.
+function mapFindings() {
+  return state.sub || state.cat ? subjectFindings(state.sub, state.cat) : wholeMapFindings();
+}
+const findName = code => h('span', { class: 'find-name', style: `--cat:${colorOf(code)}` }, h('span', { class: 'dot' }), SUB.has(code) ? subName(code) : catName(code));
+function findCard({ kicker, body, note, go, on = false, color, click, title }) {
+  return h('button', { class: 'find-card', type: 'button', 'aria-pressed': String(on), style: `--cat:${color}`, title, on: { click } },
+    h('span', { class: 'find-kicker', text: kicker }), h('span', { class: 'find-body' }, body), h('span', { class: 'find-note' }, note),
+    h('span', { class: 'find-go' }, go, icon('M5 12h14M13 6l6 6-6 6')));
+}
+function wholeMapFindings() {
+  const partners = new Map();
+  for (const l of MAP_LINKS) for (const [a, b] of [[l.a, l.b], [l.b, l.a]]) { if (!partners.has(a)) partners.set(a, new Set()); partners.get(a).add(b); }
+  const plain = code => !CAT.get(catOf(code))?.cluster && catOf(code) !== 'other';
+  const across = MAP_LINKS.find(l => catOf(l.a) !== catOf(l.b)), within = MAP_LINKS.find(l => catOf(l.a) === catOf(l.b));
+  const hub = [...partners].filter(([code]) => plain(code)).sort((a, b) => b[1].size - a[1].size)[0];
+  const reach = LIVE_CATS.filter(c => plain(c.subs[0].id)).map(c => {
+    const qs = QUESTIONS.filter(q => q.cat === c.id);
+    return { c, n: qs.length, share: qs.filter(q => q.also.some(code => catOf(code) !== c.id)).length / qs.length };
+  }).sort((a, b) => b.share - a.share)[0];
+  const alone = [...SUB_COUNTS].filter(([code, n]) => n >= 20 && plain(code))
+    .map(([code, n]) => ({ code, n, share: QUESTIONS.filter(q => q.sub === code && q.also.length).length / n })).sort((a, b) => a.share - b.share)[0];
+  const touching = QUESTIONS.filter(q => q.also.length).length;
+  const pair = l => [findName(l.a), h('span', { class: 'find-and', text: 'and' }), findName(l.b)];
+  const show = (cat, sub = '') => ({ color: colorOf(sub || cat), go: 'Show on the map', title: 'Show this on the map', click: () => setFilter(cat, sub) });
+  const cards = [
+    across && findCard({ kicker: 'Strongest link across categories', body: pair(across), note: [strong(plural(across.w, 'question')), ' are about both'], ...show(catOf(across.a), across.a) }),
+    within && findCard({ kicker: 'Strongest link within a category', body: pair(within), note: [strong(plural(within.w, 'question')), ` are about both, inside ${catName(catOf(within.a))}`], ...show(catOf(within.a), within.a) }),
+    hub && findCard({ kicker: 'Most connected subject', body: findName(hub[0]), note: ['Asked about with ', strong(`${hub[1].size} other subjects`)], ...show(catOf(hub[0]), hub[0]) }),
+    reach && findCard({ kicker: 'Reaches out the most', body: findName(reach.c.id), note: [strong(fmtPct(reach.share)), ` of its ${fmtInt(reach.n)} questions also touch another category`], ...show(reach.c.id) }),
+    alone && findCard({ kicker: 'Keeps to itself', body: findName(alone.code), note: alone.share ? ['Only ', strong(fmtPct(alone.share)), ` of its ${fmtInt(alone.n)} questions touch a second subject`]
+      : [strong('None'), ` of its ${fmtInt(alone.n)} questions touch a second subject`], ...show(catOf(alone.code), alone.code) }),
+  ].filter(Boolean);
+  return h('div', { class: 'findings' },
+    h('p', { class: 'findings-lead' }, strong(fmtPct(touching / QUESTIONS.length)), ' of questions touch a second subject. Pick a finding to see it on the map, or click any subject on it:'),
+    h('div', { class: 'find-row' }, cards));
+}
+function subjectFindings(sub, cat) {
+  const key = sub || cat, color = colorOf(key), name = sub ? subName(sub) : catName(cat);
+  const qs = QUESTIONS.filter(q => sub ? q.sub === sub : q.cat === cat);
+  const filtered = changes => go('questions', { ...NO_FILTERS, cat: sub ? catOf(sub) : cat, sub: sub || '', sort: 'relevance', ...changes });
+  const question = (kicker, q, note) => findCard({ kicker, color, go: 'Open the question', title: 'Open this question',
+    body: h('span', { class: 'find-quote', text: clipText(displayTitle(q), 64) }), note, click: () => openQuestion(q) });
+  const cards = [];
+  // A category: its biggest subject inside. A subcategory: its neighbour in the same category, asked about most with it.
+  if (!sub) {
+    const inside = [...countBy(qs, q => q.sub)].sort((a, b) => b[1] - a[1])[0];
+    if (inside && CAT.get(cat).subs.length > 1) cards.push(findCard({ kicker: 'Biggest subject inside', body: findName(inside[0]), color: colorOf(inside[0]),
+      note: [strong(fmtInt(inside[1])), ` of its ${fmtInt(qs.length)} questions (${fmtPct(inside[1] / qs.length)})`], go: 'Focus on it', title: 'Focus the map on it', click: () => setFilter(cat, inside[0]) }));
+  }
+  const totals = new Map();
+  for (const l of MAP_LINKS) for (const [mine, other] of [[l.a, l.b], [l.b, l.a]]) {
+    if (sub ? mine !== sub : catOf(mine) !== cat || catOf(other) === cat) continue;
+    const to = sub ? other : catOf(other);
+    totals.set(to, (totals.get(to) || 0) + l.w);
+  }
+  const partner = [...totals].sort((a, b) => b[1] - a[1])[0];
+  if (partner) cards.push(findCard({ kicker: 'Most often asked with', body: findName(partner[0]), color: colorOf(partner[0]),
+    note: [strong(plural(partner[1], 'question')), sub ? ' are about both' : ` also touch ${catName(partner[0])}`],
+    go: 'Focus on it', title: 'Focus the map on it', click: () => setFilter(sub ? catOf(partner[0]) : partner[0], sub ? partner[0] : '') }));
+  else cards.push(findCard({ kicker: 'Keeps to itself', body: findName(key), color, note: [strong('None'), ` of its ${plural(qs.length, 'question')} touch a second subject`],
+    go: 'See the questions', click: () => filtered({}) }));
+  // When it comes up most: the block of episodes with the most of its questions.
+  const peak = ERAS.map(e => ({ e, n: qs.filter(q => q.ep >= e.from && q.ep <= e.to).length })).sort((a, b) => b.n - a.n)[0];
+  if (peak && peak.n > 1) cards.push(findCard({ kicker: 'When it comes up most', body: h('span', { class: 'find-big', text: `Episodes ${peak.e.label}` }), color,
+    note: [strong(fmtInt(peak.n)), ` of its questions (${fmtPct(peak.n / qs.length)}), first asked in episode ${Math.min(...qs.map(q => q.ep))}`],
+    go: 'See those questions', title: 'Open these questions in the Questions tab', click: () => filtered({ era: `${peak.e.from}-${peak.e.to}` }) }));
+  // Who asks: the age group most of those who gave an age fall in.
+  const ages = qs.map(q => q.age).filter(Boolean);
+  const bands = [['teen', 'Under 18'], ['18-25', '18 to 25'], ['26-35', '26 to 35'], ['36+', '36 and over']]
+    .map(([id, label]) => ({ id, label, n: ages.filter(AGE_TEST[id]).length })).sort((a, b) => b.n - a.n);
+  if (ages.length >= 3) {
+    const mid = [...ages].sort((a, b) => a - b)[Math.floor(ages.length / 2)];
+    cards.push(findCard({ kicker: 'Who asks', body: h('span', { class: 'find-big', text: `Aged ${bands[0].label}` }), color,
+      note: [strong(fmtPct(bands[0].n / ages.length)), ` of the ${fmtInt(ages.length)} who gave an age · middle age `, strong(String(mid))],
+      go: 'See their questions', title: 'Open these questions in the Questions tab', click: () => filtered({ age: bands[0].id }) }));
+  }
+  // Two questions worth opening: the newest, and the one with the longest answer.
+  const newest = [...qs].sort((a, b) => b.ep - a.ep || b.order - a.order)[0];
+  const longest = qs.filter(q => q.length != null).sort((a, b) => b.length - a.length)[0];
+  if (newest) cards.push(question('Newest question', newest, [`Episode ${newest.ep}`, newest.length != null ? ` · ${fmtDuration(newest.length)} answer` : '']));
+  if (longest && longest !== newest) cards.push(question('Longest answer', longest, [strong(fmtDuration(longest.length)), ` in episode ${longest.ep}`]));
+  return h('div', { class: 'findings' },
+    h('p', { class: 'findings-lead' }, h('span', { class: 'find-name', style: `--cat:${color}` }, h('span', { class: 'dot' }), name), ': ',
+      strong(plural(qs.length, 'question')), `, ${fmtShare(qs.length / QUESTIONS.length)} of all.`,
+      h('button', { class: 'findings-back', type: 'button', on: { click: () => setFilter('', '') } }, 'Findings for the whole map')),
+    h('div', { class: 'find-row' }, cards.slice(0, 5)));
+}
 // The panel beside a chosen subject: its size, and the subjects it is most often asked about with. A category
 // lists the other categories its questions also touch; a subcategory, the other subcategories.
-function focusPanel({ sub, cat }) {
+function focusPanel({ sub, cat }, onSpread = null) {
   const key = sub || cat, n = sub ? SUB_COUNTS.get(sub) : CAT_COUNTS.get(cat);
   const totals = new Map();
   for (const l of MAP_LINKS) {
@@ -1190,8 +1465,10 @@ function focusPanel({ sub, cat }) {
       h('span', { class: 'dot' }), h('span', { class: 'map-focus-row-name', text: name(other) }),
       h('span', { class: 'map-focus-bar' }, h('span', { style: `width:${Math.max(6, w / top * 100).toFixed(1)}%` })),
       h('span', { class: 'map-focus-count', text: fmtInt(w) }))),
-    h('button', { class: 'map-focus-more', type: 'button', on: { click: () => browse(sub ? catOf(sub) : cat, sub || '') } },
-      `See the ${plural(n, 'question')}`, icon('M5 12h14M13 6l6 6-6 6')));
+    h('div', { class: 'map-focus-actions' },
+      onSpread ? h('button', { class: 'map-focus-spread', type: 'button', on: { click: onSpread } }, icon('M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6'), 'Zoom in on its questions') : null,
+      h('button', { class: 'map-focus-more', type: 'button', on: { click: () => browse(sub ? catOf(sub) : cat, sub || '') } },
+        `See the ${plural(n, 'question')}`, icon('M5 12h14M13 6l6 6-6 6'))));
 }
 
 /* ---------- Stacked columns: each block of episodes split by subject ---------- */
@@ -2146,17 +2423,14 @@ function renderOverview(panel) {
   sunburst(donut.body, { cat: state.cat, sub: state.sub, onPick: (c, sb) => setFilter(c, sb), onBack: () => setFilter('', '') });
   panel.append(donut.el);
 
-  // The map of every question: what each subject is asked about with.
-  const across = MAP_LINKS.filter(l => catOf(l.a) !== catOf(l.b));
-  const touching = QUESTIONS.filter(q => q.also.length).length;
+  // The map of every question: what each subject is asked about with, and the findings worth a look on it.
   const map = card({ title: 'How the questions connect',
-    subtitle: 'Each dot is a question, grouped by subcategory around its category · lines join subjects asked about together · drag to move, pinch or Ctrl + scroll to zoom, click a subject to focus on it',
-    legend: h('div', { class: 'legend' },
-      h('span', {}, h('span', { class: 'key-dot' }), 'A question'),
-      h('span', {}, h('span', { class: 'key-hub' }), 'A category'),
-      h('span', {}, h('span', { class: 'key-link' }), 'Asked about together; thicker is more often')),
-    takeaway: across.length ? [strong(fmtPct(touching / QUESTIONS.length)), ' of questions touch a second subject. The strongest link across categories is ',
-      strong(subName(across[0].a)), ' with ', strong(subName(across[0].b)), ` (${plural(across[0].w, 'question')}).`] : null });
+    subtitle: 'Each dot is a question, grouped by subcategory around its category · lines join subjects asked about together · drag to move, pinch or Ctrl + scroll to zoom: closer shows the questions, further shows the categories',
+    legend: h('div', { class: 'map-intro' }, mapFindings(),
+      h('div', { class: 'legend' },
+        h('span', {}, h('span', { class: 'key-dot' }), 'A question'),
+        h('span', {}, h('span', { class: 'key-hub' }), 'A category'),
+        h('span', {}, h('span', { class: 'key-link' }), 'Asked about together; thicker is more often'))) });
   subjectMap(map.body);
   panel.append(map.el);
 
