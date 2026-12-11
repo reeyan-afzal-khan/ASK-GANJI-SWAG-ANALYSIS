@@ -14,7 +14,7 @@
 
 1. [Making things complicated for a girl who likes me](https://www.youtube.com/watch?v=gefCStuLWpc&t=49)
 2. [Please give us time management skills](https://www.youtube.com/watch?v=gefCStuLWpc&t=219)
-3. [Junaid left is old job and started following his passion, how?](https://www.youtube.com/watch?v=gefCStuLWpc&t=398)
+3. [Junaid left his old job and started following his passion, how?](https://www.youtube.com/watch?v=gefCStuLWpc&t=398)
 4. [A foreign girl studying in Pakistan](https://www.youtube.com/watch?v=gefCStuLWpc&t=800)
 
 </details>
@@ -23,10 +23,10 @@
 <summary><strong>Episode 003</strong></summary>
 
 1. [A masturbation addict, watch a lot of porn](https://www.youtube.com/watch?v=lgDkS8fm0Wc&t=14)
-2. [How do we take care of children in todays era (2019)](https://www.youtube.com/watch?v=lgDkS8fm0Wc&t=451)
+2. [How do we take care of children in today's era (2019)](https://www.youtube.com/watch?v=lgDkS8fm0Wc&t=451)
 3. [Gift idea for fiancée, guy to a girl](https://www.youtube.com/watch?v=lgDkS8fm0Wc&t=946)
 4. [Drinking problem, airline pilot family falling apart](https://www.youtube.com/watch?v=lgDkS8fm0Wc&t=1073)
-5. [Engineer living in Holand, want to leave Pakistani passport](https://www.youtube.com/watch?v=lgDkS8fm0Wc&t=1264)
+5. [Engineer living in Holland, want to leave Pakistani passport](https://www.youtube.com/watch?v=lgDkS8fm0Wc&t=1264)
 
 </details>
 
@@ -35,28 +35,28 @@
 
 1. [IBA graduate, forced to give CCS](https://www.youtube.com/watch?v=xB5jKnBZQZU&t=87)
 2. [Degree, but importance of working skills](https://www.youtube.com/watch?v=xB5jKnBZQZU&t=426)
-3. [Girl like a guy, but the guy was creepy](https://www.youtube.com/watch?v=xB5jKnBZQZU&t=618)
-4. [How to pick your career, how do you it is the right one?](https://www.youtube.com/watch?v=xB5jKnBZQZU&t=914)
-5. [Process of marring a Pakistani woman from UK](https://www.youtube.com/watch?v=xB5jKnBZQZU&t=1048)
+3. [Girl likes a guy, but the guy was creepy](https://www.youtube.com/watch?v=xB5jKnBZQZU&t=618)
+4. [How to pick your career, how do you know it is the right one?](https://www.youtube.com/watch?v=xB5jKnBZQZU&t=914)
+5. [Process of marrying a Pakistani woman from UK](https://www.youtube.com/watch?v=xB5jKnBZQZU&t=1048)
 
 </details>
 
 <details open>
 <summary><strong>Episode 005</strong></summary>
 
-1. [Does social media influcence visa](https://www.youtube.com/watch?v=NKzLilXRlvA&t=14)
+1. [Does social media influence visa](https://www.youtube.com/watch?v=NKzLilXRlvA&t=14)
 2. [Want to know about study in Germany](https://www.youtube.com/watch?v=NKzLilXRlvA&t=159)
 3. [Pakistani salesman want to go to Dubai](https://www.youtube.com/watch?v=NKzLilXRlvA&t=239)
 4. [BBA graduate, no job and father in debt](https://www.youtube.com/watch?v=NKzLilXRlvA&t=362)
 5. [How to apply for US visa](https://www.youtube.com/watch?v=NKzLilXRlvA&t=565)
-6. [Stuent stduying in Malaysia and depressed](https://www.youtube.com/watch?v=NKzLilXRlvA&t=793)
+6. [Student studying in Malaysia and depressed](https://www.youtube.com/watch?v=NKzLilXRlvA&t=793)
 
 </details>
 
 <details open>
 <summary><strong>Episode 006</strong></summary>
 
-1. [Grandfather made my life misrable](https://www.youtube.com/watch?v=l7X1Yx_iDKI&t=12)
+1. [Grandfather made my life miserable](https://www.youtube.com/watch?v=l7X1Yx_iDKI&t=12)
 2. [Heavy metal music fan](https://www.youtube.com/watch?v=l7X1Yx_iDKI&t=384)
 3. [Should I go to Dubai for short-term visa or stay in Pakistan](https://www.youtube.com/watch?v=l7X1Yx_iDKI&t=608)
 4. [No grooming environment in Pakistan](https://www.youtube.com/watch?v=l7X1Yx_iDKI&t=854)
@@ -68,7 +68,7 @@
 <summary><strong>Episode 007</strong></summary>
 
 1. [Married for 2 years in a conservative family, my husband is a hafiz and doesn’t work. We have a child. What do I do?](https://www.youtube.com/watch?v=CHskpDgkzKA&t=15s)
-2. [I’m halfway in my engineering, turns out, I like graphic designing more. How should I pursuit?](https://www.youtube.com/watch?v=CHskpDgkzKA&t=370s)
+2. [I’m halfway in my engineering, turns out, I like graphic designing more. How should I pursue it?](https://www.youtube.com/watch?v=CHskpDgkzKA&t=370s)
 3. [My father gave money to someone and now they’re not returning back. What do we do?](https://www.youtube.com/watch?v=CHskpDgkzKA&t=513s)
 4. [I was making 100k, boss wanted to assign more work, I refused and left the job and now I can’t find another one. Did I make a mistake?](https://www.youtube.com/watch?v=CHskpDgkzKA&t=738s)
 5. [My sister completed her FSc and asking me what should she do in life. I don’t know either so you tell us.](https://www.youtube.com/watch?v=CHskpDgkzKA&t=927s)
@@ -79,21 +79,21 @@
 <details open>
 <summary><strong>Episode 008</strong></summary>
 
-1. [A Norwegian person ask how can he teach Islam to his kids without Pakistaniat?](https://www.youtube.com/watch?v=0bIvvu3iFBQ)
-2. [A engineering beachlor asking what should he do when He getting opportunity to study engineering at Germany but his parent is asking him to study for government job](https://www.youtube.com/watch?v=0bIvvu3iFBQ&t=447s)
-3. [A Mphil person who is making 30K PKR is asking that his parents want him to marry mamo ki beti cousin but he likes another girl whom he study with. First of all he want to settle financially. How can he deal with his parents?](https://www.youtube.com/watch?v=0bIvvu3iFBQ&t=587s)
-4. [A person who is doing masters in China is asking which countries is suitable for PHD among these: China, Brazil, Germany and Denmark?](https://www.youtube.com/watch?v=0bIvvu3iFBQ&t=1328s)
-5. [A person who is making videos after inspired from Junaid bhai is asking how can he deal with hatred and make his videos better?](https://www.youtube.com/watch?v=0bIvvu3iFBQ&t=1603s)
+1. [A Norwegian person asks how can he teach Islam to his kids without Pakistaniat?](https://www.youtube.com/watch?v=0bIvvu3iFBQ)
+2. [An engineering bachelor asking what he should do when he is getting the opportunity to study engineering in Germany but his parents are asking him to study for a government job](https://www.youtube.com/watch?v=0bIvvu3iFBQ&t=447s)
+3. [An MPhil person who is making 30K PKR is asking that his parents want him to marry mamo ki beti cousin but he likes another girl whom he studies with. First of all he wants to settle financially. How can he deal with his parents?](https://www.youtube.com/watch?v=0bIvvu3iFBQ&t=587s)
+4. [A person who is doing masters in China is asking which country is suitable for PhD among these: China, Brazil, Germany and Denmark?](https://www.youtube.com/watch?v=0bIvvu3iFBQ&t=1328s)
+5. [A person who is making videos after being inspired by Junaid bhai is asking how can he deal with hatred and make his videos better?](https://www.youtube.com/watch?v=0bIvvu3iFBQ&t=1603s)
 
 </details>
 
 <details open>
 <summary><strong>Episode 009</strong></summary>
 
-1. [Pakistan ma business lakhs ka krte ha log lekin marketing pe invest nhi krte ](https://www.youtube.com/watch?v=iqmUmgeR8w0&t=60s)
-2. [Should'nt Car Traffic power Wind turbines should be installed in Pakistan for making electricity](https://www.youtube.com/watch?v=iqmUmgeR8w0&t=300s)
-3. [How to do time management at home while institutes are not open. My father is frustated from me ](https://www.youtube.com/watch?v=iqmUmgeR8w0&t=415s)
-4. [I want to study Music and Artificial intelligence but my father wants me to become medical doctor ](https://www.youtube.com/watch?v=iqmUmgeR8w0&t=765s)
+1. [Pakistan ma business lakhs ka krte ha log lekin marketing pe invest nhi krte](https://www.youtube.com/watch?v=iqmUmgeR8w0&t=60s)
+2. [Shouldn't wind turbines powered by car traffic be installed in Pakistan for making electricity?](https://www.youtube.com/watch?v=iqmUmgeR8w0&t=300s)
+3. [How to do time management at home while institutes are not open. My father is frustrated with me](https://www.youtube.com/watch?v=iqmUmgeR8w0&t=415s)
+4. [I want to study Music and Artificial intelligence but my father wants me to become medical doctor](https://www.youtube.com/watch?v=iqmUmgeR8w0&t=765s)
 5. [I am going through mental trauma. My own mother has relationship with many other persons. Wo meri nazru se ghir chuki ha. Ap btaye ke ma kaise apni mother ko roko.](https://www.youtube.com/watch?v=iqmUmgeR8w0&t=1265s)
 
 </details>
@@ -118,7 +118,7 @@
 <details open>
 <summary><strong>Episode 012</strong></summary>
 
-1. [I am 16 16 years old boy living in UAE my father is 49, his salary is slashed in half. Can we move back? ](https://www.youtube.com/watch?v=7bD2-1quU_k&t=38s)
+1. [I am a 16-year-old boy living in UAE, my father is 49, his salary is slashed in half. Can we move back?](https://www.youtube.com/watch?v=7bD2-1quU_k&t=38s)
 2. [Software engineer from abroad, not sure if I’m ready for this LUMS girl.](https://www.youtube.com/watch?v=7bD2-1quU_k&t=263s)
 3. [I’m Shia, she is Sunni, but my parents are also concerned about her social status.](https://www.youtube.com/watch?v=7bD2-1quU_k&t=425s)
 4. [I’m 19, often get boner while asleep, parents force me to sleep with my siblings. I’m awkward.](https://www.youtube.com/watch?v=7bD2-1quU_k&t=959s)
@@ -176,7 +176,7 @@
 
 1. [An old man seeking love from someone half his age](https://www.youtube.com/watch?v=OOz-lu5CYDU&t=65s)
 2. [Husband asks me to be on video call all day.](https://www.youtube.com/watch?v=OOz-lu5CYDU&t=401s)
-3. [Random account blackmailing my friends. FIA wont help.](https://www.youtube.com/watch?v=OOz-lu5CYDU&t=1517s)
+3. [Random account blackmailing my friends. FIA won't help.](https://www.youtube.com/watch?v=OOz-lu5CYDU&t=1517s)
 4. [How do you handle fame?](https://www.youtube.com/watch?v=OOz-lu5CYDU&t=1953s)
 5. [You changed my life.](https://www.youtube.com/watch?v=OOz-lu5CYDU&t=2399s)
 
@@ -191,7 +191,7 @@
 4. [Broken relationship of a punjabi guy in New Zealand](https://www.youtube.com/watch?v=Vjvx1MU5Gnc&t=1030s)
 5. [Corporate background lady wanting to move back and serve the country.](https://www.youtube.com/watch?v=Vjvx1MU5Gnc&t=1301s)
 6. [Ranked 800 out of 69,000 students, still suicidal](https://www.youtube.com/watch?v=Vjvx1MU5Gnc&t=1798s)
-7. [My Pakistani friends' daughter proposed me](https://www.youtube.com/watch?v=Vjvx1MU5Gnc&t=2374s)
+7. [My Pakistani friend's daughter proposed to me](https://www.youtube.com/watch?v=Vjvx1MU5Gnc&t=2374s)
 8. [Dating an extremely non-serious guy](https://www.youtube.com/watch?v=Vjvx1MU5Gnc&t=2549s)
 
 </details>
@@ -202,7 +202,7 @@
 1. [Sex life down after a child.](https://www.youtube.com/watch?v=-v-O9JheKrc&t=55s)
 2. [Are working women a threat to family structure?](https://www.youtube.com/watch?v=-v-O9JheKrc&t=755s)
 3. [My father is a womaniser.](https://www.youtube.com/watch?v=-v-O9JheKrc&t=1500s)
-4. [Wife now loves someone else and wants to leaveme.](https://www.youtube.com/watch?v=-v-O9JheKrc&t=2246s)
+4. [Wife now loves someone else and wants to leave me.](https://www.youtube.com/watch?v=-v-O9JheKrc&t=2246s)
 
 </details>
 
@@ -213,7 +213,7 @@
 2. [Fairness creams bad but plastic surgeries okay?](https://www.youtube.com/watch?v=ZQF_o343pQw&t=857s)
 3. [Personal development & grooming](https://www.youtube.com/watch?v=ZQF_o343pQw&t=1942s)
 4. [Working hard but wife still suspects me](https://www.youtube.com/watch?v=ZQF_o343pQw&t=2407s)
-5. [Canadian Pakistani everything is great but somethings missing](https://www.youtube.com/watch?v=ZQF_o343pQw&t=3112s)
+5. [Canadian Pakistani, everything is great but something's missing](https://www.youtube.com/watch?v=ZQF_o343pQw&t=3112s)
 
 </details>
 
@@ -296,7 +296,7 @@
 <summary><strong>Episode 028</strong></summary>
 
 1. [Spoilt brother destroying peace](https://www.youtube.com/watch?v=-4xluY6KSIw&t=73s)
-2. [Riches to rag story of an Indian boy](https://www.youtube.com/watch?v=-4xluY6KSIw&t=1021s)
+2. [Riches to rags story of an Indian boy](https://www.youtube.com/watch?v=-4xluY6KSIw&t=1021s)
 3. [Confused between two proposals](https://www.youtube.com/watch?v=-4xluY6KSIw&t=1881s)
 4. [Extreme fear of public speaking](https://www.youtube.com/watch?v=-4xluY6KSIw&t=3021s)
 
@@ -341,7 +341,7 @@
 
 1. [Body shaming of my wife.](https://www.youtube.com/watch?v=QONsmwfOuYw&t=68s)
 2. [Statement about Pakistan embassy](https://www.youtube.com/watch?v=QONsmwfOuYw&t=428s)
-3. [Over sleeping habit](https://www.youtube.com/watch?v=QONsmwfOuYw&t=1083s)
+3. [Oversleeping habit](https://www.youtube.com/watch?v=QONsmwfOuYw&t=1083s)
 4. [Left studies abroad but haven't told family.](https://www.youtube.com/watch?v=QONsmwfOuYw&t=1494s)
 5. [Continuation regarding army officer who fell in love with Indian girl.](https://www.youtube.com/watch?v=QONsmwfOuYw&t=1917s)
 6. [Wife not up to the social class.](https://www.youtube.com/watch?v=QONsmwfOuYw&t=2759s)
@@ -365,7 +365,7 @@
 
 1. [Caught my wife messaging a guy who she met on PubG](https://www.youtube.com/watch?v=yzfHOzwJw8w&t=59s)
 2. [Should a girl be virgin before marriage?](https://www.youtube.com/watch?v=yzfHOzwJw8w&t=843s)
-3. [Being forced to marry a girl4 years older than me. Generation gap?](https://www.youtube.com/watch?v=yzfHOzwJw8w&t=1465s)
+3. [Being forced to marry a girl 4 years older than me. Generation gap?](https://www.youtube.com/watch?v=yzfHOzwJw8w&t=1465s)
 4. [I met someone from North Africa online, having second thoughts.](https://www.youtube.com/watch?v=yzfHOzwJw8w&t=1837s)
 
 </details>
@@ -381,7 +381,7 @@
 6. [Struggles in life of a single woman](https://www.youtube.com/watch?v=Ktqzl0g-KPU&t=2814s)
 7. [Moving to Dubai after living in New Zealand?](https://www.youtube.com/watch?v=Ktqzl0g-KPU&t=3886s)
 8. [Living like a single man despite being married.](https://www.youtube.com/watch?v=Ktqzl0g-KPU&t=4296s)
-9. [Home sick overseas Pakistani](https://www.youtube.com/watch?v=Ktqzl0g-KPU&t=5017s)
+9. [Homesick overseas Pakistani](https://www.youtube.com/watch?v=Ktqzl0g-KPU&t=5017s)
 10. [Sex education in Pakistan](https://www.youtube.com/watch?v=Ktqzl0g-KPU&t=5725s)
 
 </details>
@@ -402,7 +402,7 @@
 
 1. [IT grad from Australia confused to live there or return home.](https://www.youtube.com/watch?v=1_pbuesNsaU&t=245s)
 2. [Best friend getting married very hard to let her go.](https://www.youtube.com/watch?v=1_pbuesNsaU&t=1045s)
-3. [Kolkata boy passionate about teaching-looking for investors to invest in his app/startup.](https://www.youtube.com/watch?v=1_pbuesNsaU&t=1529s)
+3. [Kolkata boy passionate about teaching, looking for investors to invest in his app/startup.](https://www.youtube.com/watch?v=1_pbuesNsaU&t=1529s)
 4. [Fulbright scholar with 100% PhD scholarship confused between going back to Pakistan and work/getting married or stay.](https://www.youtube.com/watch?v=1_pbuesNsaU&t=1693s)
 5. [Property wife k naam per kerdoon ya nahi?](https://www.youtube.com/watch?v=1_pbuesNsaU&t=2674s)
 6. [“Fucking bitch for a mother”](https://www.youtube.com/watch?v=1_pbuesNsaU&t=3557s)
@@ -416,9 +416,9 @@
 2. [Waqt se pehlay mature hogaya hoon.](https://www.youtube.com/watch?v=bc18VBYZI70&t=1110s)
 3. [25 yo girl from US still living under a curfew.](https://www.youtube.com/watch?v=bc18VBYZI70&t=1748s)
 4. [Husband checked my phone on suhaag raath and caught messages.](https://www.youtube.com/watch?v=bc18VBYZI70&t=3028s)
-5. [​-01:14:15 - Controlling mother in law.](https://www.youtube.com/watch?v=bc18VBYZI70&t=3931s)
+5. [Controlling mother-in-law.](https://www.youtube.com/watch?v=bc18VBYZI70&t=3931s)
 6. [Hate engineering, my life status and everything.](https://www.youtube.com/watch?v=bc18VBYZI70&t=4455s)
-7. [​-01:31:27​ - Appreciation Email.](https://www.youtube.com/watch?v=bc18VBYZI70&t=5340s)
+7. [Appreciation email.](https://www.youtube.com/watch?v=bc18VBYZI70&t=5340s)
 
 </details>
 
@@ -458,7 +458,7 @@
 <details open>
 <summary><strong>Episode 042</strong></summary>
 
-1. [Views of a minority about living Pakistan.](https://www.youtube.com/watch?v=MEQNxG2SZbk&t=134s)
+1. [Views of a minority about living in Pakistan.](https://www.youtube.com/watch?v=MEQNxG2SZbk&t=134s)
 2. [“Taking care of single mother after shaadi”.](https://www.youtube.com/watch?v=MEQNxG2SZbk&t=1707s)
 
 </details>
@@ -466,11 +466,11 @@
 <details open>
 <summary><strong>Episode 043</strong></summary>
 
-1. [Moved back from UAE, cant settle here.](https://www.youtube.com/watch?v=LjZ7EG5OYP8&t=72s)
+1. [Moved back from UAE, can't settle here.](https://www.youtube.com/watch?v=LjZ7EG5OYP8&t=72s)
 2. [“Flaws in our society” (Early marriages, Hindu society and Islam).](https://www.youtube.com/watch?v=LjZ7EG5OYP8&t=482s)
 3. [Realizing financial differences after getting married.](https://www.youtube.com/watch?v=LjZ7EG5OYP8&t=1491s)
 4. [Suggestion needed for a home about to break](https://www.youtube.com/watch?v=LjZ7EG5OYP8&t=2010s)
-5. [Regretting that I invested In crypto.](https://www.youtube.com/watch?v=LjZ7EG5OYP8&t=3184s)
+5. [Regretting that I invested in crypto.](https://www.youtube.com/watch?v=LjZ7EG5OYP8&t=3184s)
 6. [I feel attracted towards my brother’s wife](https://www.youtube.com/watch?v=LjZ7EG5OYP8&t=3572s)
 7. [I have fair complexion and fair looks but never get any attention.](https://www.youtube.com/watch?v=LjZ7EG5OYP8&t=4096s)
 
@@ -514,7 +514,7 @@
 7. [25 years old girl, has responsibility of mother and sister and has a proposal of 43 years old guy living abroad.](https://www.youtube.com/watch?v=8t939KcD0VA&t=2565s)
 8. [‘E-fuck boy’ now feels guilty for what he has done.](https://www.youtube.com/watch?v=8t939KcD0VA&t=3314s)
 9. [“Reviews over Population control” (Rizq Allah dega lekin kapra/makaan kon dega?).](https://www.youtube.com/watch?v=8t939KcD0VA&t=3849s)
-10. [Is being born ugly is my crime?](https://www.youtube.com/watch?v=8t939KcD0VA&t=4393s)
+10. [Is being born ugly my crime?](https://www.youtube.com/watch?v=8t939KcD0VA&t=4393s)
 
 </details>
 
@@ -551,14 +551,14 @@
 2. [Lacking in communication skills](https://www.youtube.com/watch?v=vLOEtpCmxXE&t=1271s)
 3. ["Why can’t we teach our children in homes and schools the simple DIY tasks?"](https://www.youtube.com/watch?v=vLOEtpCmxXE&t=2771s)
 4. [“My wife’s mood swings”](https://www.youtube.com/watch?v=vLOEtpCmxXE&t=3835s)
-5. [Does moving abroad really means that you have made it?](https://www.youtube.com/watch?v=vLOEtpCmxXE&t=4445s)
+5. [Does moving abroad really mean that you have made it?](https://www.youtube.com/watch?v=vLOEtpCmxXE&t=4445s)
 
 </details>
 
 <details open>
 <summary><strong>Episode 050</strong></summary>
 
-1. [Answer to questions that why junaid Akram doesn't reveal his wife's face](https://www.youtube.com/watch?v=mtsEbbV1bW4&t=73s)
+1. [Answer to why Junaid Akram doesn't reveal his wife's face](https://www.youtube.com/watch?v=mtsEbbV1bW4&t=73s)
 2. [The girl I wanted to marry will become my sister-in-law.](https://www.youtube.com/watch?v=mtsEbbV1bW4&t=388s)
 3. [Who is responsible for road accidents in Karachi?](https://www.youtube.com/watch?v=mtsEbbV1bW4&t=905s)
 4. [Being an introvert in today’s job market.](https://www.youtube.com/watch?v=mtsEbbV1bW4&t=1649s)
@@ -584,7 +584,7 @@
 <details open>
 <summary><strong>Episode 052</strong></summary>
 
-1. [Suggestion to make AskGanjiwag better.](https://www.youtube.com/watch?v=bibPojwEY18&t=190s)
+1. [Suggestion to make Ask Ganjiswag better.](https://www.youtube.com/watch?v=bibPojwEY18&t=190s)
 2. [Starting a YouTube channel but got stuck with so many questions.](https://www.youtube.com/watch?v=bibPojwEY18&t=929s)
 3. [Does size matter in Pakistan?](https://www.youtube.com/watch?v=bibPojwEY18&t=2378s)
 4. [The wrong interpretation of Sharam-o-haya aspect that is stopping Pakistanis to educate.](https://www.youtube.com/watch?v=bibPojwEY18&t=3390s)
@@ -621,7 +621,7 @@
 <summary><strong>Episode 055</strong></summary>
 
 1. [“Ghazal to God”](https://www.youtube.com/watch?v=1uO8iij9EPE&t=75s)
-2. [E-sports gaming and parents of 19th century mind set.](https://www.youtube.com/watch?v=1uO8iij9EPE&t=664s)
+2. [E-sports gaming and parents of 19th century mindset.](https://www.youtube.com/watch?v=1uO8iij9EPE&t=664s)
 3. [3D environment artist looking for suggestions.](https://www.youtube.com/watch?v=1uO8iij9EPE&t=1501s)
 4. [“Creepy Pakistanis creeping into DMs”](https://www.youtube.com/watch?v=1uO8iij9EPE&t=2069s)
 5. [MBBS student and a great footballer is sad at the situation of sports in Pakistan.](https://www.youtube.com/watch?v=1uO8iij9EPE&t=2620s)
@@ -646,7 +646,7 @@
 
 1. [Why are opinionated females considered a threat to the family?](https://www.youtube.com/watch?v=QYT6nlm9ggk&t=41s)
 2. [Safe future for girls in Pakistan?](https://www.youtube.com/watch?v=QYT6nlm9ggk&t=995s)
-3. [A newly wed couple's problem.](https://www.youtube.com/watch?v=QYT6nlm9ggk&t=1923s)
+3. [A newlywed couple's problem.](https://www.youtube.com/watch?v=QYT6nlm9ggk&t=1923s)
 4. [20-year-old disappointed over parents’ behavior towards each other.](https://www.youtube.com/watch?v=QYT6nlm9ggk&t=3139s)
 5. [What signs to look for in a person that you’re planning to get married to?](https://www.youtube.com/watch?v=QYT6nlm9ggk&t=3508s)
 
@@ -671,7 +671,7 @@
 2. [Stuck in elite friend's circle.](https://www.youtube.com/watch?v=oax15XBWV60&t=557s)
 3. [Moved abroad 1.5 years ago but I still feel social anxiety.](https://www.youtube.com/watch?v=oax15XBWV60&t=858s)
 4. [Relationship/Engagement in tatters.](https://www.youtube.com/watch?v=oax15XBWV60&t=1485s)
-5. [Request to not to put such details in the questions that your family and friends can easily recognize who’s the sender.](https://www.youtube.com/watch?v=oax15XBWV60&t=1823s)
+5. [Request not to put such details in the questions that your family and friends can easily recognize who’s the sender.](https://www.youtube.com/watch?v=oax15XBWV60&t=1823s)
 6. [Which sector is more important to you for the development of the country and which sector countries like India and Pakistan should focus on for the betterment of their economic prosperity and betterment of people. (Answered by Uzair Younus – Economic Analyst).](https://www.youtube.com/watch?v=oax15XBWV60&t=1903s)
 7. [Ethical dilemma over switching companies.](https://www.youtube.com/watch?v=oax15XBWV60&t=2772s)
 8. [PhD living overseas, applied for a government job in Pakistan confused over the outdated paper work system in the government offices.](https://www.youtube.com/watch?v=oax15XBWV60&t=3036s)
@@ -686,9 +686,9 @@
 1. [Dealing with insecurities (eczema).](https://www.youtube.com/watch?v=5E-pG1t4zuw&t=75s)
 2. [Stuck in a condition.](https://www.youtube.com/watch?v=5E-pG1t4zuw&t=1196s)
 3. [A young lost swag needs thoughts from your swag family.](https://www.youtube.com/watch?v=5E-pG1t4zuw&t=1586s)
-4. [App that lets overseas Pakistani’s help their parents in Pakistan.](https://www.youtube.com/watch?v=5E-pG1t4zuw&t=3175s)
+4. [App that lets overseas Pakistanis help their parents in Pakistan.](https://www.youtube.com/watch?v=5E-pG1t4zuw&t=3175s)
 5. [Double standards of Parenting.](https://www.youtube.com/watch?v=5E-pG1t4zuw&t=3356s)
-6. [Superior Complex.](https://www.youtube.com/watch?v=5E-pG1t4zuw&t=3887s)
+6. [Superiority complex.](https://www.youtube.com/watch?v=5E-pG1t4zuw&t=3887s)
 
 </details>
 
@@ -709,7 +709,7 @@
 
 1. [Condolence for Umer Sharif](https://www.youtube.com/watch?v=BtkbhCABaJ8&t=175s)
 2. [Believing Syeds as Superior](https://www.youtube.com/watch?v=BtkbhCABaJ8&t=279s)
-3. [Sextually abused by his own mother](https://www.youtube.com/watch?v=BtkbhCABaJ8&t=734s)
+3. [Sexually abused by his own mother](https://www.youtube.com/watch?v=BtkbhCABaJ8&t=734s)
 4. [Male superiority in siblings](https://www.youtube.com/watch?v=BtkbhCABaJ8&t=2109s)
 5. [Is population control necessary?](https://www.youtube.com/watch?v=BtkbhCABaJ8&t=3081s)
 6. [Thank You from Indian Student.](https://www.youtube.com/watch?v=BtkbhCABaJ8&t=3952s)
@@ -732,7 +732,7 @@
 <summary><strong>Episode 064</strong></summary>
 
 1. [24 years old getting married soon looking for help/advice.](https://www.youtube.com/watch?v=fmLK94bEg4g&t=83s)
-2. [Does difference of age in marriage has drawbacks?](https://www.youtube.com/watch?v=fmLK94bEg4g&t=440s)
+2. [Does difference of age in marriage have drawbacks?](https://www.youtube.com/watch?v=fmLK94bEg4g&t=440s)
 3. [Guilty from India.](https://www.youtube.com/watch?v=fmLK94bEg4g&t=983s)
 4. [“Aap food vlogs mai lag gaye hain. Please mehangayi k baray mai baat karain”](https://www.youtube.com/watch?v=fmLK94bEg4g&t=1953s)
 5. [My brother having some extreme indecisiveness and impulsive behavior.](https://www.youtube.com/watch?v=fmLK94bEg4g&t=2711s)
@@ -756,7 +756,7 @@
 
 1. [Loneliness/Over thinking is eating me.](https://www.youtube.com/watch?v=P4XThXZ7Rhk&t=95s)
 2. [19-year-old boy who thinks he is not good at anything.](https://www.youtube.com/watch?v=P4XThXZ7Rhk&t=580s)
-3. [After a long time in relationship my girl friend gave up on me by mentioning she is not the same person anymore. (Patron)](https://www.youtube.com/watch?v=P4XThXZ7Rhk&t=1235s)
+3. [After a long time in relationship my girlfriend gave up on me by mentioning she is not the same person anymore. (Patron)](https://www.youtube.com/watch?v=P4XThXZ7Rhk&t=1235s)
 4. [Growing up without a father.](https://www.youtube.com/watch?v=P4XThXZ7Rhk&t=2276s)
 
 </details>
@@ -766,7 +766,7 @@
 
 1. [The Swag Family and Stories.](https://www.youtube.com/watch?v=DRG3fWBmjAM&t=111s)
 2. [Depressed/Intimacy before marriage.](https://www.youtube.com/watch?v=DRG3fWBmjAM&t=462s)
-3. [I am 28 year and I am left Pakistan when I was 18 year to do and Undergraduate.](https://www.youtube.com/watch?v=DRG3fWBmjAM&t=956s)
+3. [I am 28 and I left Pakistan when I was 18 to do an undergraduate degree.](https://www.youtube.com/watch?v=DRG3fWBmjAM&t=956s)
 4. [Having hard time in dealing with my old parents.](https://www.youtube.com/watch?v=DRG3fWBmjAM&t=1881s)
 5. [Successful but depressed.](https://www.youtube.com/watch?v=DRG3fWBmjAM&t=3007s)
 
@@ -777,7 +777,7 @@
 
 1. [Unresolved trauma and self-sabotaging action due to Abuse.](https://www.youtube.com/watch?v=-qqRYQDe1Aw&t=104s)
 2. [31-year-old guy from India needs advice.](https://www.youtube.com/watch?v=-qqRYQDe1Aw&t=843s)
-3. [The debit of being reach and the sad state of desi Men.](https://www.youtube.com/watch?v=-qqRYQDe1Aw&t=1885s)
+3. [The debit of being rich and the sad state of desi men.](https://www.youtube.com/watch?v=-qqRYQDe1Aw&t=1885s)
 
 </details>
 
@@ -785,7 +785,7 @@
 <summary><strong>Episode 069</strong></summary>
 
 1. [Online dating, friends and mental health.](https://www.youtube.com/watch?v=lCc9E2nh8ZI&t=64s)
-2. [Divorce mom looking for personal advice.](https://www.youtube.com/watch?v=lCc9E2nh8ZI&t=859s)
+2. [Divorced mom looking for personal advice.](https://www.youtube.com/watch?v=lCc9E2nh8ZI&t=859s)
 3. [Why are we proud to be racist?](https://www.youtube.com/watch?v=lCc9E2nh8ZI&t=1856s)
 4. [Working for a Pakistani lawyer in UK.](https://www.youtube.com/watch?v=lCc9E2nh8ZI&t=2475s)
 
@@ -805,9 +805,9 @@
 <summary><strong>Episode 071</strong></summary>
 
 1. [Am I unhappy or am I ungrateful?](https://www.youtube.com/watch?v=0KL085Tb9BI&t=171)
-2. [Future Marriage: Should I follow parents advice or my own feelings?](https://www.youtube.com/watch?v=0KL085Tb9BI&t=913s)
+2. [Future Marriage: Should I follow parents' advice or my own feelings?](https://www.youtube.com/watch?v=0KL085Tb9BI&t=913s)
 3. [Should I buy a house or an apartment?](https://www.youtube.com/watch?v=0KL085Tb9BI&t=1138s)
-4. [How one can overcome shyness?](https://www.youtube.com/watch?v=0KL085Tb9BI&t=2049s)
+4. [How can one overcome shyness?](https://www.youtube.com/watch?v=0KL085Tb9BI&t=2049s)
 5. [How can I pursue a dream of adventure photography?](https://www.youtube.com/watch?v=0KL085Tb9BI&t=2762s)
 
 </details>
@@ -851,7 +851,7 @@
 2. [University graduate confused about future and wanting to move to Pakistan.](https://www.youtube.com/watch?v=-IohX-GUIK0&t=677s)
 3. [Junaid’s opinion about the term “Mard ban”.](https://www.youtube.com/watch?v=-IohX-GUIK0&t=1849s)
 4. [Gender disparity in mobility and public transportation (rant & quibble).](https://www.youtube.com/watch?v=-IohX-GUIK0&t=2708s)
-5. [Episode with Imran khan and Karachi.](https://www.youtube.com/watch?v=-IohX-GUIK0&t=3741s)
+5. [Episode with Imran Khan and Karachi.](https://www.youtube.com/watch?v=-IohX-GUIK0&t=3741s)
 
 </details>
 
@@ -869,7 +869,7 @@
 <details open>
 <summary><strong>Episode 077</strong></summary>
 
-1. [O levels student from Rawalpinidi feeling depressed and suicidal.](https://www.youtube.com/watch?v=_kVGc4mT7w8&t=253s)
+1. [O levels student from Rawalpindi feeling depressed and suicidal.](https://www.youtube.com/watch?v=_kVGc4mT7w8&t=253s)
 2. [Social anxiety, Overthinking and scared. Need Advice.](https://www.youtube.com/watch?v=_kVGc4mT7w8&t=1201s)
 3. [Married men and their late-night friendships.](https://www.youtube.com/watch?v=_kVGc4mT7w8&t=2520s)
 
@@ -938,12 +938,12 @@
 <details open>
 <summary><strong>Episode 084</strong></summary>
 
-1. [No place for common singal lady to hang out or chill in Pakistan](https://www.youtube.com/watch?v=1zfpsMT7b6I&t=73s)
+1. [No place for common single lady to hang out or chill in Pakistan](https://www.youtube.com/watch?v=1zfpsMT7b6I&t=73s)
 2. [When do you finally say enough is enough?](https://www.youtube.com/watch?v=1zfpsMT7b6I&t=744s)
 3. [Jealousy](https://www.youtube.com/watch?v=1zfpsMT7b6I&t=2238s)
 4. [Should I stay unsatisfied or get a divorce?](https://www.youtube.com/watch?v=1zfpsMT7b6I&t=2848s)
 5. [Distancing people in phases of life. Should I change my life?](https://www.youtube.com/watch?v=1zfpsMT7b6I&t=3530s)
-6. [Men who never vote themselves nor allow their woman to vote](https://www.youtube.com/watch?v=1zfpsMT7b6I&t=3970s)
+6. [Men who never vote themselves nor allow their women to vote](https://www.youtube.com/watch?v=1zfpsMT7b6I&t=3970s)
 
 </details>
 
@@ -961,8 +961,8 @@
 <summary><strong>Episode 086</strong></summary>
 
 1. [What is the future of visually impaired in this country.](https://www.youtube.com/watch?v=E7OVvmUCS9s&t=447s)
-2. [How do a stop my dad from sending money to Pakistan](https://www.youtube.com/watch?v=E7OVvmUCS9s&t=1339s)
-3. [My husband careless Attitude](https://www.youtube.com/watch?v=E7OVvmUCS9s&t=2341s)
+2. [How do I stop my dad from sending money to Pakistan](https://www.youtube.com/watch?v=E7OVvmUCS9s&t=1339s)
+3. [My husband's careless attitude](https://www.youtube.com/watch?v=E7OVvmUCS9s&t=2341s)
 4. [Every night at her residence, my mother has sex with a man.](https://www.youtube.com/watch?v=E7OVvmUCS9s&t=3449s)
 
 </details>
@@ -973,16 +973,16 @@
 1. [Red Flags of My Partner.](https://www.youtube.com/watch?v=NSiLaeXFMmE&t=278s)
 2. [Gay Husband.](https://www.youtube.com/watch?v=NSiLaeXFMmE&t=912s)
 3. [We both want to Marry but her Family wants a Separate House First.](https://www.youtube.com/watch?v=NSiLaeXFMmE&t=1683s)
-4. [I wish my Father was Death.](https://www.youtube.com/watch?v=NSiLaeXFMmE&t=2143s)
+4. [I wish my Father was Dead.](https://www.youtube.com/watch?v=NSiLaeXFMmE&t=2143s)
 5. [Unsatisfied Married Life.](https://www.youtube.com/watch?v=NSiLaeXFMmE&t=2600s)
-6. [Pakistani Dramas at Overseas Pakistani.](https://www.youtube.com/watch?v=NSiLaeXFMmE&t=3054s)
+6. [Pakistani Dramas and Overseas Pakistanis.](https://www.youtube.com/watch?v=NSiLaeXFMmE&t=3054s)
 
 </details>
 
 <details open>
 <summary><strong>Episode 088</strong></summary>
 
-1. [My Husband is Unhygienic Lifestyle.](https://www.youtube.com/watch?v=vgAJn-f-aDg&t=149s)
+1. [My Husband's Unhygienic Lifestyle.](https://www.youtube.com/watch?v=vgAJn-f-aDg&t=149s)
 2. [Living with the Jew.](https://www.youtube.com/watch?v=vgAJn-f-aDg&t=977s)
 3. [Advice Needed on the Choice of Degree or Career.](https://www.youtube.com/watch?v=vgAJn-f-aDg&t=1699s)
 4. [Issues with Pakistanis Looking to come to the US for Work / Study.](https://www.youtube.com/watch?v=vgAJn-f-aDg&t=2481s)
@@ -1062,7 +1062,7 @@
 <summary><strong>Episode 098</strong></summary>
 
 1. [Desis with Zero Life Skills](https://www.youtube.com/watch?v=i07hSadi6RQ&t=260s)
-2. [Compression & Insecurity as a College Student.](https://www.youtube.com/watch?v=i07hSadi6RQ&t=1251s)
+2. [Comparison & Insecurity as a College Student.](https://www.youtube.com/watch?v=i07hSadi6RQ&t=1251s)
 
 </details>
 
@@ -1070,7 +1070,7 @@
 <summary><strong>Episode 099</strong></summary>
 
 1. [Is it Cheating or Heat of the Moment.](https://www.youtube.com/watch?v=FFZxsVaoE7w&t=272s)
-2. [Husband Share are Problems with his Brothers](https://www.youtube.com/watch?v=FFZxsVaoE7w&t=609s)
+2. [Husband Shares Our Problems with His Brothers](https://www.youtube.com/watch?v=FFZxsVaoE7w&t=609s)
 3. [Future of minorities in Pakistan.](https://www.youtube.com/watch?v=FFZxsVaoE7w&t=1475s)
 4. [Karachi city of Crime.](https://www.youtube.com/watch?v=FFZxsVaoE7w&t=2761s)
 
@@ -1090,7 +1090,7 @@
 <details open>
 <summary><strong>Episode 101</strong></summary>
 
-1. [Patreon Looking For Advice.](https://www.youtube.com/watch?v=PYw4py-ykso&t=53s)
+1. [Patron Looking For Advice.](https://www.youtube.com/watch?v=PYw4py-ykso&t=53s)
 2. [The Cost of Ignoring Red Flags.](https://www.youtube.com/watch?v=PYw4py-ykso&t=638s)
 
 </details>
@@ -1111,7 +1111,7 @@
 1. [Toxic Relationship and Regret.](https://www.youtube.com/watch?v=3vOMenk3Yp4&t=264s)
 2. [The Career Triangle.](https://www.youtube.com/watch?v=3vOMenk3Yp4&t=593s)
 3. [Thank you Junaid Bhai.](https://www.youtube.com/watch?v=3vOMenk3Yp4&t=1031s)
-4. [The Patrons Question](https://www.youtube.com/watch?v=3vOMenk3Yp4&t=2944s)
+4. [The Patron's Question](https://www.youtube.com/watch?v=3vOMenk3Yp4&t=2944s)
 
 </details>
 
@@ -1139,7 +1139,7 @@
 
 1. [Undernourished Overseas Pakistani.](https://www.youtube.com/watch?v=XRL5ju2Cii8&t=178s)
 2. [Refugees Scam in Germany by Pakistanis](https://www.youtube.com/watch?v=XRL5ju2Cii8&t=1199s)
-3. [Rihtaa denied cause the family is Punjabi](https://www.youtube.com/watch?v=XRL5ju2Cii8&t=2426s)
+3. [Rishta denied because the family is Punjabi](https://www.youtube.com/watch?v=XRL5ju2Cii8&t=2426s)
 4. [Update About Sports Wing Channel.](https://www.youtube.com/watch?v=XRL5ju2Cii8&t=3737s)
 
 </details>
@@ -1161,7 +1161,7 @@
 <details open>
 <summary><strong>Episode 108</strong></summary>
 
-1. [Husband does Shisha and Vape Help Me to stop.](https://www.youtube.com/watch?v=LdwLh3qj2Qo&t=112s)
+1. [Husband does Shisha and Vape, Help Me Stop Him.](https://www.youtube.com/watch?v=LdwLh3qj2Qo&t=112s)
 2. [Ruminating about Marriage Abroad.](https://www.youtube.com/watch?v=LdwLh3qj2Qo&t=1035s)
 3. [Caught Between Eastern and Western Values.](https://www.youtube.com/watch?v=LdwLh3qj2Qo&t=1958s)
 
@@ -1179,9 +1179,9 @@
 <summary><strong>Episode 110</strong></summary>
 
 1. [Intrusive concern.](https://www.youtube.com/watch?v=rRFA2OF9ZO4&t=41s)
-2. [Point of view Indo-Canadian on common Pakistani Problem.](https://www.youtube.com/watch?v=rRFA2OF9ZO4&t=1183s)
+2. [Point of View of an Indo-Canadian on a Common Pakistani Problem.](https://www.youtube.com/watch?v=rRFA2OF9ZO4&t=1183s)
 3. [Pakistan's Opinion of India.](https://www.youtube.com/watch?v=rRFA2OF9ZO4&t=2770s)
-4. [just a Thank You, From Across the Border.](https://www.youtube.com/watch?v=rRFA2OF9ZO4&t=3684s)
+4. [Just a Thank You, From Across the Border.](https://www.youtube.com/watch?v=rRFA2OF9ZO4&t=3684s)
 
 </details>
 
@@ -1209,8 +1209,8 @@
 <details open>
 <summary><strong>Episode 113</strong></summary>
 
-1. [Stop My Mother in-law sleeping in the same Room as Me.](https://www.youtube.com/watch?v=0P3WBPwbKbU&t=143s)
-2. [How I Should talk to My Father Coz he is Gay.](https://www.youtube.com/watch?v=0P3WBPwbKbU&t=537s)
+1. [Stop My Mother-in-Law Sleeping in the Same Room as Me.](https://www.youtube.com/watch?v=0P3WBPwbKbU&t=143s)
+2. [How Should I Talk to My Father? He Is Gay.](https://www.youtube.com/watch?v=0P3WBPwbKbU&t=537s)
 3. [R&D jobs in the Agriculture Sector.](https://www.youtube.com/watch?v=0P3WBPwbKbU&t=1229s)
 4. [Rational & Pragmatic Approach.](https://www.youtube.com/watch?v=0P3WBPwbKbU&t=1714s)
 
@@ -1220,8 +1220,8 @@
 <summary><strong>Episode 114</strong></summary>
 
 1. [Stick or Twist.](https://www.youtube.com/watch?v=JLK43_mxzlQ&t=54s)
-2. [Marital Rap.](https://www.youtube.com/watch?v=JLK43_mxzlQ&t=749s)
-3. [Trouble Marriage](https://www.youtube.com/watch?v=JLK43_mxzlQ&t=2323s)
+2. [Marital Rape.](https://www.youtube.com/watch?v=JLK43_mxzlQ&t=749s)
+3. [Troubled Marriage](https://www.youtube.com/watch?v=JLK43_mxzlQ&t=2323s)
 
 </details>
 
@@ -1274,7 +1274,7 @@
 <summary><strong>Episode 120</strong></summary>
 
 1. [Naughty in Forty](https://www.youtube.com/watch?v=dtXZCi2RWZg&t=56s)
-2. [Why We So Confused](https://www.youtube.com/watch?v=dtXZCi2RWZg&t=682s)
+2. [Why Are We So Confused](https://www.youtube.com/watch?v=dtXZCi2RWZg&t=682s)
 3. [Trauma of Married Life.](https://www.youtube.com/watch?v=dtXZCi2RWZg&t=1776s)
 
 </details>
@@ -1282,7 +1282,7 @@
 <details open>
 <summary><strong>Episode 121</strong></summary>
 
-1. [Why Moving Abroad But Not Improve The Living Standard.](https://www.youtube.com/watch?v=zZK3SRiCYrg&t=73s)
+1. [Why Move Abroad But Not Improve The Living Standard?](https://www.youtube.com/watch?v=zZK3SRiCYrg&t=73s)
 2. [Rant of A Sexually Deprived Husband.](https://www.youtube.com/watch?v=zZK3SRiCYrg&t=1141s)
 3. [Came so Far Aiming For Goals that Aren't Even Mine.](https://www.youtube.com/watch?v=zZK3SRiCYrg&t=1938s)
 
@@ -1303,8 +1303,8 @@
 <summary><strong>Episode 123</strong></summary>
 
 1. [Concept Of Heaven](https://www.youtube.com/watch?v=aHQDyE3QJjc&t=107s)
-2. [Masoom Larka or Uski Chalak Girl Friend](https://www.youtube.com/watch?v=aHQDyE3QJjc&t=1469s)
-3. [Desi Womens And Their Financial Education](https://www.youtube.com/watch?v=aHQDyE3QJjc&t=2558s)
+2. [Masoom Larka or Uski Chalak Girlfriend](https://www.youtube.com/watch?v=aHQDyE3QJjc&t=1469s)
+3. [Desi Women And Their Financial Education](https://www.youtube.com/watch?v=aHQDyE3QJjc&t=2558s)
 4. [A job with a very good Environment or A job with very Good Money](https://www.youtube.com/watch?v=aHQDyE3QJjc&t=3383s)
 
 </details>
@@ -1314,8 +1314,8 @@
 
 1. [How to Improve English and Communication Skills.](https://www.youtube.com/watch?v=foGwoi69gKs&t=823s)
 2. [Migrating to USA Anxiety](https://www.youtube.com/watch?v=foGwoi69gKs&t=1678s)
-3. [Is Beauty A Curse or Privileged](https://www.youtube.com/watch?v=foGwoi69gKs&t=2344s)
-4. [UnEducated Partner](https://www.youtube.com/watch?v=foGwoi69gKs&t=3261s)
+3. [Is Beauty A Curse or A Privilege](https://www.youtube.com/watch?v=foGwoi69gKs&t=2344s)
+4. [Uneducated Partner](https://www.youtube.com/watch?v=foGwoi69gKs&t=3261s)
 5. [Husband Sleeps in Another Room After Birth](https://www.youtube.com/watch?v=foGwoi69gKs&t=4559s)
 
 </details>
@@ -1326,17 +1326,17 @@
 1. [Guilt of Leaving My Single Parent & My Elder Brother Behind](https://www.youtube.com/watch?v=gogKwMFi6rw&t=41s)
 2. [Normalize Bald People](https://www.youtube.com/watch?v=gogKwMFi6rw&t=903s)
 3. [The Price of Integrity](https://www.youtube.com/watch?v=gogKwMFi6rw&t=1624s)
-4. [UnPlanned Baby in 30s](https://www.youtube.com/watch?v=gogKwMFi6rw&t=2766s)
+4. [Unplanned Baby in 30s](https://www.youtube.com/watch?v=gogKwMFi6rw&t=2766s)
 
 </details>
 
 <details open>
 <summary><strong>Episode 126</strong></summary>
 
-1. [Unsave Pakistan](https://www.youtube.com/watch?v=t5Xu05LtCgI&t=41s)
-2. [feeling racist towards your own raise.](https://www.youtube.com/watch?v=t5Xu05LtCgI&t=912s)
+1. [Unsafe Pakistan](https://www.youtube.com/watch?v=t5Xu05LtCgI&t=41s)
+2. [Feeling racist towards your own race.](https://www.youtube.com/watch?v=t5Xu05LtCgI&t=912s)
 3. [Coward Husband](https://www.youtube.com/watch?v=t5Xu05LtCgI&t=1857s)
-4. [Two GirlFriends & S**ual Encounter.](https://www.youtube.com/watch?v=t5Xu05LtCgI&t=2691s)
+4. [Two Girlfriends & S**ual Encounter.](https://www.youtube.com/watch?v=t5Xu05LtCgI&t=2691s)
 
 </details>
 
@@ -1345,7 +1345,7 @@
 
 1. [An Indian Muslim Dilemma](https://www.youtube.com/watch?v=r4JFvkKpeKY&t=60s)
 2. [Anxious About My Career](https://www.youtube.com/watch?v=r4JFvkKpeKY&t=1508s)
-3. [Why Cant Women choose The Course Of her Own Life](https://www.youtube.com/watch?v=r4JFvkKpeKY&t=2044s)
+3. [Why Can't Women Choose The Course Of Their Own Life](https://www.youtube.com/watch?v=r4JFvkKpeKY&t=2044s)
 4. [Appreciation Message of Respecting All cultures](https://www.youtube.com/watch?v=r4JFvkKpeKY&t=3211s)
 
 </details>
@@ -1395,8 +1395,8 @@
 <summary><strong>Episode 132</strong></summary>
 
 1. [Sydney Banker Problem with Dad.](https://www.youtube.com/watch?v=pQU11OhIKEU&t=105s)
-2. [Too Many Migrant Worker in the West.](https://www.youtube.com/watch?v=pQU11OhIKEU&t=1184s)
-3. [Political Debate Sessions On Youtube.](https://www.youtube.com/watch?v=pQU11OhIKEU&t=2731s)
+2. [Too Many Migrant Workers in the West.](https://www.youtube.com/watch?v=pQU11OhIKEU&t=1184s)
+3. [Political Debate Sessions On YouTube.](https://www.youtube.com/watch?v=pQU11OhIKEU&t=2731s)
 
 </details>
 
@@ -1415,7 +1415,7 @@
 1. [Pakistan's Obsession with Turkey](https://www.youtube.com/watch?v=5IzBcOXQMes&t=90s)
 2. [Girlfriend with impulsive Buying Disorder](https://www.youtube.com/watch?v=5IzBcOXQMes&t=828s)
 3. [Need Healing ~ Missing back Home](https://www.youtube.com/watch?v=5IzBcOXQMes&t=1152s)
-4. [The Case for Oversease Pakistani](https://www.youtube.com/watch?v=5IzBcOXQMes&t=2461s)
+4. [The Case for Overseas Pakistanis](https://www.youtube.com/watch?v=5IzBcOXQMes&t=2461s)
 
 </details>
 
@@ -1424,7 +1424,7 @@
 
 1. [Hair Fall Due to Environment & Stress](https://www.youtube.com/watch?v=5rLCHDI8WRk&t=70s)
 2. [Choose Yourself (CatFish)](https://www.youtube.com/watch?v=5rLCHDI8WRk&t=922s)
-3. [Hardship Of A Middle Class & Infertile Women](https://www.youtube.com/watch?v=5rLCHDI8WRk&t=1950s)
+3. [Hardship Of A Middle Class & Infertile Woman](https://www.youtube.com/watch?v=5rLCHDI8WRk&t=1950s)
 
 </details>
 
@@ -1453,7 +1453,7 @@
 1. [Gem Of A Person But Alcoholic (Personal Choice)](https://www.youtube.com/watch?v=qtDm1A5u-d4&t=377s)
 2. [Advice](https://www.youtube.com/watch?v=qtDm1A5u-d4&t=1378s)
 3. [Early Retirement Before 40](https://www.youtube.com/watch?v=qtDm1A5u-d4&t=1523s)
-4. [Exploring Sucess and Security And Future Plans In Pakistan](https://www.youtube.com/watch?v=qtDm1A5u-d4&t=2436s)
+4. [Exploring Success and Security And Future Plans In Pakistan](https://www.youtube.com/watch?v=qtDm1A5u-d4&t=2436s)
 
 </details>
 
@@ -1461,11 +1461,11 @@
 <summary><strong>Episode 139</strong></summary>
 
 1. [Visa issues on Pakistani Passport](https://www.youtube.com/watch?v=HkaQgqtoOcA&t=37s)
-2. [InContinuation to the price of integrity (Another Story)](https://www.youtube.com/watch?v=HkaQgqtoOcA&t=261s)
-3. [The real purpose of life After all the Desires done..](https://www.youtube.com/watch?v=HkaQgqtoOcA&t=746s)
+2. [In Continuation of The Price of Integrity (Another Story)](https://www.youtube.com/watch?v=HkaQgqtoOcA&t=261s)
+3. [The real purpose of life after all the desires are done.](https://www.youtube.com/watch?v=HkaQgqtoOcA&t=746s)
 4. [Letter of Appreciation for Pakistani Youth](https://www.youtube.com/watch?v=HkaQgqtoOcA&t=1193s)
 5. [Inspiring Video That Helped me Achieve my dream](https://www.youtube.com/watch?v=HkaQgqtoOcA&t=2137s)
-6. [Brothers Marriage And Sisters Divorce Simultaneously](https://www.youtube.com/watch?v=HkaQgqtoOcA&t=2559s)
+6. [Brother's Marriage And Sister's Divorce Simultaneously](https://www.youtube.com/watch?v=HkaQgqtoOcA&t=2559s)
 
 </details>
 
@@ -1483,7 +1483,7 @@
 1. [Taking a Factual Approach to the world Made me Hate People Around Me](https://www.youtube.com/watch?v=kjl8ivZz8jw&t=160s)
 2. [Gora Complex In Pakistan](https://www.youtube.com/watch?v=kjl8ivZz8jw&t=1108s)
 3. [Seeking Guidance, Life Challenging A Cry For Help](https://www.youtube.com/watch?v=kjl8ivZz8jw&t=2138s)
-4. [Property or Dadiyal (Grand Father Family) kai Masley](https://www.youtube.com/watch?v=kjl8ivZz8jw&t=3659s)
+4. [Property or Dadiyal (Grandfather's Family) kai Masley](https://www.youtube.com/watch?v=kjl8ivZz8jw&t=3659s)
 
 </details>
 
@@ -1492,7 +1492,7 @@
 
 1. [Pakistan Travel Horrors](https://www.youtube.com/watch?v=696XxBDpm-c&t=135s)
 2. [Choosing life Partner (Health Vs Beauty Vs Intelligence)](https://www.youtube.com/watch?v=696XxBDpm-c&t=1606s)
-3. [Suffering from Doner Fatigue](https://www.youtube.com/watch?v=696XxBDpm-c&t=2327s)
+3. [Suffering from Donor Fatigue](https://www.youtube.com/watch?v=696XxBDpm-c&t=2327s)
 
 </details>
 
@@ -1508,7 +1508,7 @@
 <details open>
 <summary><strong>Episode 144</strong></summary>
 
-1. [Handling a roommate from Parasomnia](https://www.youtube.com/watch?v=mzWSP_TokFI&t=265s)
+1. [Handling a Roommate with Parasomnia](https://www.youtube.com/watch?v=mzWSP_TokFI&t=265s)
 2. [24 years Old seeking advice to make Marriage Better](https://www.youtube.com/watch?v=mzWSP_TokFI&t=749s)
 3. [Do Facial looks Matter?](https://www.youtube.com/watch?v=mzWSP_TokFI&t=1470s)
 4. [Paper Pencil and the Invoice](https://www.youtube.com/watch?v=mzWSP_TokFI&t=2110s)
@@ -1568,18 +1568,18 @@
 <summary><strong>Episode 150</strong></summary>
 
 1. [Confused between Mother and wife](https://www.youtube.com/watch?v=G_-91HrbapM&t=414s)
-2. [Some One Tweeted About Me](https://www.youtube.com/watch?v=G_-91HrbapM&t=993s)
+2. [Someone Tweeted About Me](https://www.youtube.com/watch?v=G_-91HrbapM&t=993s)
 3. [Personal Development and Traditional Values](https://www.youtube.com/watch?v=G_-91HrbapM&t=2270s)
-4. [Pakistan To Stay Or Not To Stay /](https://www.youtube.com/watch?v=G_-91HrbapM&t=3090s)
+4. [Pakistan: To Stay Or Not To Stay](https://www.youtube.com/watch?v=G_-91HrbapM&t=3090s)
 
 </details>
 
 <details open>
 <summary><strong>Episode 151</strong></summary>
 
-1. [Facing Backlash For working for An Israel Organisation](https://www.youtube.com/watch?v=27CGrAGSibg&t=211s)
+1. [Facing Backlash For Working for An Israeli Organisation](https://www.youtube.com/watch?v=27CGrAGSibg&t=211s)
 2. [Father won't stop Having kids](https://www.youtube.com/watch?v=27CGrAGSibg&t=1026s)
-3. [Fathers Post Retirement Dilemma](https://www.youtube.com/watch?v=27CGrAGSibg&t=1736s)
+3. [Father's Post-Retirement Dilemma](https://www.youtube.com/watch?v=27CGrAGSibg&t=1736s)
 4. [Becoming A Parent in Pakistan in 2023](https://www.youtube.com/watch?v=27CGrAGSibg&t=2646s)
 
 </details>
@@ -1608,7 +1608,7 @@
 1. [Is Peace with India the only way To increase Tourism In Pakistan](https://www.youtube.com/watch?v=fXg_FPC88fA&t=238s)
 2. [Savitha Bhabhi Of Pakistan](https://www.youtube.com/watch?v=fXg_FPC88fA&t=1559s)
 3. [PIA Staff Skipping In Toronto](https://www.youtube.com/watch?v=fXg_FPC88fA&t=2235s)
-4. [Didnt Wanted to Marry With My Cousin But](https://www.youtube.com/watch?v=fXg_FPC88fA&t=3550s)
+4. [Didn't Want to Marry My Cousin, But](https://www.youtube.com/watch?v=fXg_FPC88fA&t=3550s)
 
 </details>
 
@@ -1625,7 +1625,7 @@
 <details open>
 <summary><strong>Episode 156</strong></summary>
 
-1. [Facing Racism and Getting Bullied In Saudia Arabia & Pakistan](https://www.youtube.com/watch?v=HQXgLKi9LSE&t=128s)
+1. [Facing Racism and Getting Bullied In Saudi Arabia & Pakistan](https://www.youtube.com/watch?v=HQXgLKi9LSE&t=128s)
 2. [Life is More than Just A Success](https://www.youtube.com/watch?v=HQXgLKi9LSE&t=1002s)
 3. [Uber Or A Fake Taxi?](https://www.youtube.com/watch?v=HQXgLKi9LSE&t=2099s)
 4. [LLB Lawyer In Pakistan](https://www.youtube.com/watch?v=HQXgLKi9LSE&t=2503s)
@@ -1635,7 +1635,7 @@
 <details open>
 <summary><strong>Episode 157</strong></summary>
 
-1. [Kiya Ghareeb ka Bacha Bhair Study kai Liyai nai Jaa Skh tha?](https://www.youtube.com/watch?v=iHsuN5tQkpA&t=337s)
+1. [Kiya Ghareeb ka Bacha Bhair Study kai Liyai nai Jaa Sakta tha?](https://www.youtube.com/watch?v=iHsuN5tQkpA&t=337s)
 2. [Should I Confront My Boss](https://www.youtube.com/watch?v=iHsuN5tQkpA&t=1087s)
 3. [Vegetarian Food In Pakistan](https://www.youtube.com/watch?v=iHsuN5tQkpA&t=1749s)
 4. [Seeking Guidance on Online Income Opportunities](https://www.youtube.com/watch?v=iHsuN5tQkpA&t=2720s)
@@ -1665,7 +1665,7 @@
 <details open>
 <summary><strong>Episode 160</strong></summary>
 
-1. [Seeking Advice Relatives Flexing Dad Money & Loans](https://www.youtube.com/watch?v=CBSBSmpT8uQ&t=216s)
+1. [Seeking Advice: Relatives Flexing Dad's Money & Loans](https://www.youtube.com/watch?v=CBSBSmpT8uQ&t=216s)
 2. [Plagiarism in University Abroad](https://www.youtube.com/watch?v=CBSBSmpT8uQ&t=1442s)
 3. [An international Student Facing Depression](https://www.youtube.com/watch?v=CBSBSmpT8uQ&t=2353s)
 4. [My Encounters with Girls](https://www.youtube.com/watch?v=CBSBSmpT8uQ&t=3434s)
@@ -1740,7 +1740,7 @@
 1. [Ambani Wedding](https://www.youtube.com/watch?v=zLgHEKzzC8w&t=573s)
 2. [Facing Problems in WorkPlace](https://www.youtube.com/watch?v=zLgHEKzzC8w&t=1784s)
 3. [Should I Buy A Gun!!](https://www.youtube.com/watch?v=zLgHEKzzC8w&t=3514s)
-4. [How Do I Spend Money On My Self?](https://www.youtube.com/watch?v=zLgHEKzzC8w&t=4022s)
+4. [How Do I Spend Money On Myself?](https://www.youtube.com/watch?v=zLgHEKzzC8w&t=4022s)
 5. [How To Save My Marriage?](https://www.youtube.com/watch?v=zLgHEKzzC8w&t=5149s)
 
 </details>
@@ -1753,7 +1753,7 @@
 3. [Why Being Different is not Tolerated](https://www.youtube.com/watch?v=lWA1fjvXfB8&t=2160s)
 4. [Financial Abuse (Wife not Contributing)](https://www.youtube.com/watch?v=lWA1fjvXfB8&t=3463s)
 5. [Letter of Appreciation](https://www.youtube.com/watch?v=lWA1fjvXfB8&t=4395s)
-6. [This Country Future](https://www.youtube.com/watch?v=lWA1fjvXfB8&t=4544s)
+6. [This Country's Future](https://www.youtube.com/watch?v=lWA1fjvXfB8&t=4544s)
 
 </details>
 
@@ -1774,10 +1774,10 @@
 
 1. [Melodi a disgusting meme](https://www.youtube.com/watch?v=S21SBLoNQJg&t=352s)
 2. [I want to rekindle the relationship with my brother](https://www.youtube.com/watch?v=S21SBLoNQJg&t=2117s)
-3. [I am Interested in Marrying a non-muslim white man](https://www.youtube.com/watch?v=S21SBLoNQJg&t=3148s)
+3. [I am Interested in Marrying a non-Muslim white man](https://www.youtube.com/watch?v=S21SBLoNQJg&t=3148s)
 4. [Professionalism vs Pakistani system](https://www.youtube.com/watch?v=S21SBLoNQJg&t=3671s)
 5. [Arranged Marriage is red flags](https://www.youtube.com/watch?v=S21SBLoNQJg&t=4738s)
-6. [what can you do when you are 16 years old](https://www.youtube.com/watch?v=S21SBLoNQJg&t=5427s)
+6. [What can you do when you are 16 years old](https://www.youtube.com/watch?v=S21SBLoNQJg&t=5427s)
 
 </details>
 
@@ -1785,7 +1785,7 @@
 <summary><strong>Episode 171</strong></summary>
 
 1. [Handsome Cricketers](https://www.youtube.com/watch?v=dslszYA1LP4&t=554s)
-2. [Attracting Towards Cousins](https://www.youtube.com/watch?v=dslszYA1LP4&t=1199s)
+2. [Attraction Towards Cousins](https://www.youtube.com/watch?v=dslszYA1LP4&t=1199s)
 3. [What Are Talented Pakistani Women Doing](https://www.youtube.com/watch?v=dslszYA1LP4&t=1617s)
 4. [Help Me Solve This Mystery](https://www.youtube.com/watch?v=dslszYA1LP4&t=2741s)
 5. [Indian Hindus Against Muslims](https://www.youtube.com/watch?v=dslszYA1LP4&t=3262s)
@@ -1826,7 +1826,7 @@
 3. [Pursuing Nursing abroad](https://www.youtube.com/watch?v=q3QyrVfDub8&t=1875s)
 4. [RIP Cricket](https://www.youtube.com/watch?v=q3QyrVfDub8&t=2829s)
 5. [Dominating Mom and Dumb Mother-in-Law](https://www.youtube.com/watch?v=q3QyrVfDub8&t=3549s)
-6. [Dating apps Scams](https://www.youtube.com/watch?v=q3QyrVfDub8&t=4427s)
+6. [Dating App Scams](https://www.youtube.com/watch?v=q3QyrVfDub8&t=4427s)
 
 </details>
 
@@ -1841,7 +1841,7 @@
 6. [My Husband is addicted to Video Call Girls](https://www.youtube.com/watch?v=pwjOn624dGc&t=3784s)
 7. [Request for Advice](https://www.youtube.com/watch?v=pwjOn624dGc&t=4390s)
 8. [Your Experience On Mathira Show](https://www.youtube.com/watch?v=pwjOn624dGc&t=4717s)
-9. [Why People Like Ratan Tata Not Exist in Pakistan](https://www.youtube.com/watch?v=pwjOn624dGc&t=5472s)
+9. [Why Don't People Like Ratan Tata Exist in Pakistan](https://www.youtube.com/watch?v=pwjOn624dGc&t=5472s)
 
 </details>
 
@@ -1852,12 +1852,12 @@
 2. [Our Love For Iran](https://www.youtube.com/watch?v=fdwFSuo6kE4&t=1494s)
 3. [Drinking Problem Of My Partner](https://www.youtube.com/watch?v=fdwFSuo6kE4&t=2004s)
 4. [Zakir Naik Visit to Pakistan](https://www.youtube.com/watch?v=fdwFSuo6kE4&t=2470s)
-5. [Popcorn Brain Need Please Help](https://www.youtube.com/watch?v=fdwFSuo6kE4&t=3147s)
-6. [My best friend Stole My Girl friend](https://www.youtube.com/watch?v=fdwFSuo6kE4&t=4006s)
-7. [Why Do Pakistani Say Name Of Allah In every Sentence?](https://www.youtube.com/watch?v=fdwFSuo6kE4&t=4472s)
+5. [Popcorn Brain, Please Help](https://www.youtube.com/watch?v=fdwFSuo6kE4&t=3147s)
+6. [My best friend Stole My Girlfriend](https://www.youtube.com/watch?v=fdwFSuo6kE4&t=4006s)
+7. [Why Do Pakistanis Say Name Of Allah In every Sentence?](https://www.youtube.com/watch?v=fdwFSuo6kE4&t=4472s)
 8. [Need Your Advice On Wedding tradition](https://www.youtube.com/watch?v=fdwFSuo6kE4&t=5211s)
 9. [Painful Se*ual Activity](https://www.youtube.com/watch?v=fdwFSuo6kE4&t=5693s)
-10. [My Father Left me With Huge Disadvantage](https://www.youtube.com/watch?v=fdwFSuo6kE4&t=6460s)
+10. [My Father Left me With a Huge Disadvantage](https://www.youtube.com/watch?v=fdwFSuo6kE4&t=6460s)
 
 </details>
 
@@ -1891,7 +1891,7 @@
 <summary><strong>Episode 179</strong></summary>
 
 1. [YouTube Comments](https://www.youtube.com/watch?v=njVGKxaF8xs&t=343s)
-2. [Got A Job On Only Fans](https://www.youtube.com/watch?v=njVGKxaF8xs&t=1052s)
+2. [Got A Job On OnlyFans](https://www.youtube.com/watch?v=njVGKxaF8xs&t=1052s)
 3. [Supporting My Dad's YouTube Dream](https://www.youtube.com/watch?v=njVGKxaF8xs&t=1545s)
 4. [Phupho and Kiss Destroyed My Life](https://www.youtube.com/watch?v=njVGKxaF8xs&t=2301s)
 5. [Layoff From IT Company](https://www.youtube.com/watch?v=njVGKxaF8xs&t=3080s)
@@ -1901,7 +1901,7 @@
 9. [Difficult to get Visa On Pakistani Passport](https://www.youtube.com/watch?v=njVGKxaF8xs&t=6822s)
 10. [Rising Trends of Attacking Singers!](https://www.youtube.com/watch?v=njVGKxaF8xs&t=7511s)
 11. [Man Who Doesn't Understand Female Harassment!](https://www.youtube.com/watch?v=njVGKxaF8xs&t=8357s)
-12. [New Scam In UK By Pakistani](https://www.youtube.com/watch?v=njVGKxaF8xs&t=9458s)
+12. [New Scam In UK By Pakistanis](https://www.youtube.com/watch?v=njVGKxaF8xs&t=9458s)
 
 </details>
 
@@ -1909,16 +1909,16 @@
 <summary><strong>Episode 180</strong></summary>
 
 1. [Overcrowded Canada (Life in Toronto)](https://www.youtube.com/watch?v=iTrfJxxRCho&t=821s)
-2. [Advice for ASK GANJISWAG](https://www.youtube.com/watch?v=iTrfJxxRCho&t=1932s)
+2. [Advice for Ask Ganjiswag](https://www.youtube.com/watch?v=iTrfJxxRCho&t=1932s)
 3. [Education shows In Pakistan??](https://www.youtube.com/watch?v=iTrfJxxRCho&t=2302s)
 4. [Cancer Runs In Our Family](https://www.youtube.com/watch?v=iTrfJxxRCho&t=3562s)
 5. [Gaali Galloch To Babar Azam?](https://www.youtube.com/watch?v=iTrfJxxRCho&t=4177s)
 6. [Why India Hates Us?](https://www.youtube.com/watch?v=iTrfJxxRCho&t=4913s)
 7. [Why Old People in Pakistan Don't Work?](https://www.youtube.com/watch?v=iTrfJxxRCho&t=5399s)
-8. [Nitish/Allahbadia Episode](https://www.youtube.com/watch?v=iTrfJxxRCho&t=6171s)
+8. [Nitish Rajput/Allahbadia Episode](https://www.youtube.com/watch?v=iTrfJxxRCho&t=6171s)
 9. [My Story of Survival!](https://www.youtube.com/watch?v=iTrfJxxRCho&t=6735s)
 10. [My wife felt awkward when I took off my clothes](https://www.youtube.com/watch?v=iTrfJxxRCho&t=7616s)
-11. [Organize Scams!](https://www.youtube.com/watch?v=iTrfJxxRCho&t=8095s)
+11. [Organized Scams!](https://www.youtube.com/watch?v=iTrfJxxRCho&t=8095s)
 12. [Alpha Women Stuck Marrying Beta Boys](https://www.youtube.com/watch?v=iTrfJxxRCho&t=8895s)
 
 </details>
@@ -1965,11 +1965,11 @@
 1. [YouTube Comments](https://www.youtube.com/watch?v=pXSydSj8q_M&t=735s)
 2. [Time to turn the tables](https://www.youtube.com/watch?v=pXSydSj8q_M&t=1640s)
 3. [Husband doesn’t like it when I dress up for him](https://www.youtube.com/watch?v=pXSydSj8q_M&t=2527s)
-4. [How you got Access to the world with no so strong Passport.](https://www.youtube.com/watch?v=pXSydSj8q_M&t=3225s)
+4. [How you got Access to the world with a not so strong Passport.](https://www.youtube.com/watch?v=pXSydSj8q_M&t=3225s)
 5. [Obsession with Kadhai and Biryani](https://www.youtube.com/watch?v=pXSydSj8q_M&t=4191s)
 6. [To trust Pakistani men or not?](https://www.youtube.com/watch?v=pXSydSj8q_M&t=4842s)
 7. [The Palestinian Guilt – To Migrate or Not to Migrate](https://www.youtube.com/watch?v=pXSydSj8q_M&t=5625s)
-8. [Thoughts on the 12th fail and the toxic UPSC narrative](https://www.youtube.com/watch?v=pXSydSj8q_M&t=6438s)
+8. [Thoughts on 12th Fail and the toxic UPSC narrative](https://www.youtube.com/watch?v=pXSydSj8q_M&t=6438s)
 9. [UPDATE: My wife wants me to do a second marriage...](https://www.youtube.com/watch?v=pXSydSj8q_M&t=7491s)
 10. [Tourism conundrum of Indian cities](https://www.youtube.com/watch?v=pXSydSj8q_M&t=8080s)
 11. [Suffering From Success!](https://www.youtube.com/watch?v=pXSydSj8q_M&t=9043s)
@@ -2006,7 +2006,7 @@
 7. [Side Effects Of AI](https://www.youtube.com/watch?v=kM7BKguzoS4&t=3803s)
 8. [My Father is Always in Banyaan & Underwear!](https://www.youtube.com/watch?v=kM7BKguzoS4&t=4361s)
 9. [Pakistani Food Truck](https://www.youtube.com/watch?v=kM7BKguzoS4&t=4695s)
-10. [Shutup Call To Desi Canadians](https://www.youtube.com/watch?v=kM7BKguzoS4&t=5277s)
+10. [Shut-Up Call To Desi Canadians](https://www.youtube.com/watch?v=kM7BKguzoS4&t=5277s)
 11. [People Are Jealous of My Scholarship!!](https://www.youtube.com/watch?v=kM7BKguzoS4&t=6071s)
 
 </details>
@@ -2015,7 +2015,7 @@
 <summary><strong>Episode 186</strong></summary>
 
 1. [YouTube Comments](https://www.youtube.com/watch?v=ZssqF-lsrBA&t=194s)
-2. [Diljit's Boyfriend Kylie Girl Friend](https://www.youtube.com/watch?v=ZssqF-lsrBA&t=1638s)
+2. [Diljit's Boyfriend Kylie Girlfriend](https://www.youtube.com/watch?v=ZssqF-lsrBA&t=1638s)
 3. [Call Out Those Neglecting Our Country's Reputation](https://www.youtube.com/watch?v=ZssqF-lsrBA&t=2617s)
 4. [Is China living in 2075?](https://www.youtube.com/watch?v=ZssqF-lsrBA&t=3428s)
 5. [I Hate My Nursing Career](https://www.youtube.com/watch?v=ZssqF-lsrBA&t=3747s)
@@ -2072,7 +2072,7 @@
 5. [Parents Dismiss My Boyfriend as a Loser](https://www.youtube.com/watch?v=KTKVWnp0BW0&t=4311s)
 6. [Gheebat Karne wala Khandan](https://www.youtube.com/watch?v=KTKVWnp0BW0&t=5290s)
 7. [Financial Indiscipline of My Family](https://www.youtube.com/watch?v=KTKVWnp0BW0&t=5958s)
-8. [Unprofessionalism in Desi Community in Abroad](https://www.youtube.com/watch?v=KTKVWnp0BW0&t=6979s)
+8. [Unprofessionalism in the Desi Community Abroad](https://www.youtube.com/watch?v=KTKVWnp0BW0&t=6979s)
 9. [You Are The Loneliest at The Top](https://www.youtube.com/watch?v=KTKVWnp0BW0&t=8553s)
 10. [Surviving under Censorship](https://www.youtube.com/watch?v=KTKVWnp0BW0&t=10281s)
 
@@ -2084,7 +2084,7 @@
 1. [YouTube Comments](https://www.youtube.com/watch?v=rzUk5RluK88&t=402s)
 2. [Losing My Mind After Marriage!](https://www.youtube.com/watch?v=rzUk5RluK88&t=1025s)
 3. [Dhullay Kai Bhai Ka Masla](https://www.youtube.com/watch?v=rzUk5RluK88&t=1975s)
-4. [Pakistan's New Role in SARC](https://www.youtube.com/watch?v=rzUk5RluK88&t=2599s)
+4. [Pakistan's New Role in SAARC](https://www.youtube.com/watch?v=rzUk5RluK88&t=2599s)
 5. [Positive Influence on My Life](https://www.youtube.com/watch?v=rzUk5RluK88&t=3303s)
 6. [How Do I Keep My Son on the Right Path in the UK](https://www.youtube.com/watch?v=rzUk5RluK88&t=4838s)
 7. [A Perspective on Workplace Discrimination](https://www.youtube.com/watch?v=rzUk5RluK88&t=5584s)
@@ -2108,7 +2108,7 @@
 9. [Dealing with a Racist neighbour in America](https://www.youtube.com/watch?v=W1f_-DE8TOA&t=4535s)
 10. [How Do I Detach From My Father?](https://www.youtube.com/watch?v=W1f_-DE8TOA&t=5126s)
 11. [A long overdue thanks for being you](https://www.youtube.com/watch?v=W1f_-DE8TOA&t=5787s)
-12. [Beating children as a mean to discipline](https://www.youtube.com/watch?v=W1f_-DE8TOA&t=7151s)
+12. [Beating children as a means to discipline](https://www.youtube.com/watch?v=W1f_-DE8TOA&t=7151s)
 13. [Cubicle Slavery or break free?](https://www.youtube.com/watch?v=W1f_-DE8TOA&t=8013s)
 14. [Visa Chaos at the US Embassy](https://www.youtube.com/watch?v=W1f_-DE8TOA&t=8941s)
 15. [Appreciation for your Work.](https://www.youtube.com/watch?v=W1f_-DE8TOA&t=9844s)
@@ -2140,7 +2140,7 @@
 <details open>
 <summary><strong>Episode 193</strong></summary>
 
-1. [Youtube Comments](https://www.youtube.com/watch?v=FSA5SgBTAUo&t=720s)
+1. [YouTube Comments](https://www.youtube.com/watch?v=FSA5SgBTAUo&t=720s)
 2. [My Husband Is "ABRAR" from Animal](https://www.youtube.com/watch?v=FSA5SgBTAUo&t=1301s)
 3. [UBER Incident in Dubai](https://www.youtube.com/watch?v=FSA5SgBTAUo&t=2050s)
 4. [My Divorce Story](https://www.youtube.com/watch?v=FSA5SgBTAUo&t=3297s)
@@ -2158,13 +2158,13 @@
 <details open>
 <summary><strong>Episode 194</strong></summary>
 
-1. [Youtube Comments](https://www.youtube.com/watch?v=Dt_Xbel8Afs&t=150s)
+1. [YouTube Comments](https://www.youtube.com/watch?v=Dt_Xbel8Afs&t=150s)
 2. [Fighter Jets in Pakistan](https://www.youtube.com/watch?v=Dt_Xbel8Afs&t=1025s)
 3. [Tharki Father In Law: Husband Not Understanding](https://www.youtube.com/watch?v=Dt_Xbel8Afs&t=1723s)
 4. [Another Pakistani Making Us Proud In Australia Scam](https://www.youtube.com/watch?v=Dt_Xbel8Afs&t=2479s)
 5. [Digital Subscriptions Holding Me Hostage](https://www.youtube.com/watch?v=Dt_Xbel8Afs&t=3127s)
-6. [Too Many Female Friends Hampring My Marriage](https://www.youtube.com/watch?v=Dt_Xbel8Afs&t=4065s)
-7. [Curves Are A Curse: Wearing Double Cloths to Hide Body in Summer](https://www.youtube.com/watch?v=Dt_Xbel8Afs&t=4521s)
+6. [Too Many Female Friends Hampering My Marriage](https://www.youtube.com/watch?v=Dt_Xbel8Afs&t=4065s)
+7. [Curves Are A Curse: Wearing Double Clothes to Hide Body in Summer](https://www.youtube.com/watch?v=Dt_Xbel8Afs&t=4521s)
 8. [Career In Slum & Life in Dubai](https://www.youtube.com/watch?v=Dt_Xbel8Afs&t=4991s)
 9. [The Rishta App Trend](https://www.youtube.com/watch?v=Dt_Xbel8Afs&t=5736s)
 10. [A Girl From KPK Making Her Way Abroad](https://www.youtube.com/watch?v=Dt_Xbel8Afs&t=6543s)
@@ -2174,17 +2174,17 @@
 <details open>
 <summary><strong>Episode 195</strong></summary>
 
-1. [Youtube Comments](https://www.youtube.com/watch?v=WsLSegvZT9I&t=276s)
+1. [YouTube Comments](https://www.youtube.com/watch?v=WsLSegvZT9I&t=276s)
 2. [The Rat Race Of Studying & Settling Abroad](https://www.youtube.com/watch?v=WsLSegvZT9I&t=1156s)
 3. [I lied about my Past Before Marriage](https://www.youtube.com/watch?v=WsLSegvZT9I&t=1945s)
 4. [Caught My Son Watching P*rn](https://www.youtube.com/watch?v=WsLSegvZT9I&t=2639s)
 5. [Hindu Sikh Last Names Of Muslims In Pakistan](https://www.youtube.com/watch?v=WsLSegvZT9I&t=3264s)
 6. [Burning KFC And PEPSI](https://www.youtube.com/watch?v=WsLSegvZT9I&t=4171s)
-7. [Erectile Disfunction ~ Near To Suc*de](https://www.youtube.com/watch?v=WsLSegvZT9I&t=5571s)
+7. [Erectile Dysfunction ~ Near To Suic*de](https://www.youtube.com/watch?v=WsLSegvZT9I&t=5571s)
 8. [Have We Missed The Bus?](https://www.youtube.com/watch?v=WsLSegvZT9I&t=5830s)
 9. [Career Advice: To Do a Job At a Night Club](https://www.youtube.com/watch?v=WsLSegvZT9I&t=6712s)
 10. [Flight Attendant Videos & Desi People](https://www.youtube.com/watch?v=WsLSegvZT9I&t=6934s)
-11. [Cheater Girlfrined](https://www.youtube.com/watch?v=WsLSegvZT9I&t=7289s)
+11. [Cheater Girlfriend](https://www.youtube.com/watch?v=WsLSegvZT9I&t=7289s)
 12. [Break](https://www.youtube.com/watch?v=WsLSegvZT9I&t=7790s)
 13. [Emotionally Attached to my Gadgets](https://www.youtube.com/watch?v=WsLSegvZT9I&t=8414s)
 14. [Success Dream](https://www.youtube.com/watch?v=WsLSegvZT9I&t=8994s)
@@ -2195,14 +2195,14 @@
 <details open>
 <summary><strong>Episode 196</strong></summary>
 
-1. [Youtube Comments](https://www.youtube.com/watch?v=OFzy5QdpAVc&t=504s)
+1. [YouTube Comments](https://www.youtube.com/watch?v=OFzy5QdpAVc&t=504s)
 2. [Ch*du CID](https://www.youtube.com/watch?v=OFzy5QdpAVc&t=1654s)
 3. [Fat Guy Who has Man B**ps](https://www.youtube.com/watch?v=OFzy5QdpAVc&t=2140s)
 4. [Education is Free](https://www.youtube.com/watch?v=OFzy5QdpAVc&t=3083s)
 5. [Gold Rush at an Indian home](https://www.youtube.com/watch?v=OFzy5QdpAVc&t=3262s)
 6. [Studying in Russia](https://www.youtube.com/watch?v=OFzy5QdpAVc&t=4397s)
 7. [Pakistan channels banned in India](https://www.youtube.com/watch?v=OFzy5QdpAVc&t=4945s)
-8. [Lost My Self For Permanent Residency](https://www.youtube.com/watch?v=OFzy5QdpAVc&t=5122s)
+8. [Lost Myself For Permanent Residency](https://www.youtube.com/watch?v=OFzy5QdpAVc&t=5122s)
 9. [PSL Feels Thanda This Time](https://www.youtube.com/watch?v=OFzy5QdpAVc&t=5839s)
 10. [Heartfelt Message From A Businessman](https://www.youtube.com/watch?v=OFzy5QdpAVc&t=6484s)
 11. [A Thoughtful Note On Minorities in Pakistan](https://www.youtube.com/watch?v=OFzy5QdpAVc&t=7015s)
@@ -2214,14 +2214,14 @@
 <details open>
 <summary><strong>Episode 197</strong></summary>
 
-1. [Youtube Comments](https://www.youtube.com/watch?v=a0G7KCgb3Zk&t=166s)
-2. [Is A threat from India the only unifying factor for Pakistan](https://www.youtube.com/watch?v=a0G7KCgb3Zk&t=1990s)
+1. [YouTube Comments](https://www.youtube.com/watch?v=a0G7KCgb3Zk&t=166s)
+2. [Is A threat from India the only unifying factor for Pakistan?](https://www.youtube.com/watch?v=a0G7KCgb3Zk&t=1990s)
 3. [Pakistan Fans' Thoughts on Stadium](https://www.youtube.com/watch?v=a0G7KCgb3Zk&t=2924s)
-4. [Inquiring about 17 a 17-Year-Old Investment Advisor](https://www.youtube.com/watch?v=a0G7KCgb3Zk&t=3540s)
+4. [Inquiring about a 17-Year-Old Investment Advisor](https://www.youtube.com/watch?v=a0G7KCgb3Zk&t=3540s)
 5. [18+ Husband is asking me to perform unnatural things in Bed](https://www.youtube.com/watch?v=a0G7KCgb3Zk&t=3768s)
 6. [Financial Struggle: My Father's Decision or Burden](https://www.youtube.com/watch?v=a0G7KCgb3Zk&t=4879s)
 7. [Se*ism & Memes after Pahalgam Incident](https://www.youtube.com/watch?v=a0G7KCgb3Zk&t=5673s)
-8. [Blood Celebrity Boundaries in Pakistan](https://www.youtube.com/watch?v=a0G7KCgb3Zk&t=6492s)
+8. [Blurred Celebrity Boundaries in Pakistan](https://www.youtube.com/watch?v=a0G7KCgb3Zk&t=6492s)
 
 </details>
 
@@ -2254,7 +2254,7 @@
 1. [Forcefully Married to Someone by My Parents' Choice.](https://www.youtube.com/watch?v=xVf8AfhfGjQ&t=844s)
 2. [Studying Abroad while Managing Schizophrenia.](https://www.youtube.com/watch?v=xVf8AfhfGjQ&t=1585s)
 3. [Wrapped in Confusion ~ Cousin Triangle](https://www.youtube.com/watch?v=xVf8AfhfGjQ&t=2295s)
-4. [Seeking your Inside Gambling Addiction Among Students.](https://www.youtube.com/watch?v=xVf8AfhfGjQ&t=3823s)
+4. [Seeking your Insight: Gambling Addiction Among Students.](https://www.youtube.com/watch?v=xVf8AfhfGjQ&t=3823s)
 5. [My Parents are Cheating.](https://www.youtube.com/watch?v=xVf8AfhfGjQ&t=5086s)
 6. [Life or De*th Situation for Me.](https://www.youtube.com/watch?v=xVf8AfhfGjQ&t=5988s)
 7. [The Cinema Illiteracy of Pakistan.](https://www.youtube.com/watch?v=xVf8AfhfGjQ&t=7615s)
@@ -2267,10 +2267,10 @@
 1. [Pakistanis in America.](https://www.youtube.com/watch?v=fah624FP5I4&t=427s)
 2. [Shark Tank in Pakistan](https://www.youtube.com/watch?v=fah624FP5I4&t=1355s)
 3. [New Wife not as Good in Bed.](https://www.youtube.com/watch?v=fah624FP5I4&t=1868s)
-4. [A Story of Pak Canadian Mind set.](https://www.youtube.com/watch?v=fah624FP5I4&t=2641s)
+4. [A Story of Pak Canadian Mindset.](https://www.youtube.com/watch?v=fah624FP5I4&t=2641s)
 5. [Harassment as a Female Dentist.](https://www.youtube.com/watch?v=fah624FP5I4&t=3327s)
-6. [Divorce and Lost at 28 year old.](https://www.youtube.com/watch?v=fah624FP5I4&t=4240s)
-7. [Knock Knock oh wait they Never do a Tired Bahous Cry from Abroad.](https://www.youtube.com/watch?v=fah624FP5I4&t=5302s)
+6. [Divorced and Lost at 28.](https://www.youtube.com/watch?v=fah624FP5I4&t=4240s)
+7. [Knock Knock, oh wait, they Never do: a Tired Bahu's Cry from Abroad.](https://www.youtube.com/watch?v=fah624FP5I4&t=5302s)
 8. [Squid Game in Pakistan](https://www.youtube.com/watch?v=fah624FP5I4&t=6853s)
 
 </details>
@@ -2278,24 +2278,24 @@
 <details open>
 <summary><strong>Episode 202</strong></summary>
 
-1. [Youtube Comments](https://www.youtube.com/watch?v=hLstpqfEQWc&t=993s)
+1. [YouTube Comments](https://www.youtube.com/watch?v=hLstpqfEQWc&t=993s)
 2. [When something feels off.](https://www.youtube.com/watch?v=hLstpqfEQWc&t=1463s)
-3. [Zero Unity Among Pakistani’s](https://www.youtube.com/watch?v=hLstpqfEQWc&t=2673s)
+3. [Zero Unity Among Pakistanis](https://www.youtube.com/watch?v=hLstpqfEQWc&t=2673s)
 4. [Big Problem Happened By mistake](https://www.youtube.com/watch?v=hLstpqfEQWc&t=4178s)
-5. [Rona Dhona of Pakistani](https://www.youtube.com/watch?v=hLstpqfEQWc&t=5373s)
+5. [Rona Dhona of Pakistanis](https://www.youtube.com/watch?v=hLstpqfEQWc&t=5373s)
 
 </details>
 
 <details open>
 <summary><strong>Episode 203</strong></summary>
 
-1. [Youtube Comments](https://www.youtube.com/watch?v=KUm7TPEpuPw&t=919s)
+1. [YouTube Comments](https://www.youtube.com/watch?v=KUm7TPEpuPw&t=919s)
 2. [Girlfriend Boyfriend or Woh](https://www.youtube.com/watch?v=KUm7TPEpuPw&t=1520s)
-3. [Am I the as*hole wanting to move away from Desi’s](https://www.youtube.com/watch?v=KUm7TPEpuPw&t=2126s)
+3. [Am I the as*hole wanting to move away from Desis](https://www.youtube.com/watch?v=KUm7TPEpuPw&t=2126s)
 4. [He lied. Now I want to lie too](https://www.youtube.com/watch?v=KUm7TPEpuPw&t=3148s)
 5. [Brand Cricket and Advertising the Game](https://www.youtube.com/watch?v=KUm7TPEpuPw&t=4256s)
 6. [Stop working blindly with ChatGPT](https://www.youtube.com/watch?v=KUm7TPEpuPw&t=5404s)
-7. [Womens Characters & Marriage](https://www.youtube.com/watch?v=KUm7TPEpuPw&t=6806s)
+7. [Women's Characters & Marriage](https://www.youtube.com/watch?v=KUm7TPEpuPw&t=6806s)
 8. [Wife left me for Citizenship](https://www.youtube.com/watch?v=KUm7TPEpuPw&t=7788s)
 9. [How important is it to obtain another passport?](https://www.youtube.com/watch?v=KUm7TPEpuPw&t=8183s)
 10. [Chacha fears being spied on](https://www.youtube.com/watch?v=KUm7TPEpuPw&t=8485s)
@@ -2303,14 +2303,14 @@
 12. [My ignorance cost someone their life?](https://www.youtube.com/watch?v=KUm7TPEpuPw&t=9694s)
 13. [My life isn’t following the script](https://www.youtube.com/watch?v=KUm7TPEpuPw&t=10813s)
 14. [Seeking Advice on Therapy in Pakistan](https://www.youtube.com/watch?v=KUm7TPEpuPw&t=11939s)
-15. [A silent love-affliting reunion & the weight of guilt](https://www.youtube.com/watch?v=KUm7TPEpuPw&t=12824s)
+15. [A silent love, a fleeting reunion & the weight of guilt](https://www.youtube.com/watch?v=KUm7TPEpuPw&t=12824s)
 
 </details>
 
 <details open>
 <summary><strong>Episode 204</strong></summary>
 
-1. [Youtube Comments](https://www.youtube.com/watch?v=urHhDkfBK6Y&t=395s)
+1. [YouTube Comments](https://www.youtube.com/watch?v=urHhDkfBK6Y&t=395s)
 2. [Husband is Addicted to Gutka](https://www.youtube.com/watch?v=urHhDkfBK6Y&t=1613s)
 3. [My Daughter Is?](https://www.youtube.com/watch?v=urHhDkfBK6Y&t=2639s)
 4. [Is our Music Industry dying](https://www.youtube.com/watch?v=urHhDkfBK6Y&t=3881s)
@@ -2322,14 +2322,14 @@
 10. [Poor parenting in Pakistan](https://www.youtube.com/watch?v=urHhDkfBK6Y&t=9788s)
 11. [Why are we always in a Mazak Masti Mood](https://www.youtube.com/watch?v=urHhDkfBK6Y&t=10940s)
 12. [Lessons From the Corporate World](https://www.youtube.com/watch?v=urHhDkfBK6Y&t=11546s)
-13. [A girl's silent fight over cast marriage.](https://www.youtube.com/watch?v=urHhDkfBK6Y&t=12240s)
+13. [A girl's silent fight over caste marriage.](https://www.youtube.com/watch?v=urHhDkfBK6Y&t=12240s)
 
 </details>
 
 <details open>
 <summary><strong>Episode 205</strong></summary>
 
-1. [Youtube Comments](https://www.youtube.com/watch?v=SBFA7-zzUw8&t=308s)
+1. [YouTube Comments](https://www.youtube.com/watch?v=SBFA7-zzUw8&t=308s)
 2. [What is the future of people with hobbies in Pakistan?](https://www.youtube.com/watch?v=SBFA7-zzUw8&t=1534s)
 3. [Papa ki Pariyan](https://www.youtube.com/watch?v=SBFA7-zzUw8&t=2320s)
 4. [Dad started his YouTube channel in his 50s.](https://www.youtube.com/watch?v=SBFA7-zzUw8&t=3845s)
@@ -2338,16 +2338,16 @@
 7. [Pakistan's Obsession with Wild Animals as Pets.](https://www.youtube.com/watch?v=SBFA7-zzUw8&t=7051s)
 8. [A Helpless girl needs your advice.](https://www.youtube.com/watch?v=SBFA7-zzUw8&t=8322s)
 9. [A Small question from a Mother of preschool kids.](https://www.youtube.com/watch?v=SBFA7-zzUw8&t=9367s)
-10. [Help Needed to the Help Family or Help the Family.](https://www.youtube.com/watch?v=SBFA7-zzUw8&t=9999s)
+10. [Help Needed to Help the Family or Help the Family.](https://www.youtube.com/watch?v=SBFA7-zzUw8&t=9999s)
 
 </details>
 
 <details open>
 <summary><strong>Episode 206</strong></summary>
 
-1. [Youtube Comments](https://www.youtube.com/watch?v=matdZgck9Y0&t=75s)
-2. [Game Changer for Pakistan (Oil, Minirels & Cpec)](https://www.youtube.com/watch?v=matdZgck9Y0&t=1935s)
-3. [Is this Cat Fish, Or Am I Crazy](https://www.youtube.com/watch?v=matdZgck9Y0&t=3207s)
+1. [YouTube Comments](https://www.youtube.com/watch?v=matdZgck9Y0&t=75s)
+2. [Game Changer for Pakistan (Oil, Minerals & CPEC)](https://www.youtube.com/watch?v=matdZgck9Y0&t=1935s)
+3. [Is this Catfish, Or Am I Crazy](https://www.youtube.com/watch?v=matdZgck9Y0&t=3207s)
 4. [Marriage Life is Bad, Thinking of Second Timing](https://www.youtube.com/watch?v=matdZgck9Y0&t=3532s)
 5. [Pakistan Employees’ Behaviour Problem](https://www.youtube.com/watch?v=matdZgck9Y0&t=4423s)
 6. [Pakistan Needs To start celebrating Rakhi](https://www.youtube.com/watch?v=matdZgck9Y0&t=5269s)
@@ -2361,7 +2361,7 @@
 <details open>
 <summary><strong>Episode 207</strong></summary>
 
-1. [Youtube Comments](https://www.youtube.com/watch?v=IlFAiiWBPOw&t=341s)
+1. [YouTube Comments](https://www.youtube.com/watch?v=IlFAiiWBPOw&t=341s)
 2. [Dating life of Pakistan Elite](https://www.youtube.com/watch?v=IlFAiiWBPOw&t=1689s)
 3. [Scared of the First night After Marriage](https://www.youtube.com/watch?v=IlFAiiWBPOw&t=2464s)
 
@@ -2370,9 +2370,9 @@
 <details open>
 <summary><strong>Episode 208</strong></summary>
 
-1. [Youtube Comments](https://www.youtube.com/watch?v=OQbhwCpOxwY&t=285s)
+1. [YouTube Comments](https://www.youtube.com/watch?v=OQbhwCpOxwY&t=285s)
 2. [The Curious Case of Iffi & Wasay](https://www.youtube.com/watch?v=OQbhwCpOxwY&t=1840s)
-3. [Racism Against Pakistani](https://www.youtube.com/watch?v=OQbhwCpOxwY&t=2496s)
+3. [Racism Against Pakistanis](https://www.youtube.com/watch?v=OQbhwCpOxwY&t=2496s)
 4. [Thoughts on Cinema Etiquettes in Karachi](https://www.youtube.com/watch?v=OQbhwCpOxwY&t=3610s)
 5. [Husband Pushing Me To Cheat](https://www.youtube.com/watch?v=OQbhwCpOxwY&t=4554s)
 
@@ -2381,7 +2381,7 @@
 <details open>
 <summary><strong>Episode 209</strong></summary>
 
-1. [Youtube Comments](https://www.youtube.com/watch?v=M7bm_BNd4C4&t=250s)
+1. [YouTube Comments](https://www.youtube.com/watch?v=M7bm_BNd4C4&t=250s)
 2. [Pakistan Cricket in 2040](https://www.youtube.com/watch?v=M7bm_BNd4C4&t=2465s)
 3. [I Am Sorry, My Love](https://www.youtube.com/watch?v=M7bm_BNd4C4&t=3773s)
 4. [Why the Influencer Economy Doesn’t Work in Pakistan](https://www.youtube.com/watch?v=M7bm_BNd4C4&t=4646s)
@@ -2395,7 +2395,7 @@
 <details open>
 <summary><strong>Episode 210</strong></summary>
 
-1. [Youtube Comments](https://www.youtube.com/watch?v=hCzV2_YGFoo&t=550s)
+1. [YouTube Comments](https://www.youtube.com/watch?v=hCzV2_YGFoo&t=550s)
 2. [Living a Lie in the Gulf](https://www.youtube.com/watch?v=hCzV2_YGFoo&t=2098s)
 3. [Confusion About Marriage Decision Involving Child From Previous Marriage](https://www.youtube.com/watch?v=hCzV2_YGFoo&t=3599s)
 4. [Stuck at crossroads](https://www.youtube.com/watch?v=hCzV2_YGFoo&t=4974s)
@@ -2411,7 +2411,7 @@
 <details open>
 <summary><strong>Episode 211</strong></summary>
 
-1. [Youtube Comments](https://www.youtube.com/watch?v=UYabV1HiAYA&t=154s)
+1. [YouTube Comments](https://www.youtube.com/watch?v=UYabV1HiAYA&t=154s)
 2. [Father-in-Law's Involvement in Adultery](https://www.youtube.com/watch?v=UYabV1HiAYA&t=1212s)
 3. [No Kids Allowed at My Wedding](https://www.youtube.com/watch?v=UYabV1HiAYA&t=2768s)
 4. [Being Attracted to Older Women](https://www.youtube.com/watch?v=UYabV1HiAYA&t=4010s)
@@ -2431,7 +2431,7 @@
 <details open>
 <summary><strong>Episode 212</strong></summary>
 
-1. [Youtube Comments](https://www.youtube.com/watch?v=M-cwWIb5duk&t=482s)
+1. [YouTube Comments](https://www.youtube.com/watch?v=M-cwWIb5duk&t=482s)
 2. [My Mother Doesn’t Know That I Know Everything](https://www.youtube.com/watch?v=M-cwWIb5duk&t=1969s)
 3. [My Sister Hijacked My Wedding](https://www.youtube.com/watch?v=M-cwWIb5duk&t=2946s)
 4. [Mannerless Kids](https://www.youtube.com/watch?v=M-cwWIb5duk&t=3737s)
@@ -2449,18 +2449,18 @@
 <details open>
 <summary><strong>Episode 213</strong></summary>
 
-1. [Youtube Comments](https://www.youtube.com/watch?v=JR7mCaIv59k&t=504s)
-2. [Disappearing Pakistan Economy Worries from the Main Stream](https://www.youtube.com/watch?v=JR7mCaIv59k&t=1995s)
+1. [YouTube Comments](https://www.youtube.com/watch?v=JR7mCaIv59k&t=504s)
+2. [Disappearing Pakistan Economy Worries from the Mainstream](https://www.youtube.com/watch?v=JR7mCaIv59k&t=1995s)
 3. [Second Marriage & Husband Asking for Money](https://www.youtube.com/watch?v=JR7mCaIv59k&t=3057s)
 4. ["I Don't Want Indian Tenants" Am I being racist?](https://www.youtube.com/watch?v=JR7mCaIv59k&t=4122s)
 5. [Junaid Akram Ancestry & Connection to Punjabi Roots](https://www.youtube.com/watch?v=JR7mCaIv59k&t=4856s)
 6. [Kohinoor Diamond Belongs to Pakistan](https://www.youtube.com/watch?v=JR7mCaIv59k&t=7258s)
 7. [Running the Business with an Indian](https://www.youtube.com/watch?v=JR7mCaIv59k&t=9507s)
-8. [Why Pakistan Does Not Have a Fitfluencers Economy](https://www.youtube.com/watch?v=JR7mCaIv59k&t=10723s)
+8. [Why Pakistan Does Not Have a Fitfluencer Economy](https://www.youtube.com/watch?v=JR7mCaIv59k&t=10723s)
 9. [Why People From Karachi Don't Attend Matches in National Stadium](https://www.youtube.com/watch?v=JR7mCaIv59k&t=11767s)
 10. [The Slow Death of Leisure](https://www.youtube.com/watch?v=JR7mCaIv59k&t=13546s)
 11. [Where is Saudi in PAK & AFG Conflict](https://www.youtube.com/watch?v=JR7mCaIv59k&t=14785s)
-12. [Pakistani, Please Ditch Your Phones](https://www.youtube.com/watch?v=JR7mCaIv59k&t=16683s)
+12. [Pakistanis, Please Ditch Your Phones](https://www.youtube.com/watch?v=JR7mCaIv59k&t=16683s)
 13. [He might not be my Real Son](https://www.youtube.com/watch?v=JR7mCaIv59k&t=17566s)
 14. [Challenges Millennial MOMs face while raising GEN α, β & X](https://www.youtube.com/watch?v=JR7mCaIv59k&t=18625s)
 
@@ -2469,9 +2469,9 @@
 <details open>
 <summary><strong>Episode 214</strong></summary>
 
-1. [Youtube Comments](https://www.youtube.com/watch?v=aLF4arUKMEg&t=385s)
+1. [YouTube Comments](https://www.youtube.com/watch?v=aLF4arUKMEg&t=385s)
 2. [Pakistan Is Suffering from Sea Sickness](https://www.youtube.com/watch?v=aLF4arUKMEg&t=1877s)
-3. [Mother Retirement Plan](https://www.youtube.com/watch?v=aLF4arUKMEg&t=3976s)
+3. [Mother's Retirement Plan](https://www.youtube.com/watch?v=aLF4arUKMEg&t=3976s)
 4. [The Hardship of Being Ugly](https://www.youtube.com/watch?v=aLF4arUKMEg&t=5751s)
 5. [Fear for My Children’s Future While Staying in Pakistan](https://www.youtube.com/watch?v=aLF4arUKMEg&t=7601s)
 6. [I messed up and am about to lose my Family](https://www.youtube.com/watch?v=aLF4arUKMEg&t=8815s)
@@ -2484,7 +2484,7 @@
 
 1. [Follow-up Question](https://www.youtube.com/watch?v=5ffN75bt-7I&t=470s)
 2. [Comments](https://www.youtube.com/watch?v=5ffN75bt-7I&t=537s)
-3. [The Nawabiyaat of Pakistanies](https://www.youtube.com/watch?v=5ffN75bt-7I&t=1425s)
+3. [The Nawabiyaat of Pakistanis](https://www.youtube.com/watch?v=5ffN75bt-7I&t=1425s)
 4. [Cross-Border Cultural Curiosity](https://www.youtube.com/watch?v=5ffN75bt-7I&t=2922s)
 5. [Why Pakistanis Think Rich People Are Miserable](https://www.youtube.com/watch?v=5ffN75bt-7I&t=4237s)
 6. [Mother Keeps Discussing Her S*x Life With Me](https://www.youtube.com/watch?v=5ffN75bt-7I&t=5983s)
@@ -2498,7 +2498,7 @@
 <details open>
 <summary><strong>Episode 216</strong></summary>
 
-1. [Youtube Comments](https://www.youtube.com/watch?v=Qc59-nPtD84&t=404s)
+1. [YouTube Comments](https://www.youtube.com/watch?v=Qc59-nPtD84&t=404s)
 2. [Cheating ka Guilt](https://www.youtube.com/watch?v=Qc59-nPtD84&t=1981s)
 3. [Desi Abroad vs Desi in the Subcontinent](https://www.youtube.com/watch?v=Qc59-nPtD84&t=2451s)
 4. [How I Accidentally Married a Chartered Accountant & His Nightlife](https://www.youtube.com/watch?v=Qc59-nPtD84&t=3243s)
@@ -2530,7 +2530,7 @@
 <details open>
 <summary><strong>Episode 218</strong></summary>
 
-1. [Youtube Comments](https://www.youtube.com/watch?v=tFNKbHGArcI&t=315s)
+1. [YouTube Comments](https://www.youtube.com/watch?v=tFNKbHGArcI&t=315s)
 2. [I Don't Want To Stalk, But I am in love!](https://www.youtube.com/watch?v=tFNKbHGArcI&t=996s)
 3. [The Promise of Having a Child together!](https://www.youtube.com/watch?v=tFNKbHGArcI&t=1820s)
 4. [Governance Parallel: Infrastructure and Economic Outcomes in China, USA, India and Pakistan](https://www.youtube.com/watch?v=tFNKbHGArcI&t=3513s)
@@ -2544,7 +2544,7 @@
 <details open>
 <summary><strong>Episode 219</strong></summary>
 
-1. [Youtube Comments](https://www.youtube.com/watch?v=kzd9aOhXeG0&t=477s)
+1. [YouTube Comments](https://www.youtube.com/watch?v=kzd9aOhXeG0&t=477s)
 2. [Problems in a New Marriage](https://www.youtube.com/watch?v=kzd9aOhXeG0&t=1186s)
 3. [The Shelf Life of a Photographer](https://www.youtube.com/watch?v=kzd9aOhXeG0&t=1785s)
 4. [Embarrassment Because of My Father](https://www.youtube.com/watch?v=kzd9aOhXeG0&t=2833s)
@@ -2560,7 +2560,7 @@
 <details open>
 <summary><strong>Episode 220</strong></summary>
 
-1. [Youtube Comments](https://www.youtube.com/watch?v=SfklWw9oJ0E&t=427s)
+1. [YouTube Comments](https://www.youtube.com/watch?v=SfklWw9oJ0E&t=427s)
 2. [Got Canadian PR](https://www.youtube.com/watch?v=SfklWw9oJ0E&t=1445s)
 3. [(18+) Humiliated for Being a Man with Bedroom Needs](https://www.youtube.com/watch?v=SfklWw9oJ0E&t=4083s)
 4. [Behaviour of the Pakistan Cricket Team](https://www.youtube.com/watch?v=SfklWw9oJ0E&t=5246s)
@@ -2574,7 +2574,7 @@
 <details open>
 <summary><strong>Episode 221</strong></summary>
 
-1. [Youtube Comments](https://www.youtube.com/watch?v=U7hayKoRCSM&t=526s)
+1. [YouTube Comments](https://www.youtube.com/watch?v=U7hayKoRCSM&t=526s)
 2. [D*NK Lifestyle](https://www.youtube.com/watch?v=U7hayKoRCSM&t=1548s)
 3. [Concern About MMS Leak](https://www.youtube.com/watch?v=U7hayKoRCSM&t=3215s)
 4. [Pakistani Marrying an Ethiopian](https://www.youtube.com/watch?v=U7hayKoRCSM&t=4303s)
@@ -2587,7 +2587,7 @@
 <details open>
 <summary><strong>Episode 222</strong></summary>
 
-1. [Youtube Comments](https://www.youtube.com/watch?v=tgzPl4FKFAs&t=157s)
+1. [YouTube Comments](https://www.youtube.com/watch?v=tgzPl4FKFAs&t=157s)
 2. [What Caused the Irreversible Decline of Pakistan](https://www.youtube.com/watch?v=tgzPl4FKFAs&t=989s)
 3. [What is Wrong With Karachi Hotels](https://www.youtube.com/watch?v=tgzPl4FKFAs&t=1962s)
 4. [Dubai to Canada to Vegas](https://www.youtube.com/watch?v=tgzPl4FKFAs&t=3087s)
@@ -2604,7 +2604,7 @@
 <details open>
 <summary><strong>Episode 223</strong></summary>
 
-1. [Youtube Comments](https://www.youtube.com/watch?v=Jlmw7p7KDsw&t=89s)
+1. [YouTube Comments](https://www.youtube.com/watch?v=Jlmw7p7KDsw&t=89s)
 2. [Home chef business](https://www.youtube.com/watch?v=Jlmw7p7KDsw&t=826s)
 3. [If Junaid Akram gets a time machine](https://www.youtube.com/watch?v=Jlmw7p7KDsw&t=1371s)
 4. [Family facing financial crisis.](https://www.youtube.com/watch?v=Jlmw7p7KDsw&t=2061s)
@@ -2620,10 +2620,10 @@
 <details open>
 <summary><strong>Episode 224</strong></summary>
 
-1. [Youtube Comments](https://www.youtube.com/watch?v=pTwxctvgG7k&t=215s)
+1. [YouTube Comments](https://www.youtube.com/watch?v=pTwxctvgG7k&t=215s)
 2. [Can Muslims Eat Every Cuisine Abroad](https://www.youtube.com/watch?v=pTwxctvgG7k&t=1262s)
 3. [My grandmother is toxic and judgmental](https://www.youtube.com/watch?v=pTwxctvgG7k&t=2010s)
-4. [seeking advice on a part relationship question](https://www.youtube.com/watch?v=pTwxctvgG7k&t=2961s)
+4. [Seeking advice on a past relationship question](https://www.youtube.com/watch?v=pTwxctvgG7k&t=2961s)
 5. [Surviving the Cycle of Family Toxicity and Seeking a Way Out](https://www.youtube.com/watch?v=pTwxctvgG7k&t=3386s)
 6. [Stuck Between Being a Good Son, Good Father, and Good Husband](https://www.youtube.com/watch?v=pTwxctvgG7k&t=4464s)
 7. [Desi Meme Syndrome](https://www.youtube.com/watch?v=pTwxctvgG7k&t=6627s)
@@ -2673,7 +2673,7 @@
 <details open>
 <summary><strong>Episode 228</strong></summary>
 
-1. [Youtube Comments](https://www.youtube.com/watch?v=Qg0i6fKCwLU&t=859s)
+1. [YouTube Comments](https://www.youtube.com/watch?v=Qg0i6fKCwLU&t=859s)
 2. [A Heart In Search of Peace](https://www.youtube.com/watch?v=Qg0i6fKCwLU&t=1956s)
 3. [Lovely Message From Patreon](https://www.youtube.com/watch?v=Qg0i6fKCwLU&t=4038s)
 4. [From School Crush to Strangers](https://www.youtube.com/watch?v=Qg0i6fKCwLU&t=4634s)
@@ -2688,7 +2688,7 @@
 <details open>
 <summary><strong>Episode 229</strong></summary>
 
-1. [Youtube Comments](https://www.youtube.com/watch?v=Fj6ABjh33Qg&t=520s)
+1. [YouTube Comments](https://www.youtube.com/watch?v=Fj6ABjh33Qg&t=520s)
 2. [Follow-up Message (Addicted to Ordering Out)](https://www.youtube.com/watch?v=Fj6ABjh33Qg&t=1227s)
 3. [An Indian Food Operator's Experience at a Pakistani Event in Melbourne](https://www.youtube.com/watch?v=Fj6ABjh33Qg&t=2012s)
 4. [Feeling Lost Despite Progress](https://www.youtube.com/watch?v=Fj6ABjh33Qg&t=3220s)
@@ -2702,7 +2702,7 @@
 <details open>
 <summary><strong>Episode 230</strong></summary>
 
-1. [Youtube Comments](https://www.youtube.com/watch?v=k5mVpNdeDfs&t=394s)
+1. [YouTube Comments](https://www.youtube.com/watch?v=k5mVpNdeDfs&t=394s)
 2. [Travelling Phobia](https://www.youtube.com/watch?v=k5mVpNdeDfs&t=1575s)
 3. [Financial Support & Nervous Breakdown](https://www.youtube.com/watch?v=k5mVpNdeDfs&t=3394s)
 4. [The Heinous Crime of Love Marriage](https://www.youtube.com/watch?v=k5mVpNdeDfs&t=5840s)
@@ -2715,7 +2715,7 @@
 <details open>
 <summary><strong>Episode 231</strong></summary>
 
-1. [Youtube Comments](https://www.youtube.com/watch?v=U2uLtnaL4Yw&t=1165s)
+1. [YouTube Comments](https://www.youtube.com/watch?v=U2uLtnaL4Yw&t=1165s)
 2. [Single Mom Dating Abroad](https://www.youtube.com/watch?v=U2uLtnaL4Yw&t=2291s)
 3. [Attending My PhD Defense Virtually](https://www.youtube.com/watch?v=U2uLtnaL4Yw&t=4169s)
 4. [Following My Heart in a Conservative Society](https://www.youtube.com/watch?v=U2uLtnaL4Yw&t=4425s)
@@ -2737,11 +2737,11 @@
 <details open>
 <summary><strong>Episode 233</strong></summary>
 
-1. [Youtube Comments](https://www.youtube.com/watch?v=2EInZIMUnpg&t=170s)
+1. [YouTube Comments](https://www.youtube.com/watch?v=2EInZIMUnpg&t=170s)
 2. [Mera dost bise*ual nikla](https://www.youtube.com/watch?v=2EInZIMUnpg&t=556s)
 3. [Rediscovering myself ~ Ek Dost Se Emotional Attachment](https://www.youtube.com/watch?v=2EInZIMUnpg&t=1297s)
 4. [Rishtedaar baar baar bully karta hai](https://www.youtube.com/watch?v=2EInZIMUnpg&t=2137s)
-5. [Watta satta aur cousin marriages ](https://www.youtube.com/watch?v=2EInZIMUnpg&t=2739s)
+5. [Watta satta aur cousin marriages](https://www.youtube.com/watch?v=2EInZIMUnpg&t=2739s)
 6. [Maa ne diya chamatta biwi ko, ab beta kis ka saath de?](https://www.youtube.com/watch?v=2EInZIMUnpg&t=3494s)
 7. [20 mein dropout, 26 mein BBA, survival chunoon ya apna dream?](https://www.youtube.com/watch?v=2EInZIMUnpg&t=4625s)
 
@@ -2750,7 +2750,7 @@
 <details open>
 <summary><strong>Episode 234</strong></summary>
 
-1. [Youtube Comments](https://www.youtube.com/watch?v=2_zGcmOocyM&t=2040s)
+1. [YouTube Comments](https://www.youtube.com/watch?v=2_zGcmOocyM&t=2040s)
 2. [A Heart In Search Of Peace (Follow up)](https://www.youtube.com/watch?v=2_zGcmOocyM&t=2720s)
 3. [Why financial independence matters for a woman](https://www.youtube.com/watch?v=2_zGcmOocyM&t=3472s)
 4. [Need your advice on career and life](https://www.youtube.com/watch?v=2_zGcmOocyM&t=5948s)
@@ -2764,7 +2764,7 @@
 <details open>
 <summary><strong>Episode 235</strong></summary>
 
-1. [Youtube Comments](https://www.youtube.com/watch?v=bjNbvFoPCD4&t=552s)
+1. [YouTube Comments](https://www.youtube.com/watch?v=bjNbvFoPCD4&t=552s)
 2. [Should Couples Share Social Media Accounts?](https://www.youtube.com/watch?v=bjNbvFoPCD4&t=1469s)
 3. [Final Stage of the Police State](https://www.youtube.com/watch?v=bjNbvFoPCD4&t=2338s)
 4. [Ending a Relationship Over a Dupatta](https://www.youtube.com/watch?v=bjNbvFoPCD4&t=3709s)
@@ -2780,7 +2780,7 @@
 <details open>
 <summary><strong>Episode 236</strong></summary>
 
-1. [Youtube Comments](https://www.youtube.com/watch?v=Sgw0rmExxEo&t=948s)
+1. [YouTube Comments](https://www.youtube.com/watch?v=Sgw0rmExxEo&t=948s)
 2. [Two Divorces, But I Want to Start My Life Again!](https://www.youtube.com/watch?v=Sgw0rmExxEo&t=1977s)
 3. [Sister Refusing to Leave Home After Marriage](https://www.youtube.com/watch?v=Sgw0rmExxEo&t=3294s)
 4. [4th Pregnancy Problem](https://www.youtube.com/watch?v=Sgw0rmExxEo&t=4437s)
@@ -2794,7 +2794,7 @@
 <details open>
 <summary><strong>Episode 237</strong></summary>
 
-1. [Youtube Comments](https://www.youtube.com/watch?v=xdB5oYXEPHc&t=248s)
+1. [YouTube Comments](https://www.youtube.com/watch?v=xdB5oYXEPHc&t=248s)
 2. [Karachi to Mumbai: The College Partition Couldn't Destroy](https://www.youtube.com/watch?v=xdB5oYXEPHc&t=2102s)
 3. [My Husband's Obsession (Islam Doesn't Allow It)](https://www.youtube.com/watch?v=xdB5oYXEPHc&t=3786s)
 4. [18-Year Age Gap in Marriage](https://www.youtube.com/watch?v=xdB5oYXEPHc&t=4579s)
@@ -2809,23 +2809,23 @@
 <details open>
 <summary><strong>Episode 238</strong></summary>
 
-1. [Youtube Comments](https://www.youtube.com/watch?v=yxlZd8RIyC0&t=348s)
+1. [YouTube Comments](https://www.youtube.com/watch?v=yxlZd8RIyC0&t=348s)
 2. [Second marriage in Pakistan](https://www.youtube.com/watch?v=yxlZd8RIyC0&t=2141s)
 3. [Should I share my AI Avenger to company?](https://www.youtube.com/watch?v=yxlZd8RIyC0&t=3739s)
 4. [Lady Boy (Ask #237 Question update)](https://www.youtube.com/watch?v=yxlZd8RIyC0&t=4916s)
 5. [My Wife filed Domestic violence case](https://www.youtube.com/watch?v=yxlZd8RIyC0&t=6224s)
-6. [Why Pakistan lacks behind India in Sports](https://www.youtube.com/watch?v=yxlZd8RIyC0&t=8199s)
+6. [Why Pakistan lags behind India in Sports](https://www.youtube.com/watch?v=yxlZd8RIyC0&t=8199s)
 
 </details>
 
 <details open>
 <summary><strong>Episode 239</strong></summary>
 
-1. [Youtube Comments](https://www.youtube.com/watch?v=U4mbP4RZci4&t=152s)
+1. [YouTube Comments](https://www.youtube.com/watch?v=U4mbP4RZci4&t=152s)
 2. [Dunki Italy Ya Dubai](https://www.youtube.com/watch?v=U4mbP4RZci4&t=1782s)
 3. [The Inheritance Fight After My Father Died](https://www.youtube.com/watch?v=U4mbP4RZci4&t=2615s)
 4. [30 Lakh per Month Still Unhappy](https://www.youtube.com/watch?v=U4mbP4RZci4&t=4221s)
-5. [Fall in Love with office play girl](https://www.youtube.com/watch?v=U4mbP4RZci4&t=5031s)
+5. [Fell in Love with an office playgirl](https://www.youtube.com/watch?v=U4mbP4RZci4&t=5031s)
 6. [Thank you for the work you do](https://www.youtube.com/watch?v=U4mbP4RZci4&t=6606s)
 
 </details>
@@ -2833,7 +2833,7 @@
 <details open>
 <summary><strong>Episode 240</strong></summary>
 
-1. [Youtube Comments](https://www.youtube.com/watch?v=_M3ctxyfSqU&t=220s)
+1. [YouTube Comments](https://www.youtube.com/watch?v=_M3ctxyfSqU&t=220s)
 2. [Guilty of Breaking Up My Brother's Marriage](https://www.youtube.com/watch?v=_M3ctxyfSqU&t=1180s)
 3. [Harassment of Female Doctors in Government Hospitals](https://www.youtube.com/watch?v=_M3ctxyfSqU&t=1662s)
 4. [Why Do Pakistani Journalists End Up in Politics?](https://www.youtube.com/watch?v=_M3ctxyfSqU&t=2864s)
@@ -2849,7 +2849,7 @@
 <details open>
 <summary><strong>Episode 241</strong></summary>
 
-1. [Youtube Comments](https://www.youtube.com/watch?v=30DyF4mvQpI&t=332s)
+1. [YouTube Comments](https://www.youtube.com/watch?v=30DyF4mvQpI&t=332s)
 2. [The life I could have had](https://www.youtube.com/watch?v=30DyF4mvQpI&t=1549s)
 3. [I learned black magic](https://www.youtube.com/watch?v=30DyF4mvQpI&t=2849s)
 4. [The ego of my mother ruined my peace](https://www.youtube.com/watch?v=30DyF4mvQpI&t=4959s)
@@ -2862,7 +2862,7 @@
 <details open>
 <summary><strong>Episode 242</strong></summary>
 
-1. [Youtube Comments](https://www.youtube.com/watch?v=vDpX9YXXnB8&t=562)
+1. [YouTube Comments](https://www.youtube.com/watch?v=vDpX9YXXnB8&t=562)
 2. [Stopping My Visits to Brothels & Massage Parlours](https://www.youtube.com/watch?v=vDpX9YXXnB8&t=1784)
 3. [Nihari Vs Pakistan](https://www.youtube.com/watch?v=vDpX9YXXnB8&t=2684)
 4. [Father-in-Law Nai jeena Haram kar Rkha hai](https://www.youtube.com/watch?v=vDpX9YXXnB8&t=4038)
@@ -2871,14 +2871,14 @@
 7. [Attending a white Western Wedding](https://www.youtube.com/watch?v=vDpX9YXXnB8&t=6575)
 8. [I might leave my Degree for $5000](https://www.youtube.com/watch?v=vDpX9YXXnB8&t=7959)
 9. [About my Neighbours](https://www.youtube.com/watch?v=vDpX9YXXnB8&t=9714)
-10. [25, Lost my Job in Australia ](https://www.youtube.com/watch?v=vDpX9YXXnB8&t=10755)
+10. [25, Lost my Job in Australia](https://www.youtube.com/watch?v=vDpX9YXXnB8&t=10755)
 
 </details>
 
 <details open>
 <summary><strong>Episode 243</strong></summary>
 
-1. [Youtube Comments](https://www.youtube.com/watch?v=YqrQiilUf5g&t=190)
+1. [YouTube Comments](https://www.youtube.com/watch?v=YqrQiilUf5g&t=190)
 2. [Pyaar ya Pressure](https://www.youtube.com/watch?v=YqrQiilUf5g&t=1145)
 3. [Two Months Abroad & Observation About Pakistan](https://www.youtube.com/watch?v=YqrQiilUf5g&t=2233)
 4. [Sapney Vs Indian Father](https://www.youtube.com/watch?v=YqrQiilUf5g&t=3832)
@@ -2894,7 +2894,7 @@
 <details open>
 <summary><strong>Episode 244</strong></summary>
 
-1. [Youtube Comments](https://www.youtube.com/watch?v=vWcIxDvXtFU&t=527)
+1. [YouTube Comments](https://www.youtube.com/watch?v=vWcIxDvXtFU&t=527)
 2. [Nightmare at the Pakistani Consulate in New York](https://www.youtube.com/watch?v=vWcIxDvXtFU&t=1500)
 3. [Diwali Party, Too Many Drinks & a Career in Trouble](https://www.youtube.com/watch?v=vWcIxDvXtFU&t=3549)
 4. [Still Supporting Our Former House Help After 12 Years](https://www.youtube.com/watch?v=vWcIxDvXtFU&t=4960)
@@ -2909,7 +2909,7 @@
 <details open>
 <summary><strong>Episode 245</strong></summary>
 
-1. [Youtube Comments](https://www.youtube.com/watch?v=-szQG__j0v0&t=1122)
+1. [YouTube Comments](https://www.youtube.com/watch?v=-szQG__j0v0&t=1122)
 2. [Bad Relationship Se Pareshani](https://www.youtube.com/watch?v=-szQG__j0v0&t=1900)
 3. [A Sticky Situation with an Ex-Girlfriend](https://www.youtube.com/watch?v=-szQG__j0v0&t=2824)
 4. [From Kolkata: Cricket & Career](https://www.youtube.com/watch?v=-szQG__j0v0&t=4155)

@@ -1,10 +1,10 @@
 """Build the analytics app data in app/data/ and optionally preview the app locally.
 
 Reads the Roman Urdu SRTs and docs/episode-index.md; standard library only, no GPU or network.
-Writes data/summary.js (all aggregates) and data/transcripts/episode_NNN.js (subtitle text for the
-transcript viewer), plus data/transcripts-english/ when the English subtitles exist, so app/ is a
-self-contained static site. The original Crisper SRTs, or once they are gone the alignment cache that
-holds their words, only label each word as English or Urdu.
+Writes data/summary.js (all aggregates), so app/ is a self-contained static site.
+The app is analytics only: it serves no full transcripts, and every link to an answer opens the original
+video on YouTube. The original Crisper SRTs, or once they are gone the alignment cache that holds their
+words, only label each word as English or Urdu.
 
 Each question's category comes from question_labels.json (subcategories, one list per episode in
 index order; the Ganji model in ganji-model/ adds new episodes). Episodes missing there fall back to the
@@ -25,7 +25,7 @@ CONFIG = Path(__file__).with_name('config.json')
 LABELS = Path(__file__).with_name('question_labels.json')
 ALIGNMENT = CACHE / 'alignment'
 SKINS, THEME = APP / 'skins', APP / 'assets' / 'theme.css'
-# Other versions of the subtitles that the transcript can switch to.
+# Other versions of the subtitles: each question's opening, and the words of its answer, in that language.
 SCRIPTS = {'english': ENGLISH}
 THEME_TOKENS = ('void rail surface surface-2 surface-3 line line-hot ink ink-soft muted acc acc-hi acc-dim acc-wash on-acc '
                 'h1 h2 h3 h4 h5 h6 h7 h8 tail-1 tail-2 tail-3 seq-0 seq-1 seq-2 seq-3 seq-4 seq-5 seq-6 seq-7 '
@@ -312,15 +312,15 @@ def read_episode(path, source, alignment=None):
 
 def build(roman=ROMAN, source=SOURCE, index_path=INDEX, output=APP / 'data', labels_path=LABELS, alignment=ALIGNMENT, scripts=None):
     config = json.loads(CONFIG.read_text(encoding='utf-8'))
-    others ={script: (Path(folder), Path(output) / f'transcripts-{script}', set()) for script, folder in (scripts or {}).items()
+    others = {script: Path(folder) for script, folder in (scripts or {}).items()
               if Path(folder).is_dir() and any(Path(folder).glob('episode_*.srt'))}
     stopwords, rules, places = set(config['stopwords']), category_rules(config), place_rules(config)
     cities = place_rules(config, 'cities')
     labels = read_labels(labels_path, {s['id'] for c in config['categories'] for s in c['subcategories']})
     index = read_index(index_path)
     files = select_files(roman)
-    output, transcripts = Path(output), Path(output) / 'transcripts'
-    episodes, questions, contents, written = [], [], {}, set()
+    output = Path(output)
+    episodes, questions, contents = [], [], {}
     corpus, document_frequency = collections.Counter(), collections.Counter()
     english, urdu = collections.Counter(), collections.Counter()
     unaligned, unlabelled, answers = [], [], []
@@ -345,15 +345,8 @@ def build(roman=ROMAN, source=SOURCE, index_path=INDEX, output=APP / 'data', lab
             latin = sum(shared.values())
         else:
             unaligned.append(number)
-        name = f'episode_{number:03d}.js'
-        write_if_changed(transcripts / name, f'GANJI_TRANSCRIPT({number},{compact([[round(s, 2), c.text] for c, (s, _) in zip(cues, spans)])});\n')
-        written.add(name)
-        translated = {}
-        for script, (folder, target, done) in others.items():
-            if (folder / path.name).is_file():
-                other = translated[script] = parse((folder / path.name).read_text(encoding='utf-8-sig'))
-                write_if_changed(target / name, f'GANJI_TRANSCRIPT({number},{compact([[round(span(c)[0], 2), c.text] for c in other])},{compact(script)});\n')
-                done.add(name)
+        translated = {script: parse((folder / path.name).read_text(encoding='utf-8-sig'))
+                      for script, folder in others.items() if (folder / path.name).is_file()}
         total = sum(counts.values())
         content = collections.Counter({w: c for w, c in counts.items() if len(w) > 2 and w not in stopwords})
         contents[number] = content
@@ -409,15 +402,13 @@ def build(roman=ROMAN, source=SOURCE, index_path=INDEX, output=APP / 'data', lab
             'minutes': minutes,
             'top': content.most_common(TOP_WORDS),
         })
-    # Transcripts of removed episodes go, and so do those of a version whose folder is gone.
-    gone = [(Path(output) / f'transcripts-{script}', set()) for script in (scripts or {}) if script not in others]
-    for folder, done in [(transcripts, written)] + [(target, done) for _, target, done in others.values()] + gone:
-        for stale in folder.glob('episode_*.js'):
-            if stale.name not in done:
+    # The app no longer serves transcripts: clear out the ones earlier builds wrote.
+    for folder in output.glob('transcripts*'):
+        if folder.is_dir():
+            for stale in folder.glob('episode_*.js'):
                 stale.unlink()
-    for folder, _ in gone:
-        if folder.is_dir() and not any(folder.iterdir()):
-            folder.rmdir()
+            if not any(folder.iterdir()):
+                folder.rmdir()
     count = len(episodes)
     # Romanized spellings of rare words are often recognition noise; English words come through intact.
     def distinctive(word):
@@ -474,7 +465,7 @@ def build(roman=ROMAN, source=SOURCE, index_path=INDEX, output=APP / 'data', lab
         },
     }
     write_if_changed(output / 'summary.js', f'window.GANJI_DATA = {compact(data)};\n')
-    size = sum(p.stat().st_size for p in output.rglob('*.js'))
+    size = (output / 'summary.js').stat().st_size
     print(f'Wrote {output}: {count} episodes, {len(questions):,} questions, {data["meta"]["words"]:,} words ({size / 1e6:.1f} MB).')
     if unaligned and len(unaligned) < count:
         print(f'English/Urdu labels unavailable for {len(unaligned)} episodes without an original Crisper SRT.')

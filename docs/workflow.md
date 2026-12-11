@@ -2,7 +2,21 @@
 
 ## Adding an episode
 
-`bash scripts/add-episode.sh NUMBER VIDEO_URL` imports a new episode using its direct YouTube URL. It runs these steps in order.
+`bash scripts/add-episode.sh NUMBER VIDEO_URL` imports a new episode using its direct YouTube URL. The next free number is one more than the highest already in the index, the subtitles, local audio or download metadata:
+
+```bash
+next_episode=$(
+  {
+    sed -nE 's@^<summary><strong>Episode ([0-9]+)</strong></summary>$@\1@p' docs/episode-index.md
+    printf '%s\n' episode_*.mp3 transcripts-{urdu-roman,english}/episode_*.srt \
+      .cache/downloads/episode_*.info.json |
+      sed -nE 's@^(.*/)?episode_([0-9]+)\.(mp3|srt|info\.json)$@\2@p'
+  } | awk '$1 + 0 > latest { latest = $1 + 0 } END { print latest + 1 }'
+)
+bash scripts/add-episode.sh "$next_episode" "https://www.youtube.com/watch?v=VIDEO_ID"
+```
+
+From PowerShell, `wsl -d Ubuntu -u root -- bash scripts/add-episode.sh NUMBER "VIDEO_URL"` does the same. The script runs these steps in order.
 
 | Part | Command | Writes |
 | --- | --- | --- |
@@ -227,7 +241,7 @@ The model was chosen side by side on episodes 2 and 3, read against the Roman te
 
 ## Analytics app
 
-`app/tools/build_data.py` parses every Roman SRT with the shared subtitle parser, joins it to `docs/episode-index.md` by episode number, and writes `app/data/summary.js` (all aggregates) plus `app/data/transcripts/episode_NNN.js` (subtitle text for the episode explorer, where it follows the embedded YouTube player). It also turns the light and dark skins in `app/skins/` into `app/assets/theme.css`. Output is deterministic: unchanged files are not rewritten, and transcripts of removed episodes are deleted. The data files are JavaScript that the page loads with script tags, so the app works from disk, from the preview server and on static hosts such as GitHub Pages. The YouTube video for each episode comes from its index links, and question timestamps come from their `t=` parameter. Each word is labelled English (Latin script in the original transcription) or Urdu (romanised), counted over the whole episode so it also works after the Roman cues are re-paced. Passages that step 06 added for missed speech are not in the original SRT, so when `.cache/alignment/` is present their Latin words count as English too. The same goes for passages that replaced decoding loops, while a missed-speech passage inside a replaced loop's stretch no longer counts. For an episode without its SRT in `.cache/transcripts-urdu/`, the original cues are read from `.cache/alignment/`, which holds them word for word. The builder also writes `app/data/transcripts-english/` from `transcripts-english/` when it exists; these files call `GANJI_TRANSCRIPT(n, cues, 'english')`, load only when chosen, and are removed when the folder is gone. `meta.scripts` lists what the transcript can switch to. Without the original SRTs or the cache, the app hides the language views.
+`app/tools/build_data.py` parses every Roman SRT with the shared subtitle parser, joins it to `docs/episode-index.md` by episode number, and writes `app/data/summary.js` (all aggregates), the only data file the app loads. The app is analytics only: it serves no transcripts and embeds no player, and links each question to its moment on YouTube instead.  It also turns the light and dark skins in `app/skins/` into `app/assets/theme.css`. Output is deterministic: unchanged files are not rewritten, and transcript files left by earlier builds are deleted. The data file is JavaScript that the page loads with script tags, so the app works from disk, from the preview server and on static hosts such as GitHub Pages. The YouTube video for each episode comes from its index links, and question timestamps come from their `t=` parameter. Each word is labelled English (Latin script in the original transcription) or Urdu (romanised), counted over the whole episode so it also works after the Roman cues are re-paced. Passages that step 06 added for missed speech are not in the original SRT, so when `.cache/alignment/` is present their Latin words count as English too. The same goes for passages that replaced decoding loops, while a missed-speech passage inside a replaced loop's stretch no longer counts. For an episode without its SRT in `.cache/transcripts-urdu/`, the original cues are read from `.cache/alignment/`, which holds them word for word. When `transcripts-english/` exists, the builder also reads it for each answer's opening in English; `meta.scripts` lists the languages the openings can switch between. Without the original SRTs or the cache, the app hides the language views.
 
 Categories, subcategories, places and stopwords live in `app/tools/config.json`. Each question's subcategory comes from `app/tools/question_labels.json`, which holds one list per episode in index order; the first code is the main subcategory and any further codes are second subjects. The labels of episodes 1–243 were checked by hand from each title and, for vague titles, the opening of the answer. `bash ganji-model/run.sh label` adds new episodes (see below). If an episode is still missing from that file or its count no longer matches the index, its questions are placed by the category keyword lists instead (keywords ending in `*` match word endings; `weak` hints count half; `title_only` categories ignore the transcript), shown as "Not yet sorted", and listed in the build output and the app's data-quality table. Stated ages come from the title and the first 90 seconds of the answer, places from the title and the first 45 seconds; YouTube comment segments are skipped for both.
 

@@ -120,8 +120,8 @@ class AppDataTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir=TEST_TEMP) as d:
             data,out=build_fixture(Path(d))
             self.assertTrue((out/'summary.js').read_text(encoding='utf-8').startswith('window.GANJI_DATA = {'))
-            transcript=(out/'transcripts'/'episode_001.js').read_text(encoding='utf-8')
-        self.assertTrue(transcript.startswith('GANJI_TRANSCRIPT(1,[[0.0,"Welcome [UH] to the show"]'))
+            # The app is analytics only: the build writes no transcripts.
+            self.assertEqual([p.name for p in out.iterdir()],['summary.js'])
         episode=data['episodes'][0];questions=data['questions']
         self.assertEqual((episode['video'],episode['duration'],episode['words'],episode['english']),('abc123',90,25,17))
         self.assertEqual(episode['events'],{'laughter':1,'uh':1})
@@ -135,8 +135,7 @@ class AppDataTests(unittest.TestCase):
     def test_build_reads_the_english_translation(self):
         with tempfile.TemporaryDirectory(dir=TEST_TEMP) as d:
             data,out=build_fixture(Path(d),english=ENGLISH)
-            transcript=(out/'transcripts-english'/'episode_001.js').read_text(encoding='utf-8')
-        self.assertTrue(transcript.endswith(',"english");\n'))
+            self.assertEqual([p.name for p in out.iterdir()],['summary.js'])
         self.assertEqual(data['meta']['scripts'],['roman','english'])
         first,second,untimed=data['questions']
         self.assertEqual(first['excerptEn'],'A question about a Canada visa and a masters.')
@@ -200,12 +199,14 @@ class AppDataTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir=TEST_TEMP) as d:
             with self.assertRaises(ValueError):build_fixture(Path(d),{'1':['edu.nonsense','love.rishta','other.misc']})
 
-    def test_stale_transcripts_are_removed(self):
+    def test_transcripts_from_earlier_builds_are_removed(self):
         with tempfile.TemporaryDirectory(dir=TEST_TEMP) as d:
-            root=Path(d);(root/'data'/'transcripts').mkdir(parents=True)
-            (root/'data'/'transcripts'/'episode_999.js').write_text('stale',encoding='utf-8')
-            _,out=build_fixture(root)
-            self.assertEqual([p.name for p in (out/'transcripts').iterdir()],['episode_001.js'])
+            root=Path(d)
+            for folder in ('transcripts','transcripts-english'):
+                (root/'data'/folder).mkdir(parents=True)
+                (root/'data'/folder/'episode_001.js').write_text('old',encoding='utf-8')
+            _,out=build_fixture(root,english=ENGLISH)
+            self.assertEqual([p.name for p in out.iterdir()],['summary.js'])
 
     def test_theme_comes_from_skins(self):
         css=build_data.theme_css()

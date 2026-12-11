@@ -1,7 +1,7 @@
 /* Ask Ganji Swag analytics app. Plain JavaScript, no dependencies.
-   Aggregates come from data/summary.js and subtitles from data/transcripts/, both built by
-   bash app/run.sh. Data files load as scripts, so the app works from disk or any static host;
-   the built-in YouTube player needs the page to be served over http(s). */
+   Everything comes from data/summary.js, built by bash app/run.sh. It loads as a script, so the app
+   works from disk or any static host. The app is analytics only: it plays nothing itself, and every
+   "Watch on YouTube" link opens the original video, at its moment, on YouTube. */
 (() => {
 'use strict';
 
@@ -46,12 +46,30 @@ function debounce(fn, wait) {
 }
 
 /* ---------- Data preparation ---------- */
-const TABS = ['overview', 'categories', 'questions', 'insights', 'episodes', 'episode', 'about'];
+const TABS = ['overview', 'categories', 'questions', 'insights', 'episodes', 'about'];
 const FILTER_TABS = new Set(['overview', 'categories', 'questions', 'insights', 'episodes']);
 const CATEGORIES = DATA.categories;
 const CAT = new Map(CATEGORIES.map(c => [c.id, c]));
 const SUB = new Map();
 for (const c of CATEGORIES) for (const sub of c.subcategories) SUB.set(sub.id, { ...sub, cat: c.id });
+/* YouTube comment segments, where the host reads out viewers' comments and Super Chats, are not viewer questions.
+   The labels file keeps them under The Show & Junaid; here they form a cluster of their own. */
+const COMMENTS = 'show.comments';
+if (SUB.has(COMMENTS)) {
+  const home = CAT.get(SUB.get(COMMENTS).cat);
+  const cluster = { id: 'comments', name: 'YouTube Comments', cluster: true,
+    description: 'Not questions: segments where the host reads out viewers’ comments and Super Chats from the show’s YouTube videos.',
+    subcategories: home.subcategories.filter(sb => sb.id === COMMENTS) };
+  home.subcategories = home.subcategories.filter(sb => sb.id !== COMMENTS);
+  home.description = 'Thanks and feedback from viewers, and questions about Junaid and the channel.';
+  CATEGORIES.push(cluster);
+  CAT.set(cluster.id, cluster);
+  SUB.set(COMMENTS, { ...SUB.get(COMMENTS), cat: cluster.id, name: 'YouTube comments', description: 'Viewers’ YouTube comments and Super Chats, read out on the show.' });
+}
+const isComment = q => q.sub === COMMENTS;
+// Comment segments all share one index title, so each is named by the episode that reads it out.
+const displayTitle = q => isComment(q) ? `YouTube comments read out in episode ${q.ep}` : q.title;
+const YOUTUBE = 'M3 8a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM10 9.2l4.8 2.8-4.8 2.8z';
 const PLACES = DATA.places;
 const CITIES = DATA.cities || [];
 const EPISODES = DATA.episodes.slice().sort((a, b) => a.n - b.n);
@@ -60,7 +78,7 @@ const QUESTIONS = DATA.questions;
 const VOCAB = DATA.vocabulary;
 const VOCAB_LANG = DATA.vocabularyLanguage;
 const AVG = 10;
-const catOf = code => code.split('.')[0];
+const catOf = code => SUB.has(code) ? SUB.get(code).cat : code.split('.')[0];
 const catName = id => (CAT.get(id) || { name: id }).name;
 const subName = code => (SUB.get(code) || { name: code }).name;
 
@@ -97,11 +115,14 @@ for (const e of EPISODES) {
    as one family without turning dark. */
 const CAT_COUNTS = countBy(QUESTIONS, q => q.cat);
 const SUB_COUNTS = countBy(QUESTIONS, q => q.sub);
-const CAT_ORDER = CATEGORIES.slice().sort((a, b) => (a.id === 'other') - (b.id === 'other') || (CAT_COUNTS.get(b.id) || 0) - (CAT_COUNTS.get(a.id) || 0));
+// Subjects by size, then the comment cluster, then Other.
+const rank = c => c.id === 'other' ? 2 : c.cluster ? 1 : 0;
+const CAT_ORDER = CATEGORIES.slice().sort((a, b) => rank(a) - rank(b) || (CAT_COUNTS.get(b.id) || 0) - (CAT_COUNTS.get(a.id) || 0));
 const SLOTS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'h7', 'h8', 'tail-1', 'tail-2', 'tail-3'];
 const spread = (count, lo, hi, k) => count > 1 ? lo + (hi - lo) * k / (count - 1) : (lo + hi) / 2;
-CAT_ORDER.forEach((c, i) => {
-  c.color = `var(--${SLOTS[Math.min(i, SLOTS.length - 1)]})`;
+let slot = 0;
+CAT_ORDER.forEach(c => {
+  c.color = c.cluster ? 'var(--cluster)' : `var(--${SLOTS[Math.min(slot++, SLOTS.length - 1)]})`;
   c.subs = c.subcategories.map(sb => SUB.get(sb.id)).filter(sb => SUB_COUNTS.get(sb.id))
     .sort((a, b) => SUB_COUNTS.get(b.id) - SUB_COUNTS.get(a.id));
   const pale = Math.ceil((c.subs.length - 1) / 2), soft = Math.floor((c.subs.length - 1) / 2);
@@ -113,52 +134,96 @@ CAT_ORDER.forEach((c, i) => {
   });
 });
 const LIVE_CATS = CAT_ORDER.filter(c => CAT_COUNTS.get(c.id));
-const TOPICS = LIVE_CATS.filter(c => c.id !== 'other');
+const TOPICS = LIVE_CATS.filter(c => c.id !== 'other' && !c.cluster);
 const SUBTOPIC_COUNT = sum(TOPICS.map(c => c.subs.length));
 const colorOf = key => (CAT.get(key) || SUB.get(key) || {}).color || 'var(--acc)';
 const catStyle = key => `--cat:${colorOf(key)}`;
 
+/* ---------- Search: titles, subjects, places and openings, folded to plain lower-case words ---------- */
+const fold = text => String(text || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase()
+  .replace(/[‘’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const regionsOf = q => [...new Set(q.places.map(i => PLACES[i].region))];
+for (const q of QUESTIONS) {
+  q.key = `${q.ep}.${q.order}`;
+  q.foldTitle = ` ${fold(q.title)} `;
+  q.foldMore = ` ${fold([q.catName, q.subName, ...q.also.map(subName), ...q.places.map(i => PLACES[i].name), ...q.cities.map(i => CITIES[i].name)].join(' '))} `;
+  q.foldOpening = ` ${fold(`${q.excerpt} ${q.excerptEn || ''}`)} `;
+}
+const BY_KEY = new Map(QUESTIONS.map(q => [q.key, q]));
+// Each term must turn up somewhere, at the start of a word; matches in the title count most.
+function searchTerms(text) { return [...new Set(fold(text).split(' ').filter(Boolean))]; }
+function matchScore(q, terms) {
+  let score = 0;
+  for (const term of terms) {
+    const at = ` ${term}`;
+    if (q.foldTitle.includes(at)) score += q.foldTitle.includes(`${at} `) ? 6 : 4;
+    else if (q.foldMore.includes(at)) score += 3;
+    else if (q.foldOpening.includes(at)) score += 1;
+    else return 0;
+  }
+  return score;
+}
+
 /* ---------- State and URL hash ---------- */
 const SORTS = {
-  episode: { label: 'Episode order', compare: (a, b) => a.ep - b.ep || a.order - b.order },
+  relevance: { label: 'Best match', compare: (a, b) => (b.score || 0) - (a.score || 0) || b.ep - a.ep || a.order - b.order },
   newest: { label: 'Newest first', compare: (a, b) => b.ep - a.ep || a.order - b.order },
+  episode: { label: 'Oldest first', compare: (a, b) => a.ep - b.ep || a.order - b.order },
   longest: { label: 'Longest answer', compare: (a, b) => (b.length ?? -1) - (a.length ?? -1) },
   shortest: { label: 'Shortest answer', compare: (a, b) => (a.length ?? Infinity) - (b.length ?? Infinity) },
   title: { label: 'Title A–Z', compare: (a, b) => a.title.localeCompare(b.title) },
 };
+// The Questions tab narrows the list further by who asked, where, when and how long the answer ran.
+const AGE_FILTERS = [['', 'Any age'], ['stated', 'Age stated'], ['teen', 'Under 18'], ['18-25', '18–25'], ['26-35', '26–35'], ['36+', '36 and over']];
+const AGE_TEST = { stated: a => a != null, teen: a => a != null && a < 18, '18-25': a => a >= 18 && a <= 25, '26-35': a => a >= 26 && a <= 35, '36+': a => a >= 36 };
+const LENGTH_FILTERS = [['', 'Any length'], ['quick', 'Under 5 min'], ['mid', '5 to 10 min'], ['long', 'Over 10 min']];
+const LENGTH_TEST = { quick: s => s != null && s < 300, mid: s => s >= 300 && s <= 600, long: s => s > 600 };
+const REGIONS = [...new Set(PLACES.map(p => p.region))];
+const PLACE_FILTERS = [['', 'Anywhere'], ['named', 'Names a place'], ['abroad', 'Abroad'], ...REGIONS.map(r => [r, r])];
+const PLACE_TEST = { named: q => q.places.length > 0, abroad: q => regionsOf(q).some(r => r !== 'Pakistan') };
+const ERAS = eras(EPISODES);
+const ERA_FILTERS = [['', 'All episodes'], ...ERAS.map(e => [`${e.from}-${e.to}`, `Episodes ${e.label}`])];
+const optionKeys = list => new Set(list.map(([key]) => key));
 const state = {
-  tab: 'overview', cat: '', sub: '', sort: 'episode', openings: true, share: true,
-  ep: EPISODES[EPISODES.length - 1].n, focus: 0, t: null, play: false, script: 'roman',
+  tab: 'overview', cat: '', sub: '', sort: 'relevance', openings: true, share: true, script: 'roman',
+  q: '', age: '', place: '', era: '', len: '',
 };
-// The transcript's language (Roman Urdu or English) carries over between visits.
+// The openings' language (Roman Urdu or English) carries over between visits.
 try {
   const saved = localStorage.getItem('ganji-script');
   if ((DATA.meta.scripts || []).includes(saved)) state.script = saved;
 } catch (error) { /* storage unavailable */ }
 let lastHash = '';
+// An old link to the episode explorer opens that episode's profile over the Episodes tab.
+let pendingEpisode = null;
 
 function readHash() {
   const p = new URLSearchParams(location.hash.slice(1));
   let tab = p.get('tab');
-  // Links to the old search tab land on the question list instead.
+  // Links to the old search tab land on the question list, and to the old episode explorer on the episodes.
   if (tab === 'search') tab = 'questions';
+  if (tab === 'episode') {
+    tab = 'episodes';
+    if (BY_EP.has(Number(p.get('ep')))) pendingEpisode = Number(p.get('ep'));
+  }
   state.tab = TABS.includes(tab) ? tab : 'overview';
   state.sub = SUB.has(p.get('sub')) ? p.get('sub') : '';
   state.cat = CAT.has(p.get('cat')) ? p.get('cat') : (state.sub ? SUB.get(state.sub).cat : '');
   if (state.sub && SUB.get(state.sub).cat !== state.cat) state.sub = '';
-  state.sort = SORTS[p.get('sort')] ? p.get('sort') : 'episode';
-  state.ep = BY_EP.has(Number(p.get('ep'))) ? Number(p.get('ep')) : state.ep;
-  const t = Number(p.get('t'));
-  state.t = p.has('t') && Number.isFinite(t) && t >= 0 ? t : null;
-  if ((DATA.meta.scripts || []).includes(p.get('script'))) state.script = p.get('script');
-  state.focus = 0;
-  state.play = false;
+  state.sort = SORTS[p.get('sort')] ? p.get('sort') : 'relevance';
+  state.q = (p.get('q') || '').slice(0, 120);
+  state.age = optionKeys(AGE_FILTERS).has(p.get('age')) ? p.get('age') : '';
+  state.place = optionKeys(PLACE_FILTERS).has(p.get('place')) ? p.get('place') : '';
+  state.era = optionKeys(ERA_FILTERS).has(p.get('era')) ? p.get('era') : '';
+  state.len = optionKeys(LENGTH_FILTERS).has(p.get('len')) ? p.get('len') : '';
 }
 function writeHash(push = false) {
   const p = new URLSearchParams({ tab: state.tab });
   if (FILTER_TABS.has(state.tab)) { if (state.cat) p.set('cat', state.cat); if (state.sub) p.set('sub', state.sub); }
-  if (state.tab === 'questions' && state.sort !== 'episode') p.set('sort', state.sort);
-  if (state.tab === 'episode') { p.set('ep', state.ep); if (state.t) p.set('t', Math.floor(state.t)); if (state.script !== 'roman') p.set('script', state.script); }
+  if (state.tab === 'questions') {
+    for (const key of ['q', 'age', 'place', 'era', 'len']) if (state[key]) p.set(key, state[key]);
+    if (state.sort !== 'relevance') p.set('sort', state.sort);
+  }
   const hash = `#${p}`;
   if (location.hash !== hash) history[push ? 'pushState' : 'replaceState'](null, '', hash);
   lastHash = location.hash;
@@ -166,12 +231,31 @@ function writeHash(push = false) {
 const inScope = q => (!state.cat || q.cat === state.cat) && (!state.sub || q.sub === state.sub);
 const scopedQuestions = () => QUESTIONS.filter(inScope);
 const scopeName = () => state.sub ? subName(state.sub) : state.cat ? catName(state.cat) : '';
-// A question's opening follows the transcript language: the English translation when chosen and there.
+// The Questions tab's own filters, apart from the category: each can be left out to count what it would add.
+const FILTER_TESTS = {
+  age: value => q => AGE_TEST[value](q.age),
+  len: value => q => LENGTH_TEST[value](q.length),
+  place: value => PLACE_TEST[value] || (q => regionsOf(q).includes(value)),
+  era: value => { const [from, to] = value.split('-').map(Number); return q => q.ep >= from && q.ep <= to; },
+};
+const testCache = new Map();
+function filterTest(key, value) {
+  const id = `${key}:${value}`;
+  if (!testCache.has(id)) testCache.set(id, FILTER_TESTS[key](value));
+  return testCache.get(id);
+}
+function passes(q, skip = '') {
+  for (const key of ['age', 'len', 'place', 'era']) if (key !== skip && state[key] && !filterTest(key, state[key])(q)) return false;
+  return true;
+}
+// A question's opening in Roman Urdu, as spoken, or in the English translation when chosen and there.
 const excerptOf = q => state.script === 'english' && q.excerptEn ? q.excerptEn : q.excerpt;
 function setScript(script) {
   state.script = script;
   try { localStorage.setItem('ganji-script', script); } catch (error) { /* storage unavailable */ }
 }
+const SCRIPT_NAMES = { roman: 'Roman Urdu', english: 'English' };
+const SCRIPTS = (DATA.meta.scripts || ['roman']).filter(sc => SCRIPT_NAMES[sc]);
 
 /* ---------- DOM helpers ---------- */
 function append(el, children) {
@@ -248,36 +332,33 @@ function go(tab, changes = {}) {
 const setFilter = (cat, sub = '') => navigate({ cat, sub });
 // The sidebar tree filters the current tab when it can, and opens the category page otherwise.
 const pickCategory = (cat, sub = '') => go(FILTER_TABS.has(state.tab) ? state.tab : 'categories', { cat, sub });
-function openEpisode(n, { order = 0, t = null, play = false } = {}) {
-  go('episode', { ep: n, focus: order, t, play });
-}
-// A question plays in the episode explorer, or on the radio when Settings says so.
-const playsOnRadio = () => prefs.playOn === 'radio' && radioApi;
-function openQuestion(q) {
-  if (playsOnRadio() && radioApi.playQuestion(q)) return;
-  openEpisode(q.ep, { order: q.order, t: q.start, play: true });
-}
+// The question list for a subject, or a word, with the Questions tab's other filters cleared.
+const NO_FILTERS = { q: '', age: '', place: '', era: '', len: '' };
+const browse = (cat = '', sub = '', q = '') => go('questions', { ...NO_FILTERS, cat, sub, q, sort: 'relevance' });
+// Questions and episodes open in a detail sheet over the page (see "Detail sheet" below).
+function openQuestion(q) { sheet.question(q); }
+function openEpisode(n) { sheet.episode(n); }
 
+/* Nothing plays inside the app: each answer links to its moment in the original video, on YouTube. */
 function watchUrl(ep, t) {
   const e = BY_EP.get(ep);
   if (!e || !e.video) return null;
   return `https://www.youtube.com/watch?v=${encodeURIComponent(e.video)}${t != null ? `&t=${Math.max(0, Math.floor(t))}s` : ''}`;
 }
+const EXTERNAL = 'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5';
 function youtubeLink(ep, t, label, cls = 'yt-link') {
   const url = watchUrl(ep, t);
-  return url ? h('a', { href: url, target: '_blank', rel: 'noopener', class: cls, title: 'Watch on YouTube' }, label) : null;
+  return url ? h('a', { href: url, target: '_blank', rel: 'noopener noreferrer', class: cls, title: 'Opens the original video on YouTube, in a new tab' }, label, icon(EXTERNAL)) : null;
 }
+// "Watch at 12:34" for a question; the whole episode when it has no timestamp.
+const watchLink = (q, cls = 'watch-link') => youtubeLink(q.ep, q.start, q.start == null ? 'Watch the episode' : `Watch at ${fmtClock(q.start)}`, cls);
 function episodeLink(n, label = `Episode ${n}`) {
-  return h('a', { href: `#tab=episode&ep=${n}`, on: { click: ev => { ev.preventDefault(); openEpisode(n); } } }, label);
-}
-function playButton(q) {
-  return h('button', { class: 'q-play', type: 'button', title: playsOnRadio() ? 'Play this answer on the radio' : 'Play this answer with its transcript',
-    text: q.start == null ? '▶ Episode' : `▶ ${fmtClock(q.start)}`, on: { click: () => openQuestion(q) } });
+  return h('a', { href: `#tab=episodes`, title: 'Episode details', on: { click: ev => { ev.preventDefault(); openEpisode(n); } } }, label);
 }
 function subTag(q) {
   return h('a', { class: 'tag primary', href: `#tab=questions&cat=${q.cat}&sub=${q.sub}`, style: catStyle(q.cat), title: (SUB.get(q.sub) || {}).description || '',
-    on: { click: ev => { ev.preventDefault(); go('questions', { cat: q.cat, sub: q.sub }); } } },
-  h('span', { class: 'dot' }), `${q.catName} › ${q.subName}`);
+    on: { click: ev => { ev.preventDefault(); sheet.close(); browse(q.cat, q.sub); } } },
+  h('span', { class: 'dot' }), CAT.get(q.cat)?.cluster ? q.catName : `${q.catName} › ${q.subName}`);
 }
 
 /* ---------- Tooltip ---------- */
@@ -349,28 +430,15 @@ new ResizeObserver(entries => {
 }).observe(main);
 
 /* ---------- Building blocks ---------- */
-function card({ title, subtitle, table, legend, span = 'span-12', cls = '' }) {
+// A card's takeaway, when given, says what its figure shows in one line, under the title.
+function card({ title, subtitle, legend, takeaway, span = 'span-12', cls = '' }) {
   const body = h('div', { class: 'chart' });
-  const tableBox = h('div', { class: 'table-wrap', hidden: true });
   const actions = h('div', { class: 'card-actions' });
   const el = h('section', { class: `card ${span} ${cls}`.trim() },
     h('div', { class: 'card-head' },
       h('div', { class: 'card-titles' }, h('h3', { text: title }), subtitle ? h('p', { class: 'subtitle', text: subtitle }) : null),
       actions),
-    legend || null, body, tableBox);
-  if (table) {
-    const button = h('button', { class: 'small-button', type: 'button', 'aria-pressed': 'false', text: 'Table' });
-    button.addEventListener('click', () => {
-      const on = button.getAttribute('aria-pressed') !== 'true';
-      button.setAttribute('aria-pressed', String(on));
-      button.textContent = on ? 'Chart' : 'Table';
-      body.hidden = on;
-      if (legend) legend.hidden = on;
-      tableBox.hidden = !on;
-      if (on) tableBox.replaceChildren(simpleTable(table()));
-    });
-    actions.append(button);
-  }
+    takeaway ? h('p', { class: 'takeaway' }, takeaway) : null, legend || null, body);
   return { el, body, actions };
 }
 function simpleTable({ columns, rows }) {
@@ -408,10 +476,6 @@ function segmented(label, options, value, onChange) {
   }
   return box;
 }
-const itemsTable = (label, items, format) => () => ({
-  columns: [{ label }, { label: 'Value', num: true }],
-  rows: items.map(it => [it.label, format(it.value)]),
-});
 
 /* ---------- Scales ---------- */
 function niceTicks(max, count = 4) {
@@ -624,6 +688,291 @@ function sunburst(container, { cat, sub, onPick, onBack }) {
   registerChart(draw);
 }
 
+/* ---------- Subject map: every question a dot around its subcategory, each subcategory around its category,
+   and lines between the subcategories asked about together, like a graph of linked notes. The layout is a small
+   force simulation of the 70-odd subjects alone; the questions sit in a sunflower spiral inside their subject. ---------- */
+// Subcategory pairs tagged on the same question: its subcategory and each second subject.
+const MAP_LINKS = (() => {
+  const counts = new Map();
+  for (const q of QUESTIONS) {
+    for (const code of q.also) {
+      if (code === q.sub || !SUB_COUNTS.get(code) || !SUB_COUNTS.get(q.sub)) continue;
+      const key = [q.sub, code].sort().join('|');
+      counts.set(key, (counts.get(key) || 0) + 1);
+    }
+  }
+  return [...counts.entries()].map(([key, w]) => { const [a, b] = key.split('|'); return { a, b, w }; }).sort((x, y) => y.w - x.w);
+})();
+const GOLDEN = Math.PI * (3 - Math.sqrt(5));
+const mapLayouts = new Map();
+function mapLayout(aspect) {
+  if (mapLayouts.has(aspect)) return mapLayouts.get(aspect);
+  const hubs = LIVE_CATS.map(c => ({ hub: true, key: c.id, cat: c.id, r: 2.2, x: 0, y: 0 }));
+  const subs = LIVE_CATS.flatMap(c => c.subs.map(sb => ({ key: sb.id, cat: c.id, n: SUB_COUNTS.get(sb.id), r: Math.sqrt(SUB_COUNTS.get(sb.id)) + 1.1, x: 0, y: 0 })));
+  const nodes = [...hubs, ...subs], byKey = new Map(nodes.map(n => [n.key, n]));
+  // Start the categories on an ellipse as wide as the card, with their subcategories close by.
+  const area = sum(subs.map(n => Math.PI * (n.r + 1.6) ** 2)) * 2;
+  const B = Math.sqrt(area / (Math.PI * aspect)), A = B * aspect;
+  hubs.forEach((n, i) => { const a = 2 * Math.PI * i / hubs.length - Math.PI / 2; n.x = Math.cos(a) * A * 0.6; n.y = Math.sin(a) * B * 0.6; });
+  subs.forEach((n, i) => { const hub = byKey.get(n.cat), a = i * GOLDEN; n.x = hub.x + Math.cos(a) * 5; n.y = hub.y + Math.sin(a) * 5; });
+  const springs = subs.map(n => [byKey.get(n.cat), n, 0.07])
+    .concat(MAP_LINKS.map(l => [byKey.get(l.a), byKey.get(l.b), 0.001 + 0.006 * Math.min(l.w, 8) / 8]));
+  const STEPS = 360;
+  for (let step = 0; step < STEPS; step++) {
+    const alpha = 1 - step / STEPS;
+    for (const [a, b, k] of springs) {
+      const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.01;
+      const f = (d - (a.r + b.r + 2.5)) / d * k * alpha;
+      a.x += dx * f; a.y += dy * f; b.x -= dx * f; b.y -= dy * f;
+    }
+    // No overlaps, with more room between families than within one.
+    for (let i = 0; i < nodes.length; i++) {
+      for (let j = i + 1; j < nodes.length; j++) {
+        const a = nodes[i], b = nodes[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.01;
+        const least = a.r + b.r + (a.cat === b.cat ? 1.2 : 5);
+        if (d < least) { const push = (least - d) / d / 2; a.x -= dx * push; a.y -= dy * push; b.x += dx * push; b.y += dy * push; }
+      }
+    }
+    // A pull to the middle, weaker across than down, so the map keeps the card's shape.
+    for (const n of nodes) { n.x -= n.x * 0.012 * alpha / aspect; n.y -= n.y * 0.012 * alpha * aspect; }
+  }
+  const layout = { hubs, subs, byKey };
+  mapLayouts.set(aspect, layout);
+  return layout;
+}
+// The view is kept between redraws, so the map glides from one focus to the next.
+const mapView = { k: 1, x: 0, y: 0, key: null, W: 0 };
+function subjectMap(container, actions) {
+  const view = mapView;
+  const zoomOut = h('button', { class: 'small-button', type: 'button', text: '−', title: 'Zoom out', 'aria-label': 'Zoom out' });
+  const zoomIn = h('button', { class: 'small-button', type: 'button', text: '+', title: 'Zoom in', 'aria-label': 'Zoom in' });
+  const reset = h('button', { class: 'small-button', type: 'button', text: 'Reset', title: 'Back to the starting view' });
+  actions.append(h('div', { class: 'map-zoom' }, zoomOut, zoomIn, reset));
+  let zoomAt = () => {}, ease = () => {};
+  zoomIn.addEventListener('click', () => { ease(); zoomAt(1.5); });
+  zoomOut.addEventListener('click', () => { ease(); zoomAt(1 / 1.5); });
+  reset.addEventListener('click', () => { ease(); zoomAt(0); });
+
+  function draw() {
+    const W = Math.max(300, container.clientWidth), H = W < 640 ? 440 : 580, compact = W < 640, stacked = W < 760;
+    const { hubs, subs, byKey } = mapLayout(Math.round(W / H * 10) / 10);
+    // Fit the subjects, their dots and room for the labels into the card.
+    const pad = 34, minX = Math.min(...subs.map(n => n.x - n.r)), maxX = Math.max(...subs.map(n => n.x + n.r));
+    const minY = Math.min(...subs.map(n => n.y - n.r)), maxY = Math.max(...subs.map(n => n.y + n.r));
+    // The map stretches to the card's width and height; the clusters keep their round shape at the smaller scale.
+    const kx = (W - 2 * pad) / (maxX - minX), ky = (H - 2 * pad) / (maxY - minY), k = Math.min(kx, ky);
+    const X = x => r2(pad + (x - minX) * kx), Y = y => r2(pad + (y - minY) * ky);
+    const dotR = r2(Math.max(1.3, Math.min(3.2, k * 0.36)));
+
+    const svg = s('svg', { class: compact ? 'subject-map compact' : 'subject-map', viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img',
+      'aria-label': `A map of all ${fmtInt(QUESTIONS.length)} questions, grouped by subcategory and category, with lines between subjects asked about together` });
+    const root = s('g');
+    const links = s('g', { class: 'm-links' }), clusters = s('g'), hubLayer = s('g');
+    const strongest = Math.max(1, ...MAP_LINKS.map(l => l.w));
+    for (const l of MAP_LINKS) {
+      const a = byKey.get(l.a), b = byKey.get(l.b);
+      const ax = X(a.x), ay = Y(a.y), bx = X(b.x), by = Y(b.y), mx = (ax + bx) / 2, my = (ay + by) / 2;
+      // A gentle bend, always to the same side, so crossing lines stay apart.
+      const cx = r2(mx - (by - ay) * 0.12), cy = r2(my + (bx - ax) * 0.12);
+      links.append(s('path', { class: l.w > 1 ? 'm-link' : 'm-link weak', d: `M${ax},${ay}Q${cx},${cy} ${bx},${by}`, 'data-a': l.a, 'data-b': l.b,
+        'stroke-width': r2(0.6 + 2.2 * Math.sqrt(l.w / strongest)), 'stroke-opacity': r2(0.35 + 0.5 * Math.sqrt(l.w / strongest)) }));
+    }
+    // Every name on the map, with its place and rough size, so the ones that would collide can be left out.
+    const labels = [];
+    const dots = [];
+    for (const n of subs) {
+      const sub = SUB.get(n.key), cat = CAT.get(n.cat), hub = byKey.get(n.cat);
+      const cx = X(n.x), cy = Y(n.y);
+      const g = s('g', { class: 'm-cluster', 'data-sub': n.key, 'data-cat': n.cat, style: `--cat:${cat.color}` },
+        s('circle', { class: 'm-glow', cx, cy, r: r2((n.r + 2.2) * k) }),
+        s('line', { class: 'm-spoke', x1: X(hub.x), y1: Y(hub.y), x2: cx, y2: cy }),
+        s('circle', { class: 'm-area', cx, cy, r: r2((n.r + 0.6) * k) }));
+      const list = QUESTIONS.filter(q => q.sub === n.key).sort((a, b) => a.ep - b.ep || a.order - b.order);
+      const rays = [], marks = [];
+      list.forEach((q, i) => {
+        const radius = Math.sqrt(i + 0.6) * k, angle = i * GOLDEN;
+        const x = r2(cx + Math.cos(angle) * radius), y = r2(cy + Math.sin(angle) * radius);
+        rays.push(`M${cx},${cy}L${x},${y}`);
+        marks.push(s('circle', { class: 'm-dot', cx: x, cy: y, r: dotR, 'data-q': dots.length }));
+        dots.push(q);
+      });
+      g.append(s('path', { class: 'm-ray', d: rays.join('') }), ...marks, s('circle', { class: 'm-core', cx, cy, r: 3.2 }));
+      // One-subcategory clusters carry their category's name already.
+      if (cat.subs.length > 1) {
+        const y = r2(cy + (n.r + 0.3) * k + 12), el = s('text', { class: 'm-label', x: cx, y, 'text-anchor': 'middle' }, sub.name);
+        labels.push({ el, sub: n.key, n: n.n, x: cx, y: y - 4, w: sub.name.length * 6.3 + 10, h: 15 });
+        g.append(el);
+      }
+      clusters.append(g);
+    }
+    for (const n of hubs) {
+      const cat = CAT.get(n.cat), x = X(n.x), y = Y(n.y);
+      const el = s('text', { class: 'm-hub-label', x, y: r2(y - 13), 'text-anchor': 'middle' }, cat.name);
+      labels.push({ el, cat: n.cat, hub: true, x, y: y - 17, w: cat.name.length * (compact ? 6.6 : 7.5) + 8, h: 16 });
+      hubLayer.append(s('g', { class: 'm-hub', 'data-cat': n.cat, style: `--cat:${cat.color}` },
+        s('circle', { class: 'm-halo', cx: x, cy: y, r: 15 }), s('circle', { class: 'm-hub-core', cx: x, cy: y, r: 6.5 }), el));
+    }
+    root.append(links, clusters, hubLayer);
+    svg.append(root);
+
+    // Tracing: the chosen subjects in full, the subjects they are asked about with half lit and named, the lines
+    // between them in the chosen subject's colour, and everything else as a faint backdrop. A whole category shows
+    // the pairs asked about more than once; one subcategory shows all of its pairs.
+    const groups = [...clusters.children], hubGroups = [...hubLayer.children], paths = [...links.children];
+    const selection = state.sub ? { sub: state.sub } : state.cat ? { cat: state.cat } : {};
+    let current = { main: new Set(), near: new Map() };
+    function focus({ sub, cat } = {}) {
+      const main = new Set(sub ? [sub] : cat && CAT.has(cat) ? CAT.get(cat).subs.map(sb => sb.id) : []);
+      const near = new Map(), lit = new Set();
+      MAP_LINKS.forEach((l, i) => {
+        const a = main.has(l.a), b = main.has(l.b);
+        if (!a && !b || (!sub && l.w < 2 && !(a && b))) return;
+        lit.add(i);
+        for (const [key, inside] of [[l.a, a], [l.b, b]]) if (!inside) near.set(key, (near.get(key) || 0) + l.w);
+      });
+      svg.classList.toggle('focusing', main.size > 0);
+      if (main.size) svg.style.setProperty('--focus', colorOf(sub || cat));
+      for (const g of groups) { g.classList.toggle('main', main.has(g.dataset.sub)); g.classList.toggle('near', near.has(g.dataset.sub)); }
+      const mainCats = new Set([...main].map(catOf)), nearCats = new Set([...near.keys()].map(catOf));
+      for (const g of hubGroups) { g.classList.toggle('main', mainCats.has(g.dataset.cat)); g.classList.toggle('near', !mainCats.has(g.dataset.cat) && nearCats.has(g.dataset.cat)); }
+      paths.forEach((p, i) => p.classList.toggle('on', lit.has(i)));
+      current = { main, near, mainCats, nearCats };
+      declutter();
+      return current;
+    }
+    // Names are placed in order of importance, and any that would overlap one already placed is left out (its
+    // tooltip still names it): the categories in view first, then the chosen subjects, then the ones linked to them.
+    function declutter(v = view) {
+      const { main, near, mainCats = new Set(), nearCats = new Set() } = current, focusing = main.size > 0;
+      const rank = l => l.hub ? (!focusing ? 1 : mainCats.has(l.cat) ? 0 : nearCats.has(l.cat) ? 2 : -1)
+        : focusing ? (main.has(l.sub) ? 1 : near.has(l.sub) ? 3 : -1) : (!compact && l.n >= 24 ? 2 : -1);
+      const order = labels.map(l => [l, rank(l)]).filter(([, r]) => r >= 0)
+        .sort((a, b) => a[1] - b[1] || (b[0].n || 0) - (a[0].n || 0) || (near.get(b[0].sub) || 0) - (near.get(a[0].sub) || 0));
+      const placed = [], shown = new Set();
+      for (const [l] of order) {
+        const x = v.x + l.x * v.k, y = v.y + l.y * v.k;
+        if (x < -l.w / 2 || x > W + l.w / 2 || y < 0 || y > H + 8) continue;
+        if (placed.some(b => Math.abs(b.x - x) * 2 < b.w + l.w && Math.abs(b.y - y) * 2 < b.h + l.h)) continue;
+        placed.push({ x, y, w: l.w, h: l.h });
+        shown.add(l);
+      }
+      for (const l of labels) l.el.classList.toggle('shown', shown.has(l));
+    }
+
+    // The starting view frames what is lit, beside the panel when one is open.
+    const traced = focus(selection), key = selection.sub || selection.cat || '';
+    let home = { k: 1, x: 0, y: 0 };
+    if (key) {
+      const lit = subs.filter(n => traced.main.has(n.key) || traced.near.has(n.key));
+      const x0 = Math.min(...lit.map(n => X(n.x) - n.r * k)), x1 = Math.max(...lit.map(n => X(n.x) + n.r * k));
+      const y0 = Math.min(...lit.map(n => Y(n.y) - n.r * k)), y1 = Math.max(...lit.map(n => Y(n.y) + n.r * k));
+      const left = stacked ? 0 : 336, fit = Math.max(0.6, Math.min(2.2, (W - left - 110) / (x1 - x0 || 1), (H - 64) / (y1 - y0 || 1)));
+      home = { k: fit, x: left + (W - left) / 2 - (x0 + x1) / 2 * fit, y: H / 2 - (y0 + y1) / 2 * fit + 6 };
+    }
+    const apply = () => { root.style.transform = `translate(${r2(view.x)}px, ${r2(view.y)}px) scale(${r2(view.k)})`; svg.style.setProperty('--z', view.k); };
+    ease = (ms = 500) => { root.classList.add('easing'); clearTimeout(ease.timer); ease.timer = setTimeout(() => root.classList.remove('easing'), ms); };
+    zoomAt = (factor, px = W / 2, py = H / 2) => {
+      if (!factor) Object.assign(view, home);
+      else {
+        const next = Math.min(8, view.k * factor);
+        // Zooming out past the starting view goes back to it.
+        if (factor < 1 && next <= home.k) Object.assign(view, home);
+        else { const f = next / view.k; view.x = px - (px - view.x) * f; view.y = py - (py - view.y) * f; view.k = next; }
+      }
+      apply();
+      declutter();
+    };
+    const moving = view.W === W && view.key !== key;
+    if (view.W !== W) Object.assign(view, home);
+    Object.assign(view, { key, W });
+    apply();
+    if (moving) {
+      // Glide from the previous view to this one once the new map is on screen.
+      requestAnimationFrame(() => requestAnimationFrame(() => { ease(700); Object.assign(view, home); apply(); declutter(); }));
+    } else declutter();
+
+    const toLocal = ev => { const box = svg.getBoundingClientRect(); return [(ev.clientX - box.left) * W / box.width, (ev.clientY - box.top) * H / box.height]; };
+    let drag = null, moved = false, hovered = '';
+    svg.addEventListener('pointerdown', ev => { drag = { x: ev.clientX, y: ev.clientY, vx: view.x, vy: view.y, id: ev.pointerId }; moved = false; });
+    svg.addEventListener('pointermove', ev => {
+      if (drag && (moved || Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) > 4)) {
+        if (!moved) { moved = true; svg.setPointerCapture(drag.id); svg.classList.add('dragging'); root.classList.remove('easing'); hideTip(); }
+        const box = svg.getBoundingClientRect();
+        view.x = drag.vx + (ev.clientX - drag.x) * W / box.width; view.y = drag.vy + (ev.clientY - drag.y) * H / box.height;
+        apply();
+        return;
+      }
+      const dot = ev.target.closest('.m-dot'), group = ev.target.closest('.m-cluster'), hub = ev.target.closest('.m-hub');
+      const key = group ? `sub:${group.dataset.sub}` : hub ? `cat:${hub.dataset.cat}` : '';
+      if (key !== hovered) { hovered = key; focus(group ? { sub: group.dataset.sub } : hub ? { cat: hub.dataset.cat } : selection); }
+      if (dot) {
+        const q = dots[+dot.dataset.q];
+        showTip(ev, displayTitle(q), [{ value: `Ep ${q.ep} · Q${q.order}`, label: q.subName, color: colorOf(q.cat) },
+          q.length != null ? { value: fmtDuration(q.length), label: 'answer' } : null], 'Click for its details');
+      } else if (group) {
+        const code = group.dataset.sub, n = SUB_COUNTS.get(code);
+        const near = MAP_LINKS.filter(l => l.a === code || l.b === code).slice(0, 3);
+        showTip(ev, subName(code), [{ value: fmtInt(n), label: `questions, ${fmtShare(n / QUESTIONS.length)} of all`, color: colorOf(code) },
+          ...near.map(l => ({ value: fmtInt(l.w), label: `also about ${subName(l.a === code ? l.b : l.a)}` }))], 'Click to focus on it');
+      } else if (hub) {
+        const cat = CAT.get(hub.dataset.cat);
+        showTip(ev, cat.name, [{ value: fmtInt(CAT_COUNTS.get(cat.id)), label: 'questions', color: cat.color },
+          { value: fmtInt(cat.subs.length), label: cat.subs.length === 1 ? 'group' : 'subcategories' }], 'Click to focus on it');
+      } else hideTip();
+    });
+    const end = () => { if (drag && moved) { svg.classList.remove('dragging'); declutter(); } drag = null; };
+    svg.addEventListener('pointerup', end);
+    svg.addEventListener('pointercancel', end);
+    svg.addEventListener('pointerleave', () => { if (!drag) { hovered = ''; focus(selection); hideTip(); } });
+    svg.addEventListener('click', ev => {
+      if (moved) { moved = false; return; }
+      const dot = ev.target.closest('.m-dot'), group = ev.target.closest('.m-cluster'), hub = ev.target.closest('.m-hub');
+      hideTip();
+      if (dot) openQuestion(dots[+dot.dataset.q]);
+      else if (group) setFilter(catOf(group.dataset.sub), state.sub === group.dataset.sub ? '' : group.dataset.sub);
+      else if (hub) setFilter(state.cat === hub.dataset.cat && !state.sub ? '' : hub.dataset.cat, '');
+    });
+    // Pinch on a trackpad, or Ctrl with the wheel, zooms where the pointer is; plain scrolling scrolls the page.
+    svg.addEventListener('wheel', ev => {
+      if (!ev.ctrlKey && !ev.metaKey) return;
+      ev.preventDefault();
+      zoomAt(Math.exp(-ev.deltaY * 0.01), ...toLocal(ev));
+    }, { passive: false });
+    container.replaceChildren(h('div', { class: stacked ? 'map-wrap stacked' : 'map-wrap' }, svg, key ? focusPanel(selection) : null));
+  }
+  registerChart(draw);
+}
+// The panel beside a chosen subject: its size, and the subjects it is most often asked about with. A category
+// lists the other categories its questions also touch; a subcategory, the other subcategories.
+function focusPanel({ sub, cat }) {
+  const key = sub || cat, n = sub ? SUB_COUNTS.get(sub) : CAT_COUNTS.get(cat);
+  const totals = new Map();
+  for (const l of MAP_LINKS) {
+    for (const [mine, other] of [[l.a, l.b], [l.b, l.a]]) {
+      if (sub ? mine !== sub : catOf(mine) !== cat || catOf(other) === cat) continue;
+      const to = sub ? other : catOf(other);
+      totals.set(to, (totals.get(to) || 0) + l.w);
+    }
+  }
+  const rows = [...totals.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5), top = rows.length ? rows[0][1] : 1;
+  const name = code => sub ? subName(code) : catName(code);
+  return h('aside', { class: 'map-focus', style: `--cat:${colorOf(key)}` },
+    h('div', { class: 'map-focus-head' },
+      h('span', { class: 'dot' }),
+      h('div', {}, h('div', { class: 'map-focus-name', text: name(key) }),
+        h('div', { class: 'map-focus-sub', text: `${plural(n, 'question')} · ${fmtShare(n / QUESTIONS.length)} of all${sub ? ` · ${catName(catOf(sub))}` : ''}` })),
+      h('button', { class: 'icon-button', type: 'button', text: '×', title: 'Show the whole map', 'aria-label': 'Show the whole map', on: { click: () => setFilter('', '') } })),
+    rows.length ? h('div', { class: 'map-focus-label', text: 'Most often asked with' })
+      : h('p', { class: 'map-focus-sub', text: 'Not asked about together with another subject.' }),
+    rows.map(([other, w]) => h('button', { class: 'map-focus-row', type: 'button', style: `--cat:${colorOf(other)}`, title: `Focus on ${name(other)}`,
+      on: { click: () => setFilter(catOf(other), sub ? other : '') } },
+      h('span', { class: 'dot' }), h('span', { class: 'map-focus-row-name', text: name(other) }),
+      h('span', { class: 'map-focus-bar' }, h('span', { style: `width:${Math.max(6, w / top * 100).toFixed(1)}%` })),
+      h('span', { class: 'map-focus-count', text: fmtInt(w) }))),
+    h('button', { class: 'map-focus-more', type: 'button', on: { click: () => browse(sub ? catOf(sub) : cat, sub || '') } },
+      `See the ${plural(n, 'question')}`, icon('M5 12h14M13 6l6 6-6 6')));
+}
+
 /* ---------- Stacked columns: each block of episodes split by subject ---------- */
 function stackedColumns(container, { qs, series, groupOf, selected, onPick }) {
   let shareMode = state.share;
@@ -762,11 +1111,7 @@ function episodeChart(container, cfg) {
   registerChart(draw, container);
 }
 function episodeCard(eps, spec) {
-  const table = () => ({
-    columns: [{ label: 'Episode' }, { label: spec.label, num: true }],
-    rows: eps.map(e => [String(e.n), spec.value(e) == null ? '–' : spec.format(spec.value(e))]),
-  });
-  const c = card({ title: spec.title, subtitle: spec.subtitle, table, legend: legendBar(spec.color), span: spec.span });
+  const c = card({ title: spec.title, subtitle: spec.subtitle, legend: legendBar(spec.color), span: spec.span });
   episodeChart(c.body, {
     episodes: eps, value: spec.value, format: spec.format, label: spec.label, tick: spec.tick, extra: spec.extra,
     height: spec.height, color: spec.color, onSelect: n => openEpisode(n),
@@ -852,20 +1197,22 @@ function divergingLegend(first, second) {
 }
 
 /* ---------- Heatmap ---------- */
-function heatmap(container, { rows, cols, cell, title }) {
-  const grid = h('div', { class: 'heatmap', style: `grid-template-columns:minmax(150px,max-content) repeat(${cols.length},minmax(46px,1fr))`, role: 'group', 'aria-label': title });
+function heatmap(container, { rows, cols, cell, title, colName = c => `episodes ${c.label}`, shareOf = 'of the questions in these episodes' }) {
+  // Rows share the height the card has to spare, so a grid beside a taller card fills it.
+  const grid = h('div', { class: 'heatmap', role: 'group', 'aria-label': title,
+    style: `grid-template-columns:minmax(150px,max-content) repeat(${cols.length},minmax(46px,1fr));grid-template-rows:auto repeat(${rows.length},minmax(30px,1fr))` });
   grid.append(h('div'));
   for (const c of cols) grid.append(h('div', { class: 'heat-head', text: c.label }));
   const values = rows.flatMap(r => cols.map(c => cell(r, c).share));
   const max = Math.max(0, ...values) || 1;
   for (const r of rows) {
-    grid.append(h('div', { class: 'heat-label', title: r.label, text: r.label }));
+    grid.append(h('div', { class: 'heat-label', title: r.label, style: r.color ? `--cat:${r.color}` : null }, r.color ? h('span', { class: 'dot' }) : null, h('span', { class: 'heat-name', text: r.label })));
     for (const c of cols) {
       const v = cell(r, c);
       const step = v.count ? 1 + Math.min(6, Math.floor(v.share / max * 7)) : 0;
-      const el = h('div', { class: `heat-cell s${step}`, tabindex: '0', text: v.count ? fmtPct(v.share) : '', 'aria-label': `${r.label}, episodes ${c.label}: ${fmtPct(v.share, 1)}` });
-      attachTip(el, () => [`${r.label} · episodes ${c.label}`, [
-        { value: fmtPct(v.share, 1), label: 'of the questions in these episodes' },
+      const el = h('div', { class: `heat-cell s${step}`, tabindex: '0', text: v.count ? fmtPct(v.share) : '', 'aria-label': `${r.label}, ${colName(c)}: ${fmtPct(v.share, 1)}` });
+      attachTip(el, () => [`${r.label} · ${colName(c)}`, [
+        { value: fmtPct(v.share, 1), label: shareOf },
         { value: fmtInt(v.count), label: `of ${plural(v.total, 'question')}` }]]);
       grid.append(el);
     }
@@ -905,7 +1252,7 @@ function sankey(container, { left, right, links, heads, selected = null, label }
       h('div', {},
         h('h4', {}, h('span', { class: 'dot', style: `--cat:${f.source.color}` }), f.source.label, h('span', { class: 'flow-arrow', text: '→' }),
           h('span', { class: 'dot', style: `--cat:${f.target.color}` }), f.target.label),
-        h('p', { class: 'subtitle', text: `${plural(list.length, 'question')} · newest first · click one to play its answer` })),
+        h('p', { class: 'subtitle', text: `${plural(list.length, 'question')} · newest first · click one for its details` })),
       h('button', { class: 'small-button', type: 'button', text: 'Close', on: { click: closeFlow } })), box);
     questionList(box, list, 6);
     detail.hidden = false;
@@ -1077,7 +1424,7 @@ function stripPlot(container, { rows, onPick }) {
         showTip(ev, it.q.title, [
           { value: fmtDuration(it.q.length), label: 'until the next question', color: row.color },
           { value: `Ep ${it.q.ep} · Q${it.q.order}`, label: it.q.subName },
-          { value: fmtMinutes(med), label: `median for ${row.label}` }], onPick ? 'Click to play this answer' : null);
+          { value: fmtMinutes(med), label: `median for ${row.label}` }], onPick ? 'Click for this question’s details' : null);
       });
       hit.addEventListener('pointerleave', () => { hot.setAttribute('visibility', 'hidden'); hideTip(); });
       if (onPick) hit.addEventListener('click', ev => { hideTip(); onPick(nearest(ev).q); });
@@ -1189,38 +1536,74 @@ function dataTable(container, { columns, rows, sortKey, sortDir = 'asc', pageSiz
 }
 
 /* ---------- Question cards ---------- */
-function questionCard(q) {
-  const facts = [episodeLink(q.ep), ` · Q${q.order}`];
-  if (q.length != null) facts.push(` · ${fmtDuration(q.length)} answer`);
-  if (q.age) facts.push(` · age ${q.age}`);
-  if (q.places.length) facts.push(` · ${q.places.map(i => PLACES[i].name).join(', ')}`);
-  const yt = youtubeLink(q.ep, q.start, 'YouTube ↗');
-  const el = h('article', { class: 'q-card', style: catStyle(q.cat) },
-    h('div', { class: 'q-head' }, h('h4', { class: 'q-title', text: q.title }), h('div', { class: 'q-actions' }, playButton(q))),
-    h('div', { class: 'q-meta' }, subTag(q), q.also.map(code => h('span', { class: 'tag', title: 'Also about', text: subName(code) }))),
-    h('div', { class: 'q-meta' }, facts, yt ? [' · ', yt] : null),
-    state.openings ? h('p', { class: 'q-excerpt', text: excerptOf(q) }) : null);
-  // A click anywhere on the card plays the answer, like its ▶ button; its own links keep their jobs, and selecting text does nothing.
+// The search terms, marked wherever a word starts with one.
+const escapeRe = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function highlight(text, terms) {
+  if (!terms || !terms.length || !text) return text;
+  const re = new RegExp(`(^|[^\\p{L}\\p{N}])(${terms.map(escapeRe).join('|')})`, 'giu');
+  const parts = [];
+  let last = 0;
+  text.replace(re, (match, before, word, offset) => {
+    const at = offset + before.length;
+    parts.push(text.slice(last, at), h('mark', { text: word }));
+    last = at + word.length;
+    return match;
+  });
+  parts.push(text.slice(last));
+  return parts;
+}
+// The places a question names, most precise first: its cities, then countries and regions no city already covers.
+function placeNames(q) {
+  const cities = q.cities.map(i => CITIES[i]);
+  const places = q.places.map(i => PLACES[i].name).filter(name => !cities.some(c => name.includes(c.name) || name.includes(c.country)));
+  return [...new Set([...cities.map(c => c.name), ...places])];
+}
+// Answer length as a bar on one scale for every card: a full bar is 30 minutes or more.
+const LENGTH_SCALE = 30 * 60;
+function lengthMeter(q) {
+  if (q.length == null) return h('span', { class: 'q-len muted', text: 'Untimed' });
+  return h('span', { class: 'q-len', title: `${fmtDuration(q.length)} until the next question` },
+    h('span', { class: 'q-len-track', 'aria-hidden': 'true' }, h('span', { style: `width:${Math.max(4, Math.min(100, q.length / LENGTH_SCALE * 100)).toFixed(1)}%` })),
+    fmtDuration(q.length));
+}
+function questionCard(q, terms = null) {
+  const who = [q.age ? `Age ${q.age}` : null, ...placeNames(q)].slice(0, 4);
+  const comment = isComment(q);
+  const el = h('article', { class: comment ? 'q-card comment-card' : 'q-card', style: catStyle(q.cat), tabindex: '0', 'aria-label': `${displayTitle(q)}. Episode ${q.ep}, segment ${q.order}. Open details.` },
+    h('div', { class: 'q-top' },
+      h('span', { class: 'q-where' }, episodeLink(q.ep, `Ep ${q.ep}`), h('span', { text: ` · Q${q.order}` })),
+      lengthMeter(q)),
+    h('h4', { class: 'q-title' }, highlight(displayTitle(q), terms)),
+    comment ? h('div', { class: 'comment-source' }, icon(YOUTUBE), h('span', { text: 'Viewers’ comments and Super Chats from YouTube, read out on the show' }))
+      : h('div', { class: 'q-meta' }, subTag(q), q.also.map(code => h('span', { class: 'tag', title: 'Also about', text: subName(code) }))),
+    state.openings && excerptOf(q) ? h('p', { class: comment ? 'q-excerpt comment-quote' : 'q-excerpt' }, highlight(excerptOf(q), terms)) : null,
+    h('div', { class: 'q-foot' },
+      h('span', { class: 'q-who', text: who.join(' · ') }),
+      h('span', { class: 'q-actions' },
+        h('button', { class: 'link-button', type: 'button', text: 'Details', on: { click: () => openQuestion(q) } }),
+        watchLink(q))));
+  // A click or Enter anywhere on the card opens its details; its own links keep their jobs, and selecting text does nothing.
   el.addEventListener('click', ev => {
     if (ev.target.closest('a, button') || String(window.getSelection())) return;
     openQuestion(q);
   });
+  el.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target === el) openQuestion(q); });
   return el;
 }
-function questionList(container, list, pageSize = 24) {
+function questionList(container, list, pageSize = 24, { terms = null, empty = 'No questions in this selection. Clear the filter to see them all.' } = {}) {
   let shown = 0;
   const box = h('div', { class: 'q-list' });
   const count = h('span');
   const more = h('button', { class: 'small-button', type: 'button' });
   const showMore = () => {
-    for (const q of list.slice(shown, shown + pageSize)) box.append(questionCard(q));
+    for (const q of list.slice(shown, shown + pageSize)) box.append(questionCard(q, terms));
     shown = Math.min(list.length, shown + pageSize);
     count.textContent = list.length ? `Showing ${fmtInt(shown)} of ${plural(list.length, 'question')}` : '';
     more.textContent = `Show ${fmtInt(Math.min(pageSize, list.length - shown))} more`;
     more.hidden = shown >= list.length;
   };
   more.addEventListener('click', showMore);
-  container.replaceChildren(list.length ? box : h('p', { class: 'notice' }, 'No questions in this selection. Clear the filter to see them all.'), h('div', { class: 'list-footer' }, count, more));
+  container.replaceChildren(list.length ? box : h('p', { class: 'notice' }, empty), h('div', { class: 'list-footer' }, count, more));
   showMore();
 }
 
@@ -1324,9 +1707,7 @@ function answerCard(key, span) {
   const c = card({ title: 'What the answers talk about', subtitle: 'Words that set these answers apart, in the English translation · share of answers using each', span,
     legend: items.length ? h('div', { class: 'legend' },
       h('span', {}, h('span', { class: 'key-rect', style: `background:${colorOf(key)}` }), `These ${plural(group.answers, 'answer')}`),
-      h('span', {}, h('span', { class: 'key-tick' }), 'All other answers')) : null,
-    table: items.length ? () => ({ columns: [{ label: 'Word' }, { label: 'These answers', num: true }, { label: 'Other answers', num: true }, { label: 'Uses', num: true }],
-      rows: group.words.map(([word, inside, outside, uses]) => [word, fmtPct(inside / group.answers), fmtPct(outside / group.versus), fmtInt(uses)]) }) : null });
+      h('span', {}, h('span', { class: 'key-tick' }), 'All other answers')) : null });
   if (items.length) barList(c.body, { items: items.slice(0, 10), format: v => fmtPct(v), valueLabel: 'of these answers' });
   else c.body.append(h('p', { class: 'muted', text: group ? 'No word stands out clearly in these answers.' : 'Too few answers here to compare.' }));
   return c.el;
@@ -1360,7 +1741,7 @@ function findings(qs) {
       down.value < 0 ? [' and ', strong(down.label), ` shrank the most (${fmtPct(down.a)} → ${fmtPct(down.b)})`] : '', '.']);
   }
   if (!state.sub) {
-    const groups = (state.cat ? subItems(qs, state.cat) : categoryItems(qs).filter(c => c.key !== 'other')).map(it => {
+    const groups = (state.cat ? subItems(qs, state.cat) : categoryItems(qs).filter(c => c.key !== 'other' && !CAT.get(c.key).cluster)).map(it => {
       const lengths = qs.filter(q => (state.cat ? q.sub : q.cat) === it.key && q.length != null).map(q => q.length);
       return { label: it.label, n: lengths.length, med: median(lengths) };
     }).filter(g => g.n >= 5).sort((a, b) => b.med - a.med);
@@ -1392,7 +1773,7 @@ function findings(qs) {
   const answered = qs.filter(q => q.length != null);
   if (answered.length) {
     const top = answered.reduce((a, b) => b.length > a.length ? b : a);
-    items.push(['The longest single answer: ', h('a', { href: `#tab=episode&ep=${top.ep}`, on: { click: ev => { ev.preventDefault(); openQuestion(top); } } }, `“${top.title}”`),
+    items.push(['The longest single answer: ', h('a', { href: '#tab=questions', on: { click: ev => { ev.preventDefault(); openQuestion(top); } } }, `“${top.title}”`),
       ` (episode ${top.ep}), ${fmtDuration(top.length)}.`]);
   }
   return h('ul', { class: 'findings' }, items.map(parts => h('li', {}, parts)));
@@ -1405,7 +1786,6 @@ const SECTIONS = {
   questions: { label: 'Questions', icon: 'M4 5h16v11H9l-5 4zM8 9h8M8 12h5' },
   insights: { label: 'Insights', icon: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2v.2h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z' },
   episodes: { label: 'Episodes', icon: 'M4 20v-9M9.3 20V5M14.6 20v-6M20 20V8' },
-  episode: { label: 'Episode explorer', icon: 'M3 5h18v14H3zM10 9v6l5-3z' },
   about: { label: 'About', icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8v.01' },
 };
 const navBox = document.getElementById('nav');
@@ -1421,20 +1801,26 @@ for (const tab of TABS) {
   navBox.append(tab === 'categories' ? h('div', { class: 'nav-group' }, h('div', { class: 'nav-row' }, item, treeToggle), treeBody) : item);
 }
 const openCats = new Set();
-let treeCat = '';
 function setTreeOpen(open) {
   treeToggle.setAttribute('aria-expanded', String(open));
   treeBody.hidden = !open;
 }
+// The categories show whenever the sidebar has room for them, unless the reader opened or closed them on this
+// visit; their subcategories stay folded until a category's arrow opens them.
+let treeChoice = null;
+function fitTree() {
+  if (treeChoice != null || openCats.size) { setTreeOpen(treeChoice ?? true); return; }
+  setTreeOpen(true);
+  const rail = document.getElementById('rail');
+  if (navBox.scrollHeight > navBox.clientHeight + 1 || rail.scrollHeight > rail.clientHeight + 1) setTreeOpen(false);
+}
 treeToggle.addEventListener('click', () => {
-  const open = treeToggle.getAttribute('aria-expanded') !== 'true';
-  setTreeOpen(open);
-  try { localStorage.setItem('ganji-tree', open ? 'open' : 'closed'); } catch (error) { /* storage unavailable */ }
+  treeChoice = treeToggle.getAttribute('aria-expanded') !== 'true';
+  setTreeOpen(treeChoice);
 });
-try { setTreeOpen(localStorage.getItem('ganji-tree') !== 'closed'); } catch (error) { setTreeOpen(true); }
+try { localStorage.removeItem('ganji-tree'); } catch (error) { /* storage unavailable */ }
+window.addEventListener('resize', debounce(fitTree, 150));
 function renderTree() {
-  if (state.cat && state.cat !== treeCat) openCats.add(state.cat);
-  treeCat = state.cat;
   const filtering = FILTER_TABS.has(state.tab);
   const all = h('button', { class: 'tree-row tree-all', type: 'button', style: '--cat:var(--ink-soft)', 'aria-current': filtering && !state.cat ? 'true' : null,
     on: { click: () => pickCategory('') } },
@@ -1456,6 +1842,7 @@ function renderTree() {
     return h('div', { class: 'tree-item' }, toggle, row, subs);
   });
   treeBody.replaceChildren(all, ...items);
+  fitTree();
 }
 
 // The theme is picked in Settings (see the end of this file) and kept for the next visit.
@@ -1490,7 +1877,7 @@ function closeRail() {
 menuButton.addEventListener('click', () => rail.classList.contains('open') ? closeRail() : openRail());
 scrim.addEventListener('click', closeRail);
 document.getElementById('rail-close').addEventListener('click', () => { closeRail(); menuButton.focus(); });
-document.addEventListener('keydown', ev => { if (ev.key === 'Escape') { hideTip(); closeRail(); } });
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape') { hideTip(); if (!sheet.isOpen()) closeRail(); } });
 
 /* ---------- Top bar: page title and active filter ---------- */
 const pageTitle = document.getElementById('page-title');
@@ -1498,14 +1885,10 @@ const pageSub = document.getElementById('page-sub');
 const chipBox = document.getElementById('filter-chip');
 const SUBTITLES = {
   overview: () => `${fmtInt(QUESTIONS.length)} viewer questions from ${fmtInt(EPISODES.length)} episodes, in ${TOPICS.length} categories and ${SUBTOPIC_COUNT} subcategories`,
-  categories: () => state.cat ? CAT.get(state.cat).description : 'How the questions are grouped, and how each subject changed over the years',
-  questions: () => 'Every question, by category, with its answer one click away',
-  insights: () => 'Answer lengths, ages, places, words and the subjects on the rise',
-  episodes: () => 'Length, pace and questions for every episode',
-  episode: () => {
-    const e = BY_EP.get(state.ep);
-    return e ? `Episode ${e.n} · ${fmtDuration(e.duration)} · ${plural(e.questions, 'question')}` : '';
-  },
+  categories: () => state.cat ? 'One category in detail: its subcategories, trends, connections and questions' : 'How the questions are grouped, and how each subject changed over the years',
+  questions: () => `Search and filter all ${fmtInt(QUESTIONS.length)} questions, see what a selection has in common, and open any one for its details`,
+  insights: () => 'Where the answer time goes, who asks, the places they mention and what is changing',
+  episodes: () => 'Length, pace and subjects of every episode · click one for its profile',
   about: () => 'What this app shows, how to use it, and how the data was made',
 };
 function updateChrome() {
@@ -1513,10 +1896,10 @@ function updateChrome() {
     if (tab === state.tab) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
   }
-  const title = state.tab === 'categories' && state.cat ? catName(state.cat) : SECTIONS[state.tab].label;
-  pageTitle.textContent = title;
+  // The bar names the section; a category's own name and description head its page below.
+  pageTitle.textContent = SECTIONS[state.tab].label;
   pageSub.textContent = SUBTITLES[state.tab]();
-  document.title = `${title} · Ask Ganji Swag Analytics`;
+  document.title = `${state.tab === 'categories' && state.cat ? catName(state.cat) : SECTIONS[state.tab].label} · Ask Ganji Swag Analytics`;
   chipBox.replaceChildren();
   if (FILTER_TABS.has(state.tab) && state.cat && state.tab !== 'categories') {
     chipBox.append(h('span', { class: 'filter-chip', style: catStyle(state.cat) },
@@ -1533,16 +1916,25 @@ function renderOverview(panel) {
   const scope = scopeName();
   const ages = qs.map(q => q.age).filter(Boolean);
 
-  const donutRows = () => ({
-    columns: [{ label: 'Category' }, { label: 'Subcategory' }, { label: 'Questions', num: true }, { label: 'Share', num: true }],
-    rows: (cat ? [cat] : LIVE_CATS).flatMap(c => c.subs.map((sb, i) => [i ? '' : c.name, sb.name, fmtInt(SUB_COUNTS.get(sb.id)), fmtShare(SUB_COUNTS.get(sb.id) / (cat ? CAT_COUNTS.get(c.id) : QUESTIONS.length))])),
-  });
   const donut = card({ title: cat ? `Inside ${cat.name}` : 'What viewers ask about',
-    subtitle: cat ? 'Subcategories by number of questions · click one to filter, or the centre to go back' : 'Categories in the inner ring, their subcategories outside · click a slice or a row to zoom in',
-    table: donutRows });
+    subtitle: cat ? 'Subcategories by number of questions · click one to filter, or the centre to go back' : 'Categories in the inner ring, their subcategories outside · click a slice or a row to zoom in' });
   if (cat) donut.actions.prepend(h('button', { class: 'small-button', type: 'button', text: '← All categories', on: { click: () => setFilter('', '') } }));
   sunburst(donut.body, { cat: state.cat, sub: state.sub, onPick: (c, sb) => setFilter(c, sb), onBack: () => setFilter('', '') });
   panel.append(donut.el);
+
+  // The map of every question: what each subject is asked about with.
+  const across = MAP_LINKS.filter(l => catOf(l.a) !== catOf(l.b));
+  const touching = QUESTIONS.filter(q => q.also.length).length;
+  const map = card({ title: 'How the questions connect',
+    subtitle: 'Each dot is a question, grouped by subcategory around its category · lines join subjects asked about together · hover to trace, click to focus, drag to move, pinch or Ctrl+scroll to zoom',
+    legend: h('div', { class: 'legend' },
+      h('span', {}, h('span', { class: 'key-dot' }), 'A question'),
+      h('span', {}, h('span', { class: 'key-hub' }), 'A category'),
+      h('span', {}, h('span', { class: 'key-link' }), 'Asked about together; thicker is more often')),
+    takeaway: across.length ? [strong(fmtPct(touching / QUESTIONS.length)), ' of questions touch a second subject. The strongest link across categories is ',
+      strong(subName(across[0].a)), ' with ', strong(subName(across[0].b)), ` (${plural(across[0].w, 'question')}).`] : null });
+  subjectMap(map.body, map.actions);
+  panel.append(map.el);
 
   const series = cat ? cat.subs.map(sb => ({ key: sb.id, label: sb.name, color: sb.tone, shade: 1 }))
     : LIVE_CATS.map(c => ({ key: c.id, label: c.name, color: c.color, shade: 1 }));
@@ -1551,10 +1943,7 @@ function renderOverview(panel) {
   const groupOf = cat ? q => q.sub : q => q.cat;
   const trend = card({ title: cat ? `${cat.name} over time` : 'Subjects over time',
     subtitle: `Questions in each block of ${Math.ceil(EPISODES.length / blocks.length)} episodes · click a band to filter`, span: 'span-7', legend: seriesLegend(series),
-    table: () => ({
-      columns: [{ label: 'Episodes' }].concat(series.map(sr => ({ label: sr.label, num: true }))),
-      rows: blocks.map(b => { const list = pool.filter(q => q.ep >= b.from && q.ep <= b.to), counts = countBy(list, groupOf); return [b.label].concat(series.map(sr => fmtInt(counts.get(sr.key) || 0))); }),
-    }) });
+  });
   const stacked = stackedColumns(trend.body, { qs: pool, series, groupOf, selected: state.sub || null,
     onPick: key => cat ? setFilter(cat.id, state.sub === key ? '' : key) : setFilter(key, '') });
   trend.actions.prepend(segmented('Measure', [['Share', true], ['Count', false]], state.share, on => { state.share = on; stacked.setShare(on); }));
@@ -1571,8 +1960,8 @@ function renderOverview(panel) {
 
   const top = cat ? null : subItems(qs).slice(0, 10);
   const second = cat
-    ? card({ title: 'Often comes with', subtitle: 'Other categories tagged on the same questions · click to switch', span: 'span-4', table: itemsTable('Category', pairItems(qs, cat.id), fmtInt) })
-    : card({ title: 'Most common subcategories', subtitle: 'Across every category · click to filter', span: 'span-4', table: itemsTable('Subcategory', subItems(qs), fmtInt) });
+    ? card({ title: 'Often comes with', subtitle: 'Other categories tagged on the same questions · click to switch', span: 'span-4' })
+    : card({ title: 'Most common subcategories', subtitle: 'Across every category · click to filter', span: 'span-4' });
   if (cat) barList(second.body, { items: pairItems(qs, cat.id).slice(0, 10), format: fmtInt, valueLabel: 'questions in both', onSelect: key => setFilter(key, '') });
   else barList(second.body, { items: top, format: fmtInt, valueLabel: 'questions', onSelect: key => setFilter(SUB.get(key).cat, key) });
 
@@ -1580,12 +1969,11 @@ function renderOverview(panel) {
   const movers = shifts.length > 12 ? shifts.slice(0, 6).concat(shifts.slice(-6)) : shifts;
   const { firstLabel, secondLabel } = halves(EPISODES);
   const change = card({ title: 'Rising and falling', subtitle: `Change in share of ${cat ? `${cat.name} questions` : 'questions'}, ${firstLabel} vs ${secondLabel}`, span: 'span-4',
-    legend: divergingLegend(firstLabel, secondLabel),
-    table: () => ({ columns: [{ label: 'Subject' }, { label: 'First half', num: true }, { label: 'Second half', num: true }, { label: 'Change', num: true }], rows: shifts.map(it => [it.label, fmtPct(it.a, 1), fmtPct(it.b, 1), fmtPoints(it.value)]) }) });
+    legend: divergingLegend(firstLabel, secondLabel) });
   divergingBars(change.body, { items: movers, onSelect: key => cat ? setFilter(cat.id, key) : setFilter(key, '') });
 
   const ageList = ageItems(qs);
-  const agesCard = card({ title: 'How old are the askers?', subtitle: ages.length ? `${plural(ages.length, 'question')} state an age · median ${median(ages)}` : 'No ages stated in these questions', span: 'span-4', table: itemsTable('Age', ageList, fmtInt) });
+  const agesCard = card({ title: 'How old are the askers?', subtitle: ages.length ? `${plural(ages.length, 'question')} state an age · median ${median(ages)}` : 'No ages stated in these questions', span: 'span-4' });
   ordinalColumns(agesCard.body, { items: ageList, format: fmtInt, label: 'questions', height: 250 });
   panel.append(second.el, change.el, agesCard.el);
 }
@@ -1602,19 +1990,14 @@ function bandsOf(qs, pairOf) {
   }
   return [...groups.entries()].map(([pair, questions]) => ({ pair: pair.split('>'), value: questions.length, questions })).sort((a, b) => b.value - a.value);
 }
-// In a Sankey's table, a band's count lists its questions under the chart, as clicking the band does.
-const bandButton = (chart, l) => h('button', { class: 'link-button', type: 'button', text: fmtInt(l.value), title: 'List these questions under the chart',
-  on: { click: () => chart.openFlow(l.from, l.to) } });
 // The questions that also touch a second category, from their main category to that one.
 function connectionsCard() {
   const links = bandsOf(QUESTIONS, q => q.alsoCats.map(other => `${q.cat}>${other}`)).map(l => ({ ...l, from: `from:${l.pair[0]}`, to: `to:${l.pair[1]}` }));
   const total = sum(links.map(l => l.value));
   const node = (end, c) => ({ key: `${end}:${c.id}`, label: c.name, color: c.color, note: c.description, hint: 'Click to open this category',
     onPick: () => go('categories', { cat: c.id, sub: '' }) });
-  const flows = card({ title: 'How subjects connect', subtitle: `The ${plural(total, 'question')} that also touch a second category, from their main category to the other · click a band to list its questions, or a category to open it`,
-    table: () => ({ columns: [{ label: 'Main category' }, { label: 'Also about' }, { label: 'Questions', num: true }, { label: 'Of its questions', num: true }],
-      rows: links.map(l => [catName(l.pair[0]), catName(l.pair[1]), bandButton(chart, l), fmtShare(l.value / CAT_COUNTS.get(l.pair[0]))]) }) });
-  const chart = sankey(flows.body, { left: LIVE_CATS.map(c => node('from', c)), right: LIVE_CATS.map(c => node('to', c)), links,
+  const flows = card({ title: 'How subjects connect', subtitle: `The ${plural(total, 'question')} that also touch a second category, from their main category to the other · click a band to list its questions, or a category to open it` });
+  sankey(flows.body, { left: LIVE_CATS.map(c => node('from', c)), right: LIVE_CATS.map(c => node('to', c)), links,
     heads: ['Main category', 'Also about'], label: 'Questions by main category and the second category they touch' });
   return flows.el;
 }
@@ -1629,10 +2012,8 @@ function secondSubjectsCard(cat, inCat) {
     .concat([{ key: 'same', label: `Another ${cat.name} subject`, color: cat.color, note: `Tagged with a second subcategory of ${cat.name}`, pinned: true },
       { key: 'none', label: 'No second subject', color: 'var(--muted)', note: 'Questions about this subject alone', pinned: true }]);
   const toName = key => right.find(n => n.key === key).label;
-  const flows = card({ title: 'Subcategories and second subjects', subtitle: 'Each band is a group of questions, from their subcategory to the other subject they also touch · click a band to list its questions, or either side to go there',
-    table: () => ({ columns: [{ label: 'Subcategory' }, { label: 'Also about' }, { label: 'Questions', num: true }, { label: 'Of the subcategory', num: true }],
-      rows: links.map(l => [subName(l.from), toName(l.to), bandButton(chart, l), fmtShare(l.value / SUB_COUNTS.get(l.from))]) }) });
-  const chart = sankey(flows.body, { left, right, links, heads: ['Subcategory', 'Also about'], selected: state.sub || null, label: `${cat.name} questions by subcategory and second subject` });
+  const flows = card({ title: 'Subcategories and second subjects', subtitle: 'Each band is a group of questions, from their subcategory to the other subject they also touch · click a band to list its questions, or either side to go there' });
+  sankey(flows.body, { left, right, links, heads: ['Subcategory', 'Also about'], selected: state.sub || null, label: `${cat.name} questions by subcategory and second subject` });
   return flows.el;
 }
 function categoryCard(cat, eraList) {
@@ -1677,7 +2058,7 @@ function renderCategoryDetail(panel) {
       h('div', {}, h('h2', { text: sub ? sub.name : cat.name }), h('p', { text: sub ? sub.description : cat.description }),
         h('p', { class: 'detail-facts', text: facts.filter(Boolean).join(' · ') })))));
 
-  const subsCard = card({ title: 'Subcategories', subtitle: 'Click one to narrow this page', span: 'span-5', table: itemsTable('Subcategory', subItems(inCat, cat.id), fmtInt) });
+  const subsCard = card({ title: 'Subcategories', subtitle: 'Click one to narrow this page', span: 'span-5' });
   barList(subsCard.body, { items: subItems(inCat, cat.id), format: fmtInt, valueLabel: 'questions', selected: state.sub, onSelect: key => setFilter(cat.id, state.sub === key ? '' : key) });
   const counts = countBy(qs, q => q.ep);
   panel.append(subsCard.el, episodeCard(EPISODES, {
@@ -1694,8 +2075,7 @@ function renderCategoryDetail(panel) {
       const list = lists.get(c.key), count = list.filter(q => q.sub === r.key).length;
       return { count, total: list.length, share: list.length ? count / list.length : 0 };
     };
-    const heat = card({ title: `What ${cat.name} questions were about, over time`, subtitle: 'Share of the category’s questions in each block of episodes',
-      table: () => ({ columns: [{ label: 'Subcategory' }].concat(cols.map(c => ({ label: `Ep ${c.label}`, num: true }))), rows: rows.map(r => [r.label].concat(cols.map(c => fmtPct(cell(r, c).share, 1)))) }) });
+    const heat = card({ title: `What ${cat.name} questions were about, over time`, subtitle: 'Share of the category’s questions in each block of episodes' });
     heatmap(heat.body, { rows, cols, cell, title: 'Share of the category’s questions by block of episodes' });
     panel.append(heat.el);
   }
@@ -1706,140 +2086,390 @@ function renderCategoryDetail(panel) {
   if (DATA.answerWords) pairCard = { el: answerCard(sub ? sub.id : cat.id, 'span-4') };
   else {
     const pairs = pairItems(qs, cat.id);
-    pairCard = card({ title: 'Often comes with', subtitle: 'Other categories tagged on the same questions', span: 'span-4', table: itemsTable('Category', pairs, fmtInt) });
+    pairCard = card({ title: 'Often comes with', subtitle: 'Other categories tagged on the same questions', span: 'span-4' });
     barList(pairCard.body, { items: pairs.slice(0, 8), format: fmtInt, valueLabel: 'questions in both', onSelect: key => go('categories', { cat: key, sub: '' }) });
   }
   const words = wordItems(qs);
-  const wordCard = card({ title: 'Words in these questions', subtitle: 'Most frequent words in the question titles', span: 'span-4', table: itemsTable('Word', words.slice(0, 30), fmtInt) });
+  const wordCard = card({ title: 'Words in these questions', subtitle: 'Most frequent words in the question titles', span: 'span-4' });
   barList(wordCard.body, { items: words.slice(0, 10), format: fmtInt, valueLabel: 'titles' });
   const ageList = ageItems(qs);
-  const agesCard = card({ title: 'Asker ages', subtitle: ages.length ? `${plural(ages.length, 'question')} state an age` : 'No ages stated', span: 'span-4', table: itemsTable('Age', ageList, fmtInt) });
+  const agesCard = card({ title: 'Asker ages', subtitle: ages.length ? `${plural(ages.length, 'question')} state an age` : 'No ages stated', span: 'span-4' });
   ordinalColumns(agesCard.body, { items: ageList, format: fmtInt, label: 'questions', height: 250 });
   panel.append(pairCard.el, wordCard.el, agesCard.el);
 
-  const list = card({ title: plural(qs.length, 'question'), subtitle: 'Newest first · ▶ plays the answer with its transcript' });
+  const list = card({ title: plural(qs.length, 'question'), subtitle: 'Newest first · click one for its details, or watch the answer on YouTube' });
+  list.actions.append(h('button', { class: 'small-button', type: 'button', text: 'Search these →', on: { click: () => browse(cat.id, state.sub) } }));
   questionList(list.body, qs.slice().sort(SORTS.newest.compare), 16);
   panel.append(list.el);
 }
 
-/* ---------- Questions explorer ---------- */
+/* ---------- Questions explorer ----------
+   A search over titles, subjects, places and openings; filters for the subject, the asker's age, the place named,
+   the era and the answer's length, each option showing how many questions it would leave; a summary of what the
+   selection has in common; and the questions themselves, each opening its details or its moment on YouTube. */
+const SEARCH_ICON = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4.2-4.2';
+const SHUFFLE_ICON = 'M16 4h4v4M4 20 20 4M20 16v4h-4M14.5 14.5 20 20M4 4l5 5';
+const ALL_LENGTHS = QUESTIONS.map(q => q.length).filter(v => v != null).sort((a, b) => a - b);
+const MEDIAN_LENGTH = median(ALL_LENGTHS);
+const facetLabel = { age: 'Asker’s age', place: 'Place named', era: 'When', len: 'Answer length' };
+const facetOptions = { age: AGE_FILTERS, place: PLACE_FILTERS, era: ERA_FILTERS, len: LENGTH_FILTERS };
+// The most frequent title words, leaving out a word that only extends one already listed (pakistani after pakistan):
+// a search for the shorter one finds both.
+function distinctWords(items, count) {
+  const kept = [];
+  for (const it of items) {
+    if (kept.some(k => (it.key.startsWith(k.key) || k.key.startsWith(it.key)) && Math.abs(it.key.length - k.key.length) <= 2)) continue;
+    kept.push(it);
+    if (kept.length === count) break;
+  }
+  return kept;
+}
+// How a typical answer here compares with all answers, in words.
+function lengthVersus(value) {
+  if (value == null || MEDIAN_LENGTH == null) return '';
+  const diff = value - MEDIAN_LENGTH;
+  return Math.abs(diff) < 45 ? 'about the usual length' : `${fmtDuration(Math.abs(diff))} ${diff > 0 ? 'longer' : 'shorter'} than usual`;
+}
+// Share of each block of episodes' questions in a selection, as a row of small columns.
+function eraColumns(list, whole) {
+  const box = h('div', { class: 'era-cols', role: 'img', 'aria-label': 'Questions in each block of episodes' });
+  const cells = ERAS.map(era => {
+    const all = QUESTIONS.filter(q => q.ep >= era.from && q.ep <= era.to).length;
+    const n = list.filter(q => q.ep >= era.from && q.ep <= era.to).length;
+    return { era, n, all, value: whole ? n : all ? n / all : 0 };
+  });
+  const max = Math.max(...cells.map(c => c.value)) || 1;
+  const peak = cells.reduce((a, b) => b.value > a.value ? b : a);
+  for (const c of cells) {
+    const col = h('div', { class: c === peak && c.value ? 'era-col peak' : 'era-col', tabindex: '0' },
+      h('span', { class: 'era-bar' }, h('span', { style: `height:${Math.max(c.n ? 4 : 0, c.value / max * 100).toFixed(1)}%` })),
+      h('span', { class: 'era-label', text: String(c.era.from) }));
+    attachTip(col, () => [`Episodes ${c.era.label}`, [
+      { value: fmtInt(c.n), label: whole ? 'questions' : 'questions in this selection', color: 'var(--acc)' },
+      whole ? null : { value: fmtShare(c.n / (c.all || 1)), label: `of the ${fmtInt(c.all)} asked in these episodes` }]]);
+    box.append(col);
+  }
+  return { box, peak };
+}
 function renderQuestions(panel) {
-  const inCat = state.cat ? QUESTIONS.filter(q => q.cat === state.cat) : QUESTIONS;
-  const controls = card({ title: 'Browse questions', subtitle: 'Choose a category and an order · ▶ plays an answer in the episode explorer' });
-  const sort = h('select', { class: 'select', 'aria-label': 'Sort questions' }, Object.entries(SORTS).map(([key, it]) => h('option', { value: key, text: it.label })));
-  sort.value = state.sort;
+  // The search: as you type, the list, the counts and the summary follow, and the address keeps the words.
+  const input = h('input', { class: 'search-input', type: 'search', value: state.q, autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'search',
+    placeholder: 'Search titles, subjects, places and openings: try “Canada”, “rishta” or “in-laws”', 'aria-label': `Search the ${fmtInt(QUESTIONS.length)} questions` });
+  const surprise = h('button', { class: 'ghost-button surprise', type: 'button', title: 'Open a random question from this selection' }, icon(SHUFFLE_ICON), h('span', { text: 'Surprise me' }));
+  const popular = distinctWords(wordItems(QUESTIONS), 12);
+  panel.append(h('section', { class: 'search-hero span-12' },
+    h('div', { class: 'search-row' }, h('div', { class: 'search-field' }, h('span', { class: 'search-icon', 'aria-hidden': 'true' }, icon(SEARCH_ICON)), input), surprise),
+    h('div', { class: 'popular' }, h('span', { class: 'popular-label', text: 'Most asked about' }),
+      popular.map(it => h('button', { class: 'chip chip-small', type: 'button', title: `In ${plural(it.value, 'title')}`, text: it.key, on: { click: () => setQuery(it.key) } })))));
+
+  // Filters: the subject as chips, the rest as menus; every option says how many questions it would leave.
+  const catRow = h('div', { class: 'chips' }), subRow = h('div', { class: 'chips' });
+  const subWrap = h('div', { class: 'chip-row' }, h('span', { class: 'chips-label', text: 'Subcategory' }), subRow);
+  // Each menu shows as a box with its name over the choice and its count; the native menu lies over it, unseen.
+  const selects = {};
+  const facets = h('div', { class: 'facets' }, Object.keys(facetLabel).map(key => {
+    const select = h('select', { class: 'facet-select', 'aria-label': facetLabel[key], on: { change: () => { state[key] = select.value; commit(true); } } },
+      facetOptions[key].map(([value, text]) => h('option', { value, text })));
+    const text = h('span', { class: 'facet-text' }), count = h('span', { class: 'facet-count' });
+    const box = h('label', { class: 'facet' }, h('span', { class: 'facet-label', text: facetLabel[key] }),
+      h('span', { class: 'facet-value' }, text, count), h('span', { class: 'chevron', 'aria-hidden': 'true' }), select);
+    selects[key] = { select, text, count, box };
+    return box;
+  }));
+  const clear = h('button', { class: 'small-button', type: 'button', text: 'Clear all', on: { click: () => { Object.assign(state, NO_FILTERS, { cat: '', sub: '' }); input.value = ''; commit(true, true); } } });
+  const filters = card({ title: 'Filter', subtitle: 'Every option shows how many questions it would leave' });
+  filters.actions.append(clear);
+  append(filters.body, [
+    h('div', { class: 'chip-row first' }, h('span', { class: 'chips-label', text: 'Category' }), catRow),
+    subWrap,
+    h('div', { class: 'chip-row facet-row' }, h('span', { class: 'chips-label', text: 'Narrow down' }), facets)]);
+  panel.append(filters.el);
+
+  // What the selection has in common: headline figures, when it was asked, its subjects and its words.
+  const summary = card({ title: 'What these questions have in common', subtitle: '…' });
+  panel.append(summary.el);
+
+  // The questions.
+  const sort = h('select', { class: 'select', 'aria-label': 'Order of the questions' }, Object.entries(SORTS).map(([key, it]) => h('option', { value: key, text: it.label })));
   const openings = h('input', { type: 'checkbox', checked: state.openings });
-  // The openings in Roman Urdu or the English translation, the same choice as the episode transcript.
-  const language = SCRIPTS.length > 1 ? segmented('Language of the openings', SCRIPTS.map(script => [SCRIPT_NAMES[script], script]), state.script, script => { setScript(script); update(); }) : null;
-  // Each row of chips has its label in a column of its own, so chips that wrap line up under the first.
-  const chipRow = (label, ...chips) => h('div', { class: 'chip-row' }, h('span', { class: 'chips-label', text: label }), h('div', { class: 'chips' }, chips));
-  append(controls.body, [
-    h('div', { class: 'controls' }, sort, h('label', { class: 'checkbox' }, openings, 'Show openings'), language),
-    chipRow('Category', chipButton('All', QUESTIONS.length, !state.cat, () => setFilter('', '')),
-      categoryItems(QUESTIONS).map(c => chipButton(c.label, c.value, state.cat === c.key, () => setFilter(c.key, ''), c.color))),
-    state.cat ? chipRow('Subcategory', chipButton(`All of ${catName(state.cat)}`, inCat.length, !state.sub, () => setFilter(state.cat, '')),
-      subItems(inCat, state.cat).map(sb => chipButton(sb.label, sb.value, state.sub === sb.key, () => setFilter(state.cat, sb.key)))) : null]);
-  panel.append(controls.el);
-  const results = h('div', { class: 'span-12' });
-  panel.append(results);
-  const update = () => {
-    const list = inCat.filter(q => !state.sub || q.sub === state.sub).sort(SORTS[state.sort].compare);
-    questionList(results, list, 24);
-  };
-  sort.addEventListener('change', () => { state.sort = sort.value; writeHash(); update(); });
+  const language = SCRIPTS.length > 1 ? segmented('Language of the openings', SCRIPTS.map(sc => [SCRIPT_NAMES[sc], sc]), state.script, sc => { setScript(sc); update(); }) : null;
+  const results = card({ title: 'Questions', subtitle: '…' });
+  results.el.classList.add('results-card');
+  results.actions.append(h('div', { class: 'controls' }, sort, h('label', { class: 'checkbox' }, openings, 'Openings'), language));
+  panel.append(results.el);
+
+  let list = [];
+  function setQuery(text) { input.value = text; state.q = text; commit(true); input.focus(); }
+  function pick(cat, sub) { state.cat = cat; state.sub = sub; commit(true, true); }
+  // Save the selection in the address, then redraw; the page's chrome only when the category changed.
+  function commit(push = false, chrome = false) {
+    writeHash(push);
+    if (chrome) updateChrome();
+    update();
+  }
+  function update() {
+    const terms = searchTerms(state.q);
+    for (const q of QUESTIONS) q.score = terms.length ? matchScore(q, terms) : 0;
+    const searched = terms.length ? QUESTIONS.filter(q => q.score > 0) : QUESTIONS;
+    list = searched.filter(q => inScope(q) && passes(q)).sort(SORTS[state.sort].compare);
+
+    // Chips and menus count what each choice would leave, with everything else as it is.
+    const pool = searched.filter(q => passes(q));
+    catRow.replaceChildren(chipButton('All', pool.length, !state.cat, () => pick('', '')),
+      ...LIVE_CATS.map(c => {
+        const n = pool.filter(q => q.cat === c.id).length;
+        const chip = chipButton(c.name, n, state.cat === c.id, () => pick(state.cat === c.id ? '' : c.id, ''), c.color);
+        if (!n && state.cat !== c.id) chip.classList.add('empty');
+        return chip;
+      }));
+    subWrap.hidden = !state.cat;
+    if (state.cat) {
+      const inCat = pool.filter(q => q.cat === state.cat);
+      subRow.replaceChildren(chipButton(`All of ${catName(state.cat)}`, inCat.length, !state.sub, () => pick(state.cat, '')),
+        ...CAT.get(state.cat).subs.map(sb => {
+          const n = inCat.filter(q => q.sub === sb.id).length;
+          const chip = chipButton(sb.name, n, state.sub === sb.id, () => pick(state.cat, state.sub === sb.id ? '' : sb.id));
+          if (!n && state.sub !== sb.id) chip.classList.add('empty');
+          return chip;
+        }));
+    }
+    for (const key of Object.keys(selects)) {
+      const { select, text, count, box } = selects[key], left = searched.filter(q => inScope(q) && passes(q, key));
+      facetOptions[key].forEach(([value, label], i) => {
+        const n = value ? left.filter(filterTest(key, value)).length : left.length;
+        select.options[i].textContent = `${label} · ${fmtInt(n)}`;
+        if (value === state[key]) { text.textContent = label; count.textContent = fmtInt(n); }
+      });
+      select.value = state[key];
+      box.classList.toggle('active', !!state[key]);
+    }
+    const narrowed = !!(state.cat || terms.length || ['age', 'place', 'era', 'len'].some(key => state[key]));
+    clear.hidden = !narrowed;
+    sort.value = state.sort;
+
+    drawSummary(list, terms, narrowed);
+    results.el.querySelector('h3').textContent = list.length === QUESTIONS.length ? `All ${plural(list.length, 'question')}` : `${plural(list.length, 'question')} match`;
+    results.el.querySelector('.subtitle').textContent = `${SORTS[state.sort].label}${state.sort === 'relevance' && !terms.length ? ' (newest first until you search)' : ''} · click a question for its details, or watch the answer on YouTube`;
+    surprise.disabled = !list.length;
+    questionList(results.body, list, 24, { terms, empty: 'No questions match. Try fewer or shorter words, or clear a filter.' });
+  }
+  function drawSummary(qs, terms, narrowed) {
+    const sub = summary.el.querySelector('.subtitle');
+    if (!qs.length) { sub.textContent = 'Nothing matches yet'; summary.body.replaceChildren(h('p', { class: 'muted', text: 'Loosen the search or the filters to see a summary.' })); return; }
+    const lengths = qs.map(q => q.length).filter(v => v != null), ages = qs.map(q => q.age).filter(Boolean);
+    const places = new Map();
+    for (const q of qs) for (const name of placeNames(q)) places.set(name, (places.get(name) || 0) + 1);
+    const topPlace = [...places.entries()].sort((a, b) => b[1] - a[1])[0];
+    const eps = [...new Set(qs.map(q => q.ep))].sort((a, b) => a - b);
+    const typical = median(lengths);
+    const { box: when, peak } = eraColumns(qs, !narrowed);
+    sub.textContent = narrowed ? `For the ${plural(qs.length, 'question')} that match` : 'Across every question';
+    const subjects = state.sub ? pairItems(qs, state.cat).slice(0, 6).map(it => ({ ...it, rows: [{ value: fmtShare(it.value / qs.length), label: 'of these questions' }] }))
+      : (state.cat ? subItems(qs, state.cat) : categoryItems(qs)).slice(0, 6);
+    const subjectBox = h('div', { class: 'summary-body' });
+    barList(subjectBox, { items: subjects, format: fmtInt, valueLabel: 'questions', onSelect: key => state.sub ? pick(key, '') : state.cat ? pick(state.cat, key) : pick(key, '') });
+    const words = distinctWords(wordItems(qs).filter(it => !terms.some(term => it.key.startsWith(term))), 6);
+    const wordBox = h('div', { class: 'summary-body' });
+    barList(wordBox, { items: words, format: fmtInt, valueLabel: 'titles', onSelect: word => setQuery(`${state.q} ${word}`.trim()) });
+    const block = (title, subtitle, body) => h('div', { class: 'summary-block' }, h('h4', { text: title }), h('p', { class: 'subtitle', text: subtitle }), body);
+    summary.body.replaceChildren(
+      h('div', { class: 'summary-kpis' },
+        kpi('Questions', fmtInt(qs.length), narrowed ? `${fmtShare(qs.length / QUESTIONS.length)} of all questions` : `${fmt1(qs.length / EPISODES.length)} per episode on average`),
+        kpi('Typical answer', typical == null ? '–' : fmtDuration(typical), narrowed ? lengthVersus(typical) : `median of ${plural(lengths.length, 'timed answer')}`),
+        kpi('Asker’s age', ages.length ? `${median(ages)}` : '–', ages.length ? `median of ${plural(ages.length, 'stated age')}` : 'no ages stated'),
+        kpi('Most named place', topPlace ? topPlace[0] : '–', topPlace ? `in ${plural(topPlace[1], 'question')}` : 'no places named'),
+        kpi('Episodes', fmtInt(eps.length), eps.length > 1 ? `episodes ${eps[0]}–${eps[eps.length - 1]}` : `episode ${eps[0]}`)),
+      h('div', { class: 'summary-grid' },
+        block(narrowed ? 'When they were asked' : 'Questions over time',
+          narrowed ? `Share of each block of episodes’ questions · most in episodes ${peak.era.label}` : `Questions in each block of ${Math.ceil(EPISODES.length / ERAS.length)} episodes · most in episodes ${peak.era.label}`, when),
+        block(state.sub ? 'Often comes with' : state.cat ? 'Subcategories' : 'Subjects',
+          state.sub ? 'Second subjects tagged on these questions · click one to switch' : 'Questions in each · click one to narrow the list',
+          subjects.length ? subjectBox : h('p', { class: 'muted', text: 'No second subjects tagged here.' })),
+        block('Words in their titles', 'Titles using each word · click one to add it to the search',
+          words.length ? wordBox : h('p', { class: 'muted', text: 'Too few titles to find common words.' }))));
+  }
+
+  input.addEventListener('input', debounce(() => { state.q = input.value.trim().slice(0, 120); commit(); }, 160));
+  input.addEventListener('keydown', ev => { if (ev.key === 'Escape' && input.value) { ev.stopPropagation(); setQuery(''); } });
+  surprise.addEventListener('click', () => { if (list.length) openQuestion(list[Math.floor(Math.random() * list.length)]); });
+  sort.addEventListener('change', () => { state.sort = sort.value; commit(); });
   openings.addEventListener('change', () => { state.openings = openings.checked; update(); });
   update();
 }
 
-/* ---------- Insights ---------- */
+/* ---------- Insights ----------
+   Each card answers one question about the show, and its takeaway line gives the answer before the figure.
+   The subjects compared are the categories, or the subcategories of the chosen one; clicking one focuses on it. */
+const AGE_BANDS = [[13, 21, 'Under 22'], [22, 25, '22–25'], [26, 29, '26–29'], [30, 34, '30–34'], [35, 99, '35 and over']];
+const namesAbroad = q => q.places.some(i => PLACES[i].region !== 'Pakistan');
+function insightGroups() {
+  return state.cat
+    ? CAT.get(state.cat).subs.map(sb => ({ key: sb.id, label: sb.name, color: sb.color, of: q => q.sub === sb.id, pick: () => setFilter(state.cat, state.sub === sb.id ? '' : sb.id) }))
+    : TOPICS.map(c => ({ key: c.id, label: c.name, color: c.color, of: q => q.cat === c.id, pick: () => setFilter(c.id, '') }));
+}
+// Each subject's share of one list of questions, beside its share of another: what stands out in the first.
+function compareShares(groups, list, rest) {
+  return groups.map(g => {
+    const n = list.filter(g.of).length;
+    return { key: g.key, label: g.label, color: g.color, n, value: n / (list.length || 1), ref: rest.filter(g.of).length / (rest.length || 1) };
+  });
+}
+const lift = it => it.value / Math.max(it.ref, 0.005);
+const shareLegend = (bar, tick) => h('div', { class: 'legend' },
+  h('span', {}, h('span', { class: 'key-rect' }), bar), h('span', {}, h('span', { class: 'key-tick' }), tick));
+const insightHead = title => h('h2', { class: 'insight-head span-12', text: title });
+
 function renderInsights(panel) {
   const qs = scopedQuestions();
   if (!qs.length) { panel.append(notice('No questions match this filter.')); return; }
+  const groups = insightGroups(), pickKey = key => groups.find(g => g.key === key).pick();
+  const timed = qs.filter(q => q.length != null);
 
-  const groups = state.cat
-    ? CAT.get(state.cat).subs.map(sb => ({ label: sb.name, color: sb.color, test: q => q.sub === sb.id }))
-    : LIVE_CATS.map(c => ({ label: c.name, color: c.color, test: q => q.cat === c.id }));
-  const rows = groups.map(g => ({ label: g.label, color: g.color, items: qs.filter(q => g.test(q) && q.length != null).map(q => ({ value: q.length / 60, q })) }))
+  // How the time is spent: each subject's share of the answer time against its share of the questions.
+  const totalTime = sum(timed.map(q => q.length)) || 1;
+  const airtime = groups.map(g => {
+    const list = timed.filter(g.of);
+    return { key: g.key, label: g.label, color: g.color, n: list.length, value: sum(list.map(q => q.length)) / totalTime, ref: list.length / (timed.length || 1),
+      rows: [{ value: fmtPct(list.length / (timed.length || 1)), label: 'of the questions', color: 'var(--ink-soft)' }, { value: fmtDuration(median(list.map(q => q.length))), label: 'typical answer' }] };
+  }).filter(it => it.n).sort((a, b) => b.value - a.value);
+  // A subject that gets clearly more, or less, time than its share of the questions, among those with a fair share.
+  const ratios = airtime.filter(it => it.n >= 8 && it.ref >= 0.04).sort((a, b) => lift(b) - lift(a));
+  const top = airtime[0], more = ratios.find(it => lift(it) >= 1.15 && it !== top), less = ratios.slice().reverse().find(it => lift(it) <= 0.87);
+  const timeCard = card({ title: 'Where the answer time goes', subtitle: 'Each subject’s share of all answer time · click one to focus on it', span: 'span-6',
+    legend: shareLegend('Share of answer time', 'Share of questions'),
+    takeaway: top ? [strong(top.label), ` takes the most answer time: ${fmtPct(top.value)}, from ${fmtPct(top.ref)} of the questions. `,
+      more || less ? [more ? [strong(more.label), ` gets more than its share (${fmtPct(more.value)} of the time, ${fmtPct(more.ref)} of the questions)`] : '',
+        more && less ? ' and ' : '', less ? [strong(less.label), more ? ' less' : ' gets less than its share', ` (${fmtPct(less.value)} of the time, ${fmtPct(less.ref)} of the questions)`] : '', '.']
+        : 'Otherwise the time splits much like the questions: no subject gets far more or less than its share.'] : null });
+  barList(timeCard.body, { items: airtime, format: v => fmtPct(v), valueLabel: 'of answer time', onSelect: pickKey });
+
+  const firstLengths = timed.filter(q => q.order === 1).map(q => q.length), laterLengths = timed.filter(q => q.order > 1).map(q => q.length);
+  const first = median(firstLengths), later = median(laterLengths);
+  const position = card({ title: 'Does the first question get the most time?', subtitle: 'Typical minutes per answer by the question’s place in its episode', span: 'span-6',
+    takeaway: firstLengths.length >= 5 && laterLengths.length >= 5 ? ['The first question typically runs ', strong(fmtDuration(first)), ', against ', strong(fmtDuration(later)), ' for the ones after it',
+      first > later * 1.15 ? `: about ${fmt1(first / later)} times as long.` : first < later / 1.15 ? ': shorter, not longer.' : ': about the same.'] : null });
+  ordinalColumns(position.body, { items: positionItems(qs), format: v => fmt1(v), label: 'typical minutes', height: 240 });
+
+  const rows = groups.map(g => ({ label: g.label, color: g.color, items: timed.filter(g.of).map(q => ({ value: q.length / 60, q })) }))
     .filter(r => r.items.length >= 3).sort((a, b) => median(b.items.map(it => it.value)) - median(a.items.map(it => it.value)));
-  const strip = card({ title: 'How long each subject is discussed', subtitle: 'One dot per question: minutes until the next question · the line marks the median · click a dot to play it',
-    table: () => ({ columns: [{ label: 'Subject' }, { label: 'Timed answers', num: true }, { label: 'Median', num: true }, { label: 'Longest', num: true }],
-      rows: rows.map(r => [r.label, fmtInt(r.items.length), fmtMinutes(median(r.items.map(it => it.value))), fmtMinutes(Math.max(...r.items.map(it => it.value)))]) }) });
+  const typical = r => median(r.items.map(it => it.value));
+  const seconds = timed.map(q => q.length).sort((a, b) => a - b);
+  const strip = card({ title: 'How long each subject is discussed', subtitle: 'One dot per answer: minutes until the next question · the line marks the typical answer · click a dot for its details',
+    takeaway: rows.length >= 2 ? [strong(rows[0].label), ` answers run longest (typically ${fmtDuration(typical(rows[0]) * 60)}) and `, strong(rows[rows.length - 1].label),
+      ` shortest (${fmtDuration(typical(rows[rows.length - 1]) * 60)}). Half of all answers run between ${fmtDuration(quantile(seconds, 0.25))} and ${fmtDuration(quantile(seconds, 0.75))}.`] : null });
   stripPlot(strip.body, { rows, onPick: openQuestion });
-  panel.append(strip.el);
+  panel.append(insightHead('How the time is spent'), timeCard.el, position.el, strip.el);
 
-  // Rows of two cards of about the same height: time and age, then subjects, then places.
-  const positions = positionItems(qs);
-  const position = card({ title: 'Does the first question get the most time?', subtitle: 'Median minutes per answer by the question’s position in its episode', span: 'span-6', table: itemsTable('Position', positions, fmtMinutes) });
-  ordinalColumns(position.body, { items: positions, format: v => fmt1(v), label: 'median minutes', height: 240 });
-  const ageList = ageItems(qs), ages = qs.map(q => q.age).filter(Boolean);
-  const agesCard = card({ title: 'How old are the askers?', subtitle: ages.length ? `${plural(ages.length, 'question')} state an age · median ${median(ages)}` : 'No ages stated in these questions', span: 'span-6', table: itemsTable('Age', ageList, fmtInt) });
-  ordinalColumns(agesCard.body, { items: ageList, format: fmtInt, label: 'questions', height: 240 });
-  panel.append(position.el, agesCard.el);
+  // Who asks: what each age group asks about, and the ages behind each subject.
+  const aged = qs.filter(q => q.age);
+  const bands = AGE_BANDS.map(([lo, hi, label]) => ({ key: label, label, list: aged.filter(q => q.age >= lo && q.age <= hi) })).filter(b => b.list.length);
+  const standout = band => band && band.list.length >= 10
+    ? compareShares(groups, band.list, aged).filter(it => it.n >= 3 && it.value >= 0.05 && lift(it) >= 1.2).sort((a, b) => lift(b) - lift(a))[0] : null;
+  const young = standout(bands[0]), old = bands.length > 1 ? standout(bands[bands.length - 1]) : null;
+  const who = card({ title: 'What each age group asks about', subtitle: `Share of each age group’s questions in each subject · read down a column · ${plural(aged.length, 'question')} state an age`, span: 'span-7',
+    takeaway: young || old ? [young ? ['Askers ', bands[0].label.toLowerCase(), ' ask about ', strong(young.label), ` more than others (${fmtPct(young.value)} of their questions, against ${fmtPct(young.ref)} overall)`] : '',
+      young && old ? '; askers ' : old ? 'Askers ' : '', old ? [bands[bands.length - 1].label.toLowerCase(), ' about ', strong(old.label), ` (${fmtPct(old.value)}, against ${fmtPct(old.ref)})`] : '', '.'] : null });
+  const ageRows = groups.filter(g => aged.some(g.of));
+  if (aged.length >= 20 && ageRows.length) {
+    heatmap(who.body, { rows: ageRows, cols: bands, title: 'Share of each age group’s questions by subject',
+      cell: (r, c) => { const count = c.list.filter(r.of).length; return { count, total: c.list.length, share: c.list.length ? count / c.list.length : 0 }; },
+      colName: c => `askers ${c.label.toLowerCase()}`, shareOf: 'of this age group’s questions' });
+  } else who.body.append(h('p', { class: 'muted', text: 'Too few stated ages here to compare age groups.' }));
 
   // Medians alone differ by a few years, so each subject shows the middle half of its stated ages too.
-  const ageRanges = (state.cat ? subItems(qs, state.cat) : categoryItems(qs).filter(it => it.key !== 'other')).map(it => {
-    const list = qs.filter(q => (state.cat ? q.sub : q.cat) === it.key).map(q => q.age).filter(Boolean).sort((a, b) => a - b);
-    return { key: it.key, label: it.label, color: it.color, n: list.length, median: median(list), low: quantile(list, 0.25), high: quantile(list, 0.75) };
+  const ageRanges = groups.map(g => {
+    const list = aged.filter(g.of).map(q => q.age).sort((a, b) => a - b);
+    return { key: g.key, label: g.label, color: g.color, n: list.length, median: median(list), low: quantile(list, 0.25), high: quantile(list, 0.75) };
   }).filter(it => it.n >= 4).sort((a, b) => b.median - a.median);
-  const ageGroups = card({ title: 'Ages by subject', subtitle: 'The middle half of stated ages in each subject, and its median · subjects with at least four ages', span: 'span-6',
+  const ageGroups = card({ title: 'Ages by subject', subtitle: 'The middle half of stated ages in each subject, and its median', span: 'span-5',
     legend: h('div', { class: 'legend' }, h('span', {}, h('span', { class: 'key-band' }), 'Middle half of the ages'), h('span', {}, h('span', { class: 'key-tick' }), 'Median')),
-    table: () => ({ columns: [{ label: 'Subject' }, { label: 'Stated ages', num: true }, { label: 'Median', num: true }, { label: 'Middle half', num: true }],
-      rows: ageRanges.map(it => [it.label, fmtInt(it.n), fmtInt(it.median), `${fmtInt(it.low)}–${fmtInt(it.high)}`]) }) });
+    takeaway: ageRanges.length >= 2 ? ['The oldest askers write about ', strong(ageRanges[0].label), ` (median ${fmtInt(ageRanges[0].median)}), the youngest about `,
+      strong(ageRanges[ageRanges.length - 1].label), ` (${fmtInt(ageRanges[ageRanges.length - 1].median)}).`] : null });
   rangeList(ageGroups.body, { items: ageRanges });
-  const pairs = pairItems(qs, state.cat);
-  const pairCard = card({ title: state.cat ? 'Often comes with' : 'Subjects that come together', subtitle: 'Questions tagged with both categories', span: 'span-6', table: itemsTable('Pair', pairs, fmtInt) });
-  barList(pairCard.body, { items: pairs.slice(0, Math.max(4, ageRanges.length)), format: fmtInt, valueLabel: 'questions' });
-  panel.append(ageGroups.el, pairCard.el);
+  panel.append(insightHead('Who asks'), who.el, ageGroups.el);
 
-  // Cities rather than whole countries; the regions sum the countries and cities up.
-  const cities = cityItems(qs).map(c => ({ ...c, note: c.country })), regions = regionItems(qs);
-  const cityCard = card({ title: 'Cities mentioned', subtitle: 'Named in the title or the first 45 seconds, in Roman Urdu or the English translation', span: 'span-6', table: itemsTable('City', cities, fmtInt) });
-  barList(cityCard.body, { items: cities.slice(0, Math.max(6, regions.length)), format: fmtInt, valueLabel: 'questions' });
-  const regionCard = card({ title: 'By region', subtitle: 'Questions naming at least one place in each region', span: 'span-6', table: itemsTable('Region', regions, fmtInt) });
-  barList(regionCard.body, { items: regions, format: fmtInt, valueLabel: 'questions' });
-  panel.append(cityCard.el, regionCard.el);
+  // Places they mention: the cities named, and what the questions naming somewhere abroad are about.
+  const away = qs.filter(namesAbroad), home = qs.filter(q => !namesAbroad(q));
+  const regions = regionItems(qs).filter(it => it.key !== 'Pakistan');
+  const cities = cityItems(qs).map(c => ({ ...c, note: c.country }));
+  const cityCard = card({ title: 'Cities mentioned', subtitle: 'Named in the title or the first 45 seconds of the answer', span: 'span-6',
+    takeaway: [strong(fmtPct(away.length / qs.length)), ' of these questions name a place outside Pakistan',
+      regions.length ? ['; ', strong(regions[0].label), regions[1] ? [' and ', strong(regions[1].label)] : '', ' come up most'] : '', '.'] });
+  barList(cityCard.body, { items: cities.slice(0, 10), format: fmtInt, valueLabel: 'questions' });
+  const abroadItems = compareShares(groups, away, home).filter(it => it.n).sort((a, b) => b.value - a.value);
+  for (const it of abroadItems) it.rows = [{ value: fmtPct(it.ref), label: 'of the other questions', color: 'var(--ink-soft)' }, { value: fmtInt(it.n), label: 'questions naming somewhere abroad' }];
+  const over = abroadItems.filter(it => it.n >= 5).sort((a, b) => lift(b) - lift(a));
+  const abroadCard = card({ title: 'Questions that name a place abroad', subtitle: 'What they are about, against all other questions · click one to focus on it', span: 'span-6',
+    legend: shareLegend('Questions naming a place abroad', 'All the others'),
+    takeaway: away.length >= 10 && over.length ? [strong(over[0].label), ` comes up ${fmt1(lift(over[0]))} times as often in them (${fmtPct(over[0].value)}, against ${fmtPct(over[0].ref)})`,
+      over[1] && lift(over[1]) > 1.2 && over[1].value >= 0.05 ? [', then ', strong(over[1].label), ` (${fmtPct(over[1].value)}, against ${fmtPct(over[1].ref)})`] : '', '.'] : null });
+  if (away.length >= 10) barList(abroadCard.body, { items: abroadItems.slice(0, 10), format: v => fmtPct(v), valueLabel: 'of questions naming somewhere abroad', onSelect: pickKey });
+  else abroadCard.body.append(h('p', { class: 'muted', text: 'Too few questions here name somewhere abroad to compare.' }));
+  panel.append(insightHead('Places they mention'), cityCard.el, abroadCard.el);
 
-  // What each subject's answers talk about: categories, or the subcategories of the chosen one.
-  const subjects = (state.cat ? CAT.get(state.cat).subs.map(sb => ({ key: sb.id, label: sb.name, color: sb.color, cat: state.cat, sub: sb.id }))
-    : TOPICS.map(c => ({ key: c.id, label: c.name, color: c.color, cat: c.id, sub: '' }))).filter(g => answerItems(g.key).length);
+  // What each subject's answers talk about, from the English translation.
+  const subjects = groups.filter(g => answerItems(g.key).length);
   if (subjects.length) {
-    const map = card({ title: 'What the answers talk about', subtitle: 'The words that most set each subject’s answers apart, in the English translation · click a subject for the full list',
-      table: () => ({ columns: [{ label: 'Subject' }, { label: 'Answers', num: true }, { label: 'Words that stand out' }],
-        rows: subjects.map(g => [g.label, fmtInt(ANSWER_GROUPS[g.key].answers), ANSWER_GROUPS[g.key].words.map(([word]) => word).join(', ')]) }) });
-    map.body.append(h('div', { class: 'word-map' }, subjects.map(g => h('div', { class: 'word-row', style: `--cat:${g.color}` },
-      h('a', { class: 'word-subject', href: `#tab=categories&cat=${g.cat}${g.sub ? `&sub=${g.sub}` : ''}`, on: { click: ev => { ev.preventDefault(); go('categories', { cat: g.cat, sub: g.sub }); } } },
-        h('span', { class: 'dot' }), g.label),
-      h('div', { class: 'chips' }, answerItems(g.key).slice(0, 8).map(it => h('span', { class: 'tag', text: it.label,
-        title: `Used in ${fmtPct(it.value)} of these answers and ${fmtPct(it.ref)} of all others` })))))));
-    panel.append(map.el);
+    const map = card({ title: 'What the answers talk about', subtitle: 'The words that most set each subject’s answers apart, in the English translation · click a subject for its page' });
+    map.body.append(h('div', { class: 'word-map' }, subjects.map(g => {
+      const [cat, sub] = SUB.has(g.key) ? [SUB.get(g.key).cat, g.key] : [g.key, ''];
+      return h('div', { class: 'word-tile', style: `--cat:${g.color}` },
+        h('a', { class: 'word-subject', href: `#tab=categories&cat=${cat}${sub ? `&sub=${sub}` : ''}`, on: { click: ev => { ev.preventDefault(); go('categories', { cat, sub }); } } },
+          h('span', { class: 'dot' }), g.label),
+        h('div', { class: 'chips' }, answerItems(g.key).slice(0, 8).map(it => h('span', { class: 'tag', text: it.label,
+          title: `Used in ${fmtPct(it.value)} of these answers and ${fmtPct(it.ref)} of all others` }))));
+    })));
+    panel.append(insightHead('What the answers say'), map.el);
   }
 
+  // Change and connections: the subcategories on the rise or in decline, and the subjects asked about together.
   const keys = state.cat ? CAT.get(state.cat).subs.map(sb => sb.id) : TOPICS.flatMap(c => c.subs.map(sb => sb.id));
   const shifts = shiftItems(state.cat ? QUESTIONS.filter(q => q.cat === state.cat) : QUESTIONS, q => q.sub, keys, subName).filter(it => it.n >= 6).sort((a, b) => b.value - a.value);
-  const movers = shifts.filter(it => it.value > 0).slice(0, 7).concat(shifts.filter(it => it.value < 0).slice(-7));
-  // As many title words as there are movers beside them, so the two cards end level.
-  const words = wordItems(qs);
-  const wordCard = card({ title: 'Words in question titles', subtitle: 'The most frequent words, leaving out common English and Urdu ones', span: 'span-6', table: itemsTable('Word', words.slice(0, 40), fmtInt) });
-  barList(wordCard.body, { items: words.slice(0, Math.max(6, movers.length)), format: fmtInt, valueLabel: 'titles' });
+  const movers = shifts.filter(it => it.value > 0).slice(0, 6).concat(shifts.filter(it => it.value < 0).slice(-6));
   const { firstLabel, secondLabel } = halves(EPISODES);
-  const moverCard = card({ title: 'Rising and falling subcategories', subtitle: `Change in share of questions, ${firstLabel} vs ${secondLabel}`, span: 'span-6', legend: divergingLegend(firstLabel, secondLabel),
-    table: () => ({ columns: [{ label: 'Subcategory' }, { label: 'First half', num: true }, { label: 'Second half', num: true }, { label: 'Change', num: true }], rows: shifts.map(it => [it.label, fmtPct(it.a, 1), fmtPct(it.b, 1), fmtPoints(it.value)]) }) });
-  divergingBars(moverCard.body, { items: movers, onSelect: key => go('questions', { cat: SUB.get(key).cat, sub: key }) });
-  panel.append(wordCard.el, moverCard.el);
+  const up = shifts[0], down = shifts[shifts.length - 1];
+  const moverCard = card({ title: 'Rising and falling subcategories', subtitle: `Change in share of questions, ${firstLabel} vs ${secondLabel} · click one for its questions`, span: 'span-6',
+    legend: divergingLegend(firstLabel, secondLabel),
+    takeaway: up && up.value > 0 ? [strong(up.label), ` grew the most (${fmtPct(up.a, 1)} → ${fmtPct(up.b, 1)} of questions)`,
+      down && down.value < 0 ? ['; ', strong(down.label), ` shrank the most (${fmtPct(down.a, 1)} → ${fmtPct(down.b, 1)})`] : '', '.'] : null });
+  divergingBars(moverCard.body, { items: movers, onSelect: key => browse(SUB.get(key).cat, key) });
+  const pairs = pairItems(qs, state.cat), multi = qs.filter(q => q.alsoCats.length).length;
+  const pairCard = card({ title: state.cat ? 'Often comes with' : 'Subjects asked about together', subtitle: 'Questions tagged with both categories', span: 'span-6',
+    takeaway: pairs.length ? [strong(fmtPct(multi / qs.length)), ' of these questions also touch a second subject, most often ',
+      strong(state.cat ? `${catName(state.cat)} with ${pairs[0].label}` : pairs[0].label.replace(' + ', ' with ')), '.'] : null });
+  barList(pairCard.body, { items: pairs.slice(0, Math.max(6, movers.length)), format: fmtInt, valueLabel: 'questions' });
+  panel.append(insightHead('Change and connections'), moverCard.el, pairCard.el);
 }
 
 /* ---------- Episodes ---------- */
 function renderEpisodes(panel) {
   const qs = scopedQuestions(), counts = countBy(qs, q => q.ep), scope = scopeName();
   const color = state.cat ? colorOf(state.cat) : null;
-  panel.append(
-    episodeCard(EPISODES, { title: scope ? `${scope}: questions per episode` : 'Questions per episode', subtitle: 'Index entries per episode · click a column to open the episode', label: 'Questions',
+  // The show at a glance: how much there is, and what a typical episode looks like.
+  const busiest = EPISODES.reduce((a, b) => b.questions > a.questions ? b : a);
+  const longest = EPISODES.reduce((a, b) => b.duration > a.duration ? b : a);
+  // A figure about one episode opens that episode's profile.
+  const opens = (el, n) => {
+    Object.assign(el, { tabIndex: 0, title: `Open episode ${n}’s profile` });
+    el.classList.add('clickable');
+    el.addEventListener('click', () => openEpisode(n));
+    el.addEventListener('keydown', ev => { if (ev.key === 'Enter') openEpisode(n); });
+    return el;
+  };
+  const glance = h('div', { class: 'kpi-row span-12' },
+    kpi('Episodes', fmtInt(EPISODES.length), `${fmtInt(QUESTIONS.length)} questions in all`),
+    kpi('Hours of answers', fmtInt(sum(EPISODES.map(e => e.duration)) / 3600), `${fmtCompact(sum(EPISODES.map(e => e.words)))} words spoken`),
+    opens(kpi('Typical episode', fmtDuration(median(EPISODES.map(e => e.duration))), `the longest, episode ${longest.n}, runs ${fmtDuration(longest.duration)}`), longest.n),
+    opens(kpi('Questions per episode', fmt1(mean(EPISODES.map(e => e.questions))), `most in episode ${busiest.n}: ${fmtInt(busiest.questions)}`), busiest.n),
+    kpi('Typical answer', fmtDuration(MEDIAN_LENGTH), 'from one question to the next'));
+  panel.append(glance,
+    episodeCard(EPISODES, { title: scope ? `${scope}: questions per episode` : 'Questions per episode', subtitle: 'Index entries per episode · click a column for that episode’s profile', label: 'Questions',
       value: e => counts.get(e.n) || 0, format: fmtInt, color, span: 'span-6',
       extra: e => (QS_BY_EP.get(e.n) || []).filter(inScope).slice(0, 3).map(q => ({ value: `Q${q.order}`, label: shorten(q.title, 60) })) }),
     episodeCard(EPISODES, { title: 'Time per question', subtitle: 'Average minutes from one question to the next', label: 'Minutes per question', value: e => e.perQuestion, format: fmtMinutes, span: 'span-6' }),
     episodeCard(EPISODES, { title: 'Intro before the first question', subtitle: 'Minutes until the first indexed question', label: 'Intro', value: e => e.intro, format: fmtMinutes, span: 'span-6' }),
     episodeCard(EPISODES, { title: 'Episode length', subtitle: 'Minutes per episode', label: 'Length', value: e => e.lengthMin, format: fmtMinutes, span: 'span-6' }));
-  const table = card({ title: 'All episodes', subtitle: 'Sort by any column · subjects are the categories of each episode’s questions' });
+  const table = card({ title: 'All episodes', subtitle: 'Sort by any column · subjects are the categories of each episode’s questions · Profile shows an episode’s questions and pace' });
   dataTable(table.body, {
     rows: EPISODES, sortKey: 'n', sortDir: 'desc', pageSize: 50, cls: 'episode-table',
     columns: [
@@ -1851,1487 +2481,23 @@ function renderEpisodes(panel) {
       { key: 'pq', label: 'Min / question', num: true, width: '108px', sort: e => e.perQuestion, render: e => e.perQuestion == null ? '–' : fmt1(e.perQuestion) },
       { key: 'intro', label: 'Intro', num: true, width: '82px', sort: e => e.firstQuestion, render: e => e.firstQuestion == null ? '–' : fmtClock(e.firstQuestion) },
       { key: 'sig', label: 'Signature words', sort: null, render: e => h('span', { class: 'sig-words', text: e.signature.join(', ') }) },
-      { key: 'watch', label: 'Watch', num: true, width: '96px', sort: null, render: e => h('button', { class: 'q-play', type: 'button', text: '▶ Play', on: { click: () => openEpisode(e.n, { play: true }) } }) },
+      { key: 'open', label: 'Open', num: true, width: '170px', sort: null, render: e => h('span', { class: 'row-actions' },
+        h('button', { class: 'small-button', type: 'button', text: 'Profile', on: { click: () => openEpisode(e.n) } }),
+        youtubeLink(e.n, null, 'YouTube', 'watch-link')) },
     ],
   });
   panel.append(table.el);
 }
 
-/* ---------- Transcripts: data/transcripts(-english)/episode_NNN.js call GANJI_TRANSCRIPT ----------
-   Roman Urdu always; English when the build found it (DATA.meta.scripts). */
-const SCRIPT_NAMES = { roman: 'Roman Urdu', english: 'English' };
-const SCRIPTS = (DATA.meta.scripts || ['roman']).filter(s => SCRIPT_NAMES[s]);
-const transcriptCache = new Map();
-const transcriptWaiting = new Map();
-window.GANJI_TRANSCRIPT = (n, cues, script = 'roman') => {
-  const resolve = transcriptWaiting.get(`${script}:${n}`);
-  transcriptWaiting.delete(`${script}:${n}`);
-  if (resolve) resolve({ cues: cues.map(([start, text]) => ({ start, text })) });
-};
-function loadTranscript(n, script = 'roman') {
-  const id = `${script}:${n}`;
-  if (!transcriptCache.has(id)) {
-    const promise = new Promise((resolve, reject) => {
-      const tag = document.createElement('script');
-      tag.src = `data/${script === 'roman' ? 'transcripts' : `transcripts-${script}`}/episode_${String(n).padStart(3, '0')}.js`;
-      transcriptWaiting.set(id, resolve);
-      tag.onload = () => {
-        tag.remove();
-        if (transcriptWaiting.delete(id)) reject(new Error(`${tag.src} did not contain a transcript`));
-      };
-      tag.onerror = () => {
-        tag.remove();
-        transcriptWaiting.delete(id);
-        reject(new Error(`could not load ${tag.src}`));
-      };
-      document.head.append(tag);
-    });
-    promise.catch(() => transcriptCache.delete(id));
-    transcriptCache.set(id, promise);
-  }
-  return transcriptCache.get(id);
-}
-function cueText(text) {
-  return text.split(/(\[[a-z]+\])/i).filter(Boolean).map(part => /^\[[a-z]+\]$/i.test(part) ? h('span', { class: 'sound', text: part }) : part);
-}
-
-/* ---------- YouTube player: the IFrame API, loaded once on demand ---------- */
-let youtubeApi = null;
-function loadYouTubeApi() {
-  if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
-  if (!youtubeApi) {
-    youtubeApi = new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('The YouTube player did not load.')), 20000);
-      const previous = window.onYouTubeIframeAPIReady;
-      window.onYouTubeIframeAPIReady = () => {
-        clearTimeout(timer);
-        if (typeof previous === 'function') previous();
-        resolve(window.YT);
-      };
-      const script = h('script', { src: 'https://www.youtube.com/iframe_api', async: true });
-      script.onerror = () => { clearTimeout(timer); reject(new Error('The YouTube player could not be reached.')); };
-      document.head.append(script);
-    });
-    youtubeApi.catch(() => { youtubeApi = null; });
-  }
-  return youtubeApi;
-}
-// YouTube refuses to embed into pages opened from disk (error 153), so the player needs http(s).
-const canEmbed = () => /^https?:$/.test(location.protocol);
-// The same view on the published site (the page's canonical link), where the built-in players work.
-function websiteUrl() {
-  const link = document.querySelector('link[rel="canonical"]');
-  return link && /^https?:/.test(link.href) ? link.href + location.hash : null;
-}
-const LOCAL_PREVIEW = 'python app/tools/build_data.py --skip-build';
-function playerError(code) {
-  if (code === 100) return 'This video is private or no longer on YouTube.';
-  if (code === 101 || code === 150) return 'The video’s owner does not allow it to play on other sites.';
-  if (code === 153) return 'YouTube needs this page to be served over http(s) to play here.';
-  return 'The video could not be played here.';
-}
-
-/* ---------- Episode explorer: player, live transcript and timeline ---------- */
-let session = null;
-function endSession() {
-  if (!session) return;
-  clearInterval(session.timer);
-  try { if (session.player && session.player.destroy) session.player.destroy(); } catch (error) { /* already gone */ }
-  session = null;
-}
-function questionIndex(timed, t) {
-  let i = -1;
-  while (i + 1 < timed.length && timed[i + 1].start <= t + 0.5) i++;
-  return i;
-}
-function iconButton(label, d) {
-  return h('button', { class: 'icon-button', type: 'button', 'aria-label': label, title: label }, icon(d));
-}
-function nowPlaying(e, timed, seek, getTime) {
-  const badge = h('span', { class: 'now-badge' });
-  const title = h('span', { class: 'now-title' });
-  const meta = h('div', { class: 'now-meta' });
-  const clock = h('span', { class: 'now-time' });
-  const fill = h('span');
-  const prev = iconButton('Previous question', 'M6 6v12M18 6l-9 6 9 6z');
-  const next = iconButton('Next question', 'M18 6v12M6 6l9 6-9 6z');
-  const el = h('div', { class: 'now-playing' },
-    h('div', { class: 'now-main' },
-      h('div', { class: 'now-line' }, badge, title),
-      h('div', { class: 'now-sub' }, meta, clock),
-      h('div', { class: 'now-progress' }, fill)),
-    h('div', { class: 'now-nav' }, prev, next));
-  let shown;
-  function update(t) {
-    const i = questionIndex(timed, t), q = i >= 0 ? timed[i] : null;
-    if (q !== shown || shown === undefined) {
-      shown = q;
-      badge.textContent = q ? `Q${q.order} of ${e.qs.length}` : timed.length ? 'Intro' : `Episode ${e.n}`;
-      title.textContent = q ? q.title : timed.length ? `First question at ${fmtClock(timed[0].start)}` : 'No timed questions in this episode';
-      meta.replaceChildren(q ? subTag(q) : '');
-    }
-    const from = q ? q.start : 0;
-    const to = q ? (q.length != null ? q.start + q.length : e.duration) : (timed.length ? timed[0].start : e.duration);
-    fill.style.width = `${Math.max(0, Math.min(100, (t - from) / Math.max(1, to - from) * 100)).toFixed(1)}%`;
-    clock.textContent = `${fmtClock(t)} / ${fmtClock(e.duration)}`;
-    prev.disabled = !q;
-    next.disabled = i >= timed.length - 1;
-  }
-  prev.addEventListener('click', () => {
-    const t = getTime(), i = questionIndex(timed, t), q = timed[i];
-    const target = q && t - q.start > 4 ? q : timed[i - 1];
-    seek(target ? target.start : 0, { q: target || null });
-  });
-  next.addEventListener('click', () => {
-    const target = timed[questionIndex(timed, getTime()) + 1];
-    if (target) seek(target.start, { q: target });
-  });
-  return { el, update };
-}
-function segmentChart(container, e, timed, onPick) {
-  let playhead = null, W = 0, at = 0, current = null;
-  const segments = new Map();
-  function setTime(t) {
-    at = t;
-    if (playhead) {
-      const x = r2(Math.max(1, Math.min(W - 1, t / e.duration * W)));
-      playhead.setAttribute('x1', x);
-      playhead.setAttribute('x2', x);
-    }
-    const q = timed[questionIndex(timed, t)] || null;
-    if (q !== current) {
-      if (segments.get(current)) segments.get(current).classList.remove('current');
-      current = q;
-      if (segments.get(q)) segments.get(q).classList.add('current');
-    }
-  }
-  function draw() {
-    container.replaceChildren();
-    segments.clear();
-    W = Math.max(260, container.clientWidth);
-    const H = 52, top = 4, height = 26;
-    const X = t => Math.max(0, Math.min(W, t / e.duration * W));
-    const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': `Timeline of episode ${e.n}` });
-    const add = (start, end, style, label, tip, q) => {
-      const x = X(start) + 1, w = Math.max(1, X(end) - X(start) - 2);
-      const rect = s('rect', { class: q ? 'seg' : 'seg intro', x: r2(x), y: top, width: r2(w), height, rx: 3, style, tabindex: '0' });
-      attachTip(rect, tip);
-      rect.addEventListener('click', () => { hideTip(); onPick(q, start); });
-      rect.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); onPick(q, start); } });
-      svg.append(rect);
-      if (q) segments.set(q, rect);
-      if (w > 26 && label) svg.append(s('text', { class: 'seg-label', x: r2(x + w / 2), y: top + height + 16, 'text-anchor': 'middle' }, label));
-    };
-    if (timed.length && timed[0].start > 0) add(0, timed[0].start, null, 'Intro', () => ['Intro before the first question', [{ value: fmtDuration(timed[0].start), label: 'from the start' }], 'Click to play from the start'], null);
-    for (const q of timed) {
-      const end = q.length != null ? q.start + q.length : e.duration;
-      add(q.start, end, `fill:${colorOf(q.cat)}`, `Q${q.order}`, () => [`Q${q.order} · ${q.title}`, [
-        { value: fmtClock(q.start), label: 'starts', color: colorOf(q.cat) },
-        { value: q.length == null ? '–' : fmtDuration(q.length), label: 'until the next question' },
-        { value: `${q.catName} › ${q.subName}`, label: '' }], 'Click to play this answer'], q);
-    }
-    if (!timed.length) add(0, e.duration, null, 'No timed questions', () => [`Episode ${e.n}`, [{ value: fmtDuration(e.duration), label: 'long' }]], null);
-    playhead = s('line', { class: 'playhead', x1: 0, x2: 0, y1: 0, y2: top + height + 4 });
-    svg.append(playhead);
-    container.append(svg);
-    current = null;
-    setTime(at);
-  }
-  registerChart(draw);
-  return { setTime };
-}
-function paceChart(container, e, timed, onSeek) {
-  let playhead = null, X = null, at = 0;
-  function setTime(t) {
-    at = t;
-    if (playhead && X) {
-      const x = r2(X(Math.min(e.minutes.length - 1, t / 60)));
-      playhead.setAttribute('x1', x);
-      playhead.setAttribute('x2', x);
-    }
-  }
-  function draw() {
-    container.replaceChildren();
-    const values = e.minutes;
-    const W = Math.max(260, container.clientWidth), H = 190;
-    const m = { t: 18, r: 8, b: 22, l: 42 };
-    const pw = W - m.l - m.r, ph = H - m.t - m.b;
-    const n = values.length;
-    const { max, ticks } = niceTicks(Math.max(...values), 4);
-    X = i => m.l + (n > 1 ? i / (n - 1) * pw : pw / 2);
-    const Y = v => m.t + ph - (v / max) * ph;
-    const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': `Words per minute across episode ${e.n}` });
-    for (const t of ticks) {
-      svg.append(s('line', { class: t === 0 ? 'baseline' : 'gridline', x1: m.l, x2: W - m.r, y1: r2(Y(t)), y2: r2(Y(t)) }));
-      svg.append(s('text', { class: 'tick', x: m.l - 6, y: Y(t) + 4, 'text-anchor': 'end' }, fmtInt(t)));
-    }
-    const every = [1, 2, 5, 10, 15, 30, 60].find(k => k / Math.max(1, n - 1) * pw >= 44) || 60;
-    for (let i = 0; i < n; i += every) svg.append(s('text', { class: 'tick', x: r2(X(i)), y: H - 5, 'text-anchor': 'middle' }, fmtClock(i * 60).replace(/:00$/, '')));
-    for (const q of timed) {
-      const x = X(q.start / 60);
-      svg.append(s('line', { class: 'marker-line', x1: r2(x), x2: r2(x), y1: m.t - 4, y2: m.t + ph }));
-      if (timed.length <= 14) svg.append(s('text', { class: 'marker-label', x: r2(x + 3), y: m.t - 6 }, `Q${q.order}`));
-    }
-    const points = values.map((v, i) => [X(i), Y(v)]);
-    svg.append(s('path', { class: 'area', d: `${linePath(points)}L${r2(X(n - 1))},${r2(Y(0))}L${r2(X(0))},${r2(Y(0))}Z` }));
-    svg.append(s('path', { class: 'trend', d: linePath(points) }));
-    const cross = s('line', { class: 'crosshair', x1: 0, x2: 0, y1: m.t, y2: m.t + ph, visibility: 'hidden' });
-    const dot = s('circle', { class: 'end-dot', r: 4, cx: -10, cy: -10, visibility: 'hidden' });
-    playhead = s('line', { class: 'playhead', x1: 0, x2: 0, y1: m.t - 2, y2: m.t + ph });
-    const hit = s('rect', { class: 'hit-area clickable', x: m.l, y: 0, width: pw, height: m.t + ph });
-    svg.append(playhead, cross, dot, hit);
-    container.append(svg);
-    const minuteAt = ev => {
-      const box = svg.getBoundingClientRect();
-      const x = (ev.clientX - box.left) * (W / box.width);
-      return Math.max(0, Math.min(n - 1, Math.round((x - m.l) / pw * (n - 1))));
-    };
-    hit.addEventListener('pointermove', ev => {
-      const i = minuteAt(ev);
-      cross.setAttribute('x1', r2(X(i))); cross.setAttribute('x2', r2(X(i))); cross.setAttribute('visibility', 'visible');
-      dot.setAttribute('cx', r2(X(i))); dot.setAttribute('cy', r2(Y(values[i]))); dot.setAttribute('visibility', 'visible');
-      const current = timed[questionIndex(timed, i * 60 + 30)];
-      showTip(ev, `Minute ${fmtClock(i * 60)}–${fmtClock(i * 60 + 60)}`, [{ value: fmtInt(values[i]), label: 'words', color: 'var(--acc-hi)' }],
-        [current ? `Q${current.order}: ${current.title}` : 'Before the first question', 'Click to play from here']);
-    });
-    hit.addEventListener('pointerleave', () => { cross.setAttribute('visibility', 'hidden'); dot.setAttribute('visibility', 'hidden'); hideTip(); });
-    hit.addEventListener('click', ev => { hideTip(); onSeek(minuteAt(ev) * 60); });
-    setTime(at);
-  }
-  registerChart(draw);
-  return { setTime };
-}
-async function mountTranscript(box, sess, timed, seek, script = 'roman') {
-  const e = sess.e;
-  box.replaceChildren(h('p', { class: 'muted', text: 'Loading transcript…' }));
-  let t;
-  try { t = await loadTranscript(e.n, script); } catch (error) {
-    box.replaceChildren(h('p', { class: 'notice' }, h('strong', { text: `The ${SCRIPT_NAMES[script]} transcript of this episode is not in data/. ` }),
-      'Run ', h('code', { text: 'bash app/run.sh' }), ' to generate it, then reload this page.'));
-    return null;
-  }
-  if (session !== sess) return null;
-  const list = h('div', { class: `transcript ${script}`, tabindex: '0', 'aria-label': `Transcript of episode ${e.n}`,
-    lang: script === 'english' ? 'en' : null });
-  const rows = [], starts = [], headers = new Map();
-  let qi = 0;
-  for (const c of t.cues) {
-    while (qi < timed.length && c.start >= timed[qi].start - 0.5) {
-      const q = timed[qi];
-      const header = h('div', { class: 'cue-question', style: catStyle(q.cat) }, h('span', { class: 'dot' }), h('span', { text: `Q${q.order} · ${q.title}` }));
-      headers.set(q, header);
-      list.append(header);
-      qi++;
-    }
-    const time = h('button', { class: 'cue-time', type: 'button', text: fmtClock(c.start), title: sess.live ? 'Play from this line' : 'Open YouTube at this line',
-      on: { click: () => seek(Math.max(0, c.start - (sess.live ? 0.3 : 2)), { external: true }) } });
-    const row = h('div', { class: 'cue' }, time, h('span', { class: 'cue-text' }, cueText(c.text)));
-    rows.push(row);
-    starts.push(c.start);
-    list.append(row);
-  }
-  const followButton = h('button', { class: 'primary-button follow-button', type: 'button', hidden: true, text: '↓ Follow the video' });
-  box.replaceChildren(list, followButton);
-
-  let current = -1, following = true, jump = true;
-  function keepInView(row, instant) {
-    const top = row.offsetTop, view = list.clientHeight, at = list.scrollTop;
-    if (!instant && top >= at + view * 0.12 && top + row.offsetHeight <= at + view * 0.62) return;
-    list.scrollTo({ top: Math.max(0, top - view * 0.3), behavior: instant ? 'auto' : 'smooth' });
-  }
-  function update(time) {
-    let lo = 0, hi = starts.length - 1, idx = -1;
-    while (lo <= hi) {
-      const mid = (lo + hi) >> 1;
-      if (starts[mid] <= time + 0.2) { idx = mid; lo = mid + 1; } else hi = mid - 1;
-    }
-    if (idx !== current) {
-      if (current >= 0) rows[current].classList.remove('current');
-      current = idx;
-      if (idx >= 0) rows[idx].classList.add('current');
-    }
-    if (idx >= 0 && following && sess.live) { keepInView(rows[idx], jump); jump = false; }
-  }
-  const stopFollowing = () => {
-    if (!following || !sess.live) return;
-    following = false;
-    followButton.hidden = false;
-  };
-  list.addEventListener('wheel', stopFollowing, { passive: true });
-  list.addEventListener('touchmove', stopFollowing, { passive: true });
-  list.addEventListener('keydown', ev => { if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(ev.key)) stopFollowing(); });
-  list.addEventListener('pointerdown', ev => { if (ev.target === list) stopFollowing(); });
-  followButton.addEventListener('click', () => {
-    following = true;
-    jump = true;
-    followButton.hidden = true;
-    update(sess.time);
-  });
-
-  sess.followers.push(update);
-  update(sess.time);
-  return {
-    detach() { sess.followers = sess.followers.filter(fn => fn !== update); },
-    follow() { following = true; jump = true; followButton.hidden = true; },
-    showQuestion(q) {
-      const header = headers.get(q);
-      if (!header) return;
-      const anchor = header.nextElementSibling || header;
-      // Headers are sticky, so measure from the first line after the header instead.
-      list.scrollTop = Math.max(0, anchor.offsetTop - header.offsetHeight - 2);
-      header.classList.add('flash');
-      setTimeout(() => header.classList.remove('flash'), 1200);
-    },
-  };
-}
-function playerFallback(frame, sess, message, now) {
-  const e = sess.e;
-  sess.live = false;
-  sess.ready = false;
-  clearInterval(sess.timer);
-  try { if (sess.player && sess.player.destroy) sess.player.destroy(); } catch (error) { /* already gone */ }
-  sess.player = null;
-  if (now) now.el.hidden = true;
-  const url = watchUrl(e.n, sess.time || null);
-  // Opened from disk, the published site plays it here; YouTube itself comes second.
-  const site = !canEmbed() && e.video ? websiteUrl() : null;
-  frame.replaceChildren(h('div', { class: 'player-fallback', style: e.video ? `background-image:linear-gradient(rgba(0,0,0,.7),rgba(0,0,0,.85)),url(https://i.ytimg.com/vi/${encodeURIComponent(e.video)}/hqdefault.jpg)` : null },
-    h('strong', { text: `Episode ${e.n}` }),
-    h('span', { text: message }),
-    h('div', { class: 'fallback-actions' },
-      site ? h('a', { class: 'primary-button', href: site, target: '_blank', rel: 'noopener', text: 'Play it on the website ↗' }) : null,
-      url ? h('a', { class: site ? 'ghost-button' : 'primary-button', href: url, target: '_blank', rel: 'noopener', text: 'Watch on YouTube ↗' }) : null)));
-}
-function mountPlayer(frame, sess, startAt, autoplay, now, tick) {
-  const target = h('div');
-  frame.replaceChildren(target);
-  loadYouTubeApi().then(YT => {
-    if (session !== sess) return;
-    sess.player = new YT.Player(target, {
-      host: 'https://www.youtube-nocookie.com',
-      videoId: sess.e.video,
-      width: '100%',
-      height: '100%',
-      playerVars: { playsinline: 1, rel: 0, modestbranding: 1, start: Math.floor(startAt), autoplay: autoplay ? 1 : 0, origin: location.origin },
-      events: {
-        onReady: () => {
-          if (session !== sess) return;
-          sess.ready = true;
-          if (sess.pending != null) { sess.player.seekTo(sess.pending, true); sess.player.playVideo(); sess.pending = null; }
-          else if (autoplay) sess.player.playVideo();
-        },
-        onStateChange: ev => {
-          if (session !== sess) return;
-          // One thing plays at a time: the radio pauses while this player plays.
-          if (ev.data === YT.PlayerState.PLAYING && radioApi) radioApi.pause();
-          if (ev.data === YT.PlayerState.PAUSED || ev.data === YT.PlayerState.ENDED) { state.t = Math.floor(sess.time); writeHash(); }
-        },
-        onError: ev => { if (session === sess) playerFallback(frame, sess, `${playerError(ev.data)} You can still read the transcript here.`, now); },
-      },
-    });
-    // The IFrame API has no time events, so poll the playhead four times a second.
-    sess.timer = setInterval(() => {
-      if (session !== sess || !sess.ready) return;
-      let t;
-      try { t = sess.player.getCurrentTime(); } catch (error) { return; }
-      if (Number.isFinite(t) && Math.abs(t - sess.time) > 0.05) tick(t);
-    }, 250);
-  }).catch(error => { if (session === sess) playerFallback(frame, sess, `${error.message} Times in the transcript open YouTube instead.`, now); });
-}
-let oldestEpisodeFirst = false;
-try { oldestEpisodeFirst = localStorage.getItem('ganji-episode-order') === 'oldest'; } catch (error) { /* storage unavailable */ }
-
-function renderEpisode(panel) {
-  const e = BY_EP.get(state.ep) || EPISODES[EPISODES.length - 1];
-  state.ep = e.n;
-  const index = EPISODES.indexOf(e);
-  const timed = e.qs.filter(q => q.start != null).sort((a, b) => a.start - b.start);
-  const focusQ = state.focus ? e.qs.find(q => q.order === state.focus) : null;
-  const startAt = state.t != null ? state.t : focusQ && focusQ.start != null ? focusQ.start : 0;
-  const autoplay = state.play;
-  state.focus = 0;
-  state.play = false;
-  const sess = session = { e, live: !!e.video && canEmbed(), player: null, ready: false, timer: 0, time: startAt, pending: null, followers: [] };
-  const tick = t => { sess.time = t; for (const fn of sess.followers) fn(t); };
-  let transcript = null;
-  function seek(t, { q = null, external = false } = {}) {
-    if (sess.live) {
-      if (transcript) transcript.follow();
-      if (sess.ready) { sess.player.seekTo(t, true); sess.player.playVideo(); } else sess.pending = t;
-      tick(t);
-    } else if (q && transcript && !external) transcript.showQuestion(q);
-    else if (watchUrl(e.n, t)) window.open(watchUrl(e.n, t), '_blank', 'noopener');
-  }
-
-  // Episode navigation replaces the toolbar, so return focus to the corresponding new control.
-  function pickEpisode(number, controlId) {
-    openEpisode(number);
-    const control = document.getElementById(controlId);
-    (control.disabled ? document.getElementById('episode-select') : control).focus({ preventScroll: true });
-  }
-  const select = h('select', { id: 'episode-select', class: 'select', on: { change: ev => {
-    pickEpisode(Number(ev.currentTarget.value), 'episode-select');
-  } } });
-  const options = EPISODES.map(x => h('option', { value: x.n, text: `${x.n} · ${fmtDuration(x.duration)} · ${plural(x.questions, 'question')}` }));
-  const orderStatus = h('span', { class: 'visually-hidden', role: 'status' });
-  const orderIcon = h('span', { 'aria-hidden': 'true' });
-  const orderLabel = h('span');
-  const orderButton = h('button', { id: 'episode-order', class: 'ghost-button', type: 'button', 'aria-controls': select.id,
-    on: { click: () => {
-      oldestEpisodeFirst = !oldestEpisodeFirst;
-      try { localStorage.setItem('ganji-episode-order', oldestEpisodeFirst ? 'oldest' : 'newest'); } catch (error) { /* storage unavailable */ }
-      updateOrder();
-      orderStatus.textContent = `Episodes ordered ${orderLabel.textContent.toLowerCase()}.`;
-    } } }, orderIcon, orderLabel);
-  function updateOrder() {
-    // Reorder only the dropdown so the selected episode and its player stay in place.
-    select.replaceChildren(...(oldestEpisodeFirst ? options : options.slice().reverse()));
-    select.value = String(e.n);
-    const order = oldestEpisodeFirst ? 'Oldest first' : 'Newest first';
-    const action = oldestEpisodeFirst ? 'newest first' : 'oldest first';
-    orderIcon.textContent = oldestEpisodeFirst ? '↑' : '↓';
-    orderLabel.textContent = order;
-    orderButton.setAttribute('aria-label', `${order}. Sort episodes ${action}`);
-  }
-  updateOrder();
-  const step = d => {
-    const previous = d < 0;
-    const id = previous ? 'episode-prev' : 'episode-next';
-    const target = EPISODES[index + d];
-    return h('button', { id, class: 'ghost-button', type: 'button', disabled: !target,
-      'aria-label': previous ? 'Previous episode' : 'Next episode', text: previous ? '← Previous' : 'Next →',
-      on: { click: () => pickEpisode(target.n, id) } });
-  };
-  // Hands the episode over to the radio at the same moment, to keep listening while you browse.
-  const toRadio = radioApi && e.video ? h('button', { class: 'ghost-button radio-handoff', type: 'button', title: 'Keep listening on the radio in the sidebar while you browse',
-    on: { click: () => {
-      try { if (sess.player && sess.ready) sess.player.pauseVideo(); } catch (error) { /* already gone */ }
-      radioApi.playAt(e.n, sess.time);
-    } } }, icon(RADIO_ICON), 'Listen on radio') : null;
-  panel.append(h('div', { class: 'episode-picker' },
-    h('label', { class: 'episode-picker-label', for: select.id, text: 'Choose an episode' }),
-    h('div', { class: 'episode-picker-row' }, select, orderButton,
-      h('div', { class: 'episode-picker-buttons' }, step(-1), step(1)),
-      h('div', { class: 'episode-picker-buttons episode-picker-playback' }, toRadio, youtubeLink(e.n, null, 'Open on YouTube ↗', 'ghost-button'))),
-    orderStatus));
-
-  const frame = h('div', { class: 'player-frame' });
-  const now = nowPlaying(e, timed, seek, () => sess.time);
-  const timelineBox = h('div', { class: 'chart' });
-  const playerCard = h('section', { class: 'card player-card' }, frame, now.el,
-    h('div', { class: 'card-head' }, h('div', { class: 'card-titles' }, h('h3', { text: 'Timeline' }),
-      h('p', { class: 'subtitle', text: 'The intro, then each question until the next one, coloured by category · click a block to play it' }))),
-    timelineBox);
-  const timeline = segmentChart(timelineBox, e, timed, (q, start) => seek(q ? q.start : start, { q }));
-  sess.followers.push(now.update, timeline.setTime);
-
-  const qCard = card({ title: plural(e.qs.length, 'question'), subtitle: e.qs.length ? 'Click a question to play its answer · tags list similar questions' : 'This episode has no index entries' });
-  const qRows = new Map(), openingLines = [];
-  qCard.body.append(h('div', { class: 'question-list' }, e.qs.map(q => {
-    // The opening follows the transcript language, so it is kept to update when that changes.
-    const opening = excerptOf(q) ? h('div', { class: 'excerpt', text: excerptOf(q) }) : null;
-    if (opening) openingLines.push([q, opening]);
-    const row = h('div', { class: 'question-item', style: catStyle(q.cat) },
-      h('span', { class: 'question-number', text: `Q${q.order}` }),
-      h('div', {},
-        h('div', { class: 'question-title' }, h('button', { type: 'button', text: q.title, on: { click: () => seek(q.start, { q }) } })),
-        h('div', { class: 'q-meta' }, subTag(q), q.also.map(code => h('span', { class: 'tag', text: subName(code) })),
-          q.age ? h('span', { class: 'tag', text: `age ${q.age}` }) : null, q.places.map(i => h('span', { class: 'tag', text: PLACES[i].name }))),
-        opening),
-      h('div', { class: 'num' },
-        q.start == null ? h('span', { class: 'muted', text: 'No time' })
-          : h('button', { class: 'q-play', type: 'button', text: `▶ ${fmtClock(q.start)}`, on: { click: () => seek(q.start, { q, external: true }) } }),
-        h('div', { class: 'muted', text: q.length == null ? '' : fmtDuration(q.length) })));
-    qRows.set(q, row);
-    return row;
-  })));
-  let activeQ = null;
-  sess.followers.push(t => {
-    const q = timed[questionIndex(timed, t)] || null;
-    if (q === activeQ) return;
-    if (qRows.get(activeQ)) qRows.get(activeQ).classList.remove('active');
-    activeQ = q;
-    if (qRows.get(q)) qRows.get(q).classList.add('active');
-  });
-
-  const facts = card({ title: 'Episode facts' });
-  facts.body.append(h('div', { class: 'mini-kpis' },
-    kpi('Length', fmtDuration(e.duration), `${fmtInt(e.cues)} subtitle lines`),
-    kpi('Questions', fmtInt(e.questions), e.firstQuestion != null ? `first at ${fmtClock(e.firstQuestion)}` : 'no timestamps'),
-    kpi('Per question', fmtMinutes(e.perQuestion), 'on average'),
-    kpi('Words', fmtCompact(e.words), `${fmtInt(e.pace)} per spoken minute`),
-    e.englishShare != null ? kpi('English', fmtPct(e.englishShare), `${fmtPct(1 - e.englishShare)} Urdu`) : null,
-    kpi('Laughter', fmtInt(e.laughs), `${fmt1(e.laughRate)} per hour`)));
-  const pace = card({ title: 'Words per minute', subtitle: 'How densely it is spoken, minute by minute · lines mark questions · click to play from there' });
-  const paceView = paceChart(pace.body, e, timed, t => seek(t, { external: true }));
-  sess.followers.push(paceView.setTime);
-
-  const words = card({ title: 'Words', subtitle: 'Signature words are unusually frequent in this episode' });
-  words.body.append(h('div', { class: 'chips' }, e.signature.length
-    ? e.signature.map(w => h('span', { class: 'tag', text: w }))
-    : h('span', { class: 'muted', text: 'None found' })));
-  const commonBox = h('div');
-  words.body.append(h('h4', { class: 'section-label', text: 'Most used content words' }), commonBox);
-  barList(commonBox, { items: e.topList.slice(0, 10).map(([i, c]) => ({ key: i, label: VOCAB[i], value: c, lang: VOCAB_LANG ? (VOCAB_LANG[i] === 'e' ? 'EN' : 'UR') : null })), format: fmtInt, valueLabel: 'uses' });
-
-  const box = h('div', { class: 'transcript-box' });
-  const transcriptActions = h('div', { class: 'card-actions' });
-  const transcriptCard = h('section', { class: 'card transcript-card' },
-    h('div', { class: 'card-head' }, h('div', { class: 'card-titles' }, h('h3', { text: 'Transcript' }),
-      h('p', { class: 'subtitle', text: sess.live ? 'Follows the video as it plays · click a time to jump there' : 'Subtitles · times open YouTube' })),
-    transcriptActions),
-    box);
-  // Roman Urdu or English: the choice is kept for the next episode and in the link.
-  const showScript = script => {
-    if (transcript) transcript.detach();
-    transcript = null;
-    mountTranscript(box, sess, timed, seek, script).then(view => { if (session === sess && state.script === script) transcript = view; });
-  };
-  if (SCRIPTS.length > 1) {
-    transcriptActions.append(segmented('Transcript language', SCRIPTS.map(s => [SCRIPT_NAMES[s], s]), state.script, script => {
-      setScript(script);
-      writeHash();
-      showScript(script);
-      for (const [q, line] of openingLines) line.textContent = excerptOf(q);
-    }));
-  }
-  panel.append(h('div', { class: 'stack span-7' }, playerCard, qCard.el, facts.el, pace.el, words.el), h('div', { class: 'side span-5' }, transcriptCard));
-
-  if (sess.live) mountPlayer(frame, sess, startAt, autoplay, now, tick);
-  else playerFallback(frame, sess, e.video ? `YouTube only plays inside a web page, not a file opened from disk. It plays here on the published site, or in a local preview: ${LOCAL_PREVIEW}` : 'No video is linked to this episode.', now);
-  tick(startAt);
-  mountTranscript(box, sess, timed, seek, state.script).then(view => {
-    transcript = view;
-    if (view && focusQ && !sess.live) view.showQuestion(focusQ);
-  });
-}
-
-/* ---------- Ganji FM: the radio at the bottom of the sidebar ----------
-   It plays whole episodes, or one subject's answers back to back, through a YouTube player of its own.
-   It lives outside the panels, so it keeps playing while you move around the app. YouTube's embed rules
-   need the player on screen and at least 200×200, so the radio's window shows the player whenever the
-   radio is on, and on narrow screens the radio docks at the bottom of the page while the menu is closed. */
-const RADIO_KEY = 'ganji-radio';
-const RADIO_ICON = 'M3 9h18v11H3zM7 9l9-5M6.5 13h6M6.5 16.5h6M14.5 14.75a2 2 0 1 0 4 0a2 2 0 1 0-4 0';
-const UP_NEXT = [['older', 'Older'], ['newer', 'Newer'], ['shuffle', 'Shuffle'], ['stop', 'Stop']];
-const RADIO_EPS = EPISODES.filter(e => e.video);
-const TIMED = new Map(EPISODES.map(e => [e.n, e.qs.filter(q => q.start != null).sort((a, b) => a.start - b.start)]));
-const answerEnd = q => q.length != null ? q.start + q.length : BY_EP.get(q.ep).duration;
-const epOf = x => x.ep ?? x.n;   // a station plays questions (q.ep) or whole episodes (e.n)
-const stationCache = new Map();
-// A subject's station plays every timed answer in that category, in episode order.
-function stationAnswers(id) {
-  if (!stationCache.has(id)) {
-    stationCache.set(id, id === 'all' ? [] : QUESTIONS.filter(q => q.cat === id && q.start != null && BY_EP.get(q.ep).video)
-      .sort((a, b) => a.ep - b.ep || a.start - b.start));
-  }
-  return stationCache.get(id);
-}
-const savedRadio = (() => { try { return JSON.parse(localStorage.getItem(RADIO_KEY)) || {}; } catch (error) { return {}; } })();
-// Preferences that Settings changes, kept with the radio's own state.
-const prefs = {
-  upNext: UP_NEXT.some(([v]) => v === savedRadio.upNext) ? savedRadio.upNext : 'older',
-  skipIntro: savedRadio.skipIntro === true,
-  static: savedRadio.static !== false,
-  playOn: savedRadio.playOn === 'radio' ? 'radio' : 'explorer',
-  folded: savedRadio.folded === true,
-};
-
-function dragWith(el, ev, move, done) {
-  el.setPointerCapture(ev.pointerId);
-  const stop = () => {
-    el.removeEventListener('pointermove', move);
-    el.removeEventListener('pointerup', stop);
-    el.removeEventListener('pointercancel', stop);
-    done();
-  };
-  el.addEventListener('pointermove', move);
-  el.addEventListener('pointerup', stop);
-  el.addEventListener('pointercancel', stop);
-}
-// Keyboard and wheel for the radio's sliders: the arrow keys step, Page Up and Down take big steps, Home and
-// End go to the ends, and a mouse wheel notch is one step (a touchpad's small deltas add up to one).
-function sliderInput(el, { step, page, wheelStep, get, ends, change, release }) {
-  const steps = { ArrowUp: step, ArrowRight: step, ArrowDown: -step, ArrowLeft: -step, PageUp: page, PageDown: -page };
-  const isStep = key => key in steps || key === 'Home' || key === 'End';
-  el.addEventListener('keydown', ev => {
-    if (!isStep(ev.key)) return;
-    ev.preventDefault();
-    const [lo, hi] = ends();
-    change(ev.key === 'Home' ? lo : ev.key === 'End' ? hi : get() + steps[ev.key]);
-  });
-  el.addEventListener('keyup', ev => { if (release && isStep(ev.key)) release(get()); });
-  let wheelSum = 0;
-  el.addEventListener('wheel', ev => {
-    ev.preventDefault();
-    const d = ev.deltaMode ? ev.deltaY * 40 : ev.deltaY;
-    if (Math.abs(d) >= 50) wheelSum = d;
-    else wheelSum += d;
-    if (Math.abs(wheelSum) < 50) return;
-    change(get() + (wheelSum < 0 ? wheelStep : -wheelStep));
-    wheelSum = 0;
-  }, { passive: false });
-}
-// A retro knob: a matte bakelite chicken-head on a gilt plate, drawn as vectors so it stays sharp. A bounded
-// knob points round a plate printed 0 to 10, like a valve radio's volume; an endless one, with a red inlay,
-// clicks round a plate of evenly spaced ticks a step at a time, like a tuning knob (a long, quick spin speeds
-// up).
-// Turn either by dragging round it, scrolling on it, or with the arrow keys.
-let knobCount = 0;
-function rotaryKnob({ label, cls = '', endless = false, step = 18, min = 0, max = 100, value = min, keyStep = 1, pageStep = 10, valueText, onInput, onRelease = null }) {
-  const SWEEP = 270, id = `ganji-knob-${++knobCount}`;
-  const at = (deg, r) => { const a = deg * Math.PI / 180; return [r2(50 + r * Math.sin(a)), r2(50 - r * Math.cos(a))]; };
-  const grad = (kind, gid, attrs, stops) => s(kind, { id: gid, ...attrs }, stops.map(([offset, c]) => s('stop', { offset, class: c })));
-  const defs = s('defs', {},
-    grad('radialGradient', `${id}-plate`, { cx: '38%', cy: '30%', r: '75%' }, [['0%', 'plate-hi'], ['100%', 'plate-lo']]),
-    grad('radialGradient', `${id}-body`, { cx: '36%', cy: '28%', r: '80%' }, [['0%', 'bake-hi'], ['45%', 'bake-mid'], ['100%', 'bake-lo']]));
-  // The plate, printed with its scale
-  const print = [s('circle', { class: 'knob-plate', cx: 50, cy: 50, r: 48, fill: `url(#${id}-plate)` })];
-  if (endless) {
-    for (let i = 0; i < 20; i++) { const deg = i * 18, big = i % 5 === 0, [x1, y1] = at(deg, big ? 40 : 42), [x2, y2] = at(deg, 46.5); print.push(s('line', { class: big ? 'knob-tick major' : 'knob-tick', x1, y1, x2, y2 })); }
-  } else {
-    for (let i = 0; i <= 20; i++) {
-      const deg = -SWEEP / 2 + SWEEP * i / 20, big = i % 2 === 0, [x1, y1] = at(deg, big ? 42 : 44), [x2, y2] = at(deg, 46.5);
-      print.push(s('line', { class: big ? 'knob-tick major' : 'knob-tick', x1, y1, x2, y2 }));
-      if (i % 10 === 0) { const [x, y] = at(deg, 35.5); print.push(s('text', { class: 'knob-num', x, y, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, String(i / 2))); }
-    }
-  }
-  // The knob itself, which turns
-  const body = [
-    s('circle', { class: 'knob-skirt', cx: 50, cy: 50, r: 24, fill: `url(#${id}-body)` }),
-    s('path', { class: 'knob-head', d: 'M50 15.5C55.5 15.5 59 21 60 29L62.5 51C63.5 61 58 67.5 50 67.5C42 67.5 36.5 61 37.5 51L40 29C41 21 44.5 15.5 50 15.5Z', fill: `url(#${id}-body)` }),
-    s('line', { class: endless ? 'knob-inlay red' : 'knob-inlay', x1: 50, y1: 20, x2: 50, y2: 42 }),
-    s('circle', { class: 'knob-rivet', cx: 50, cy: 52, r: 3.4 }),
-  ];
-  const rotor = s('g', { class: 'knob-rotor' }, body);
-  const svg = s('svg', { class: 'knob-svg', viewBox: '0 0 100 100', 'aria-hidden': 'true', focusable: 'false' },
-    defs, print, s('g', { class: 'knob-shadow' }, rotor));
-  const knob = h('div', { class: 'knob-cap', role: 'slider', tabindex: '0', 'aria-label': label, title: `${label}: turn it, scroll on it, or use the arrow keys` }, svg);
-  const el = h('div', { class: `rotary ${cls}` }, knob);
-  const angleOf = v => endless ? v * step : -SWEEP / 2 + SWEEP * (max > min ? (v - min) / (max - min) : 0);
-  function set(v) {
-    value = Math.max(min, Math.min(max, Math.round(v)));
-    rotor.style.transform = `rotate(${r2(angleOf(value))}deg)`;
-    knob.setAttribute('aria-valuemin', min);
-    knob.setAttribute('aria-valuemax', max);
-    knob.setAttribute('aria-valuenow', value);
-    knob.setAttribute('aria-valuetext', valueText(value));
-  }
-  function change(v) {
-    const before = value;
-    set(v);
-    if (value !== before) onInput(value);
-  }
-  sliderInput(knob, { step: keyStep, page: pageStep, wheelStep: keyStep, get: () => value, ends: () => [min, max], change, release: onRelease });
-  knob.addEventListener('pointerdown', ev => {
-    if (ev.button !== 0) return;
-    ev.preventDefault();
-    knob.focus({ preventScroll: true });
-    const r = knob.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    const v0 = value;
-    let last = Math.atan2(ev.clientY - cy, ev.clientX - cx), lastAt = ev.timeStamp, sum = 0, turned = 0, travelled = 0;
-    knob.classList.add('turning');
-    dragWith(knob, ev, e => {
-      const a = Math.atan2(e.clientY - cy, e.clientX - cx);
-      let d = (a - last) * 180 / Math.PI;
-      if (d > 180) d -= 360;
-      if (d < -180) d += 360;
-      last = a;
-      travelled += Math.abs(d);
-      if (endless) {
-        const fast = travelled > 90 && Math.abs(d) / Math.max(1, e.timeStamp - lastAt) > 0.9 ? 3 : 1;
-        sum += d * fast;
-        const steps = Math.trunc(sum / step);
-        if (steps) { sum -= steps * step; change(value + steps); }
-      } else {
-        // It turns with your hand, and stops at either end.
-        const span = Math.max(1, max - min);
-        turned = Math.max((min - v0) / span * SWEEP, Math.min((max - v0) / span * SWEEP, turned + d));
-        change(v0 + turned / SWEEP * span);
-      }
-      lastAt = e.timeStamp;
-    }, () => {
-      knob.classList.remove('turning');
-      if (onRelease) onRelease(value);
-    });
-  });
-  set(value);
-  return { el, set, get: () => value, setRange(a, b) { min = a; max = b; set(value); } };
-}
-
-// The magic eye, a valve radio's tuning indicator: a glowing green fan with a dark shadow at the top that
-// closes as the signal comes in. Here it is dark while the radio is off, opens wide while tuning, and closes
-// and opens with the sound while playing.
-function magicEye() {
-  const C = 50, R = 39;
-  const shadow = s('path', { class: 'eye-shadow' });
-  const el = s('svg', { class: 'magic-eye', viewBox: '0 0 100 100', 'aria-hidden': 'true', focusable: 'false' },
-    s('defs', {}, s('radialGradient', { id: 'ganji-eye-glow', cx: '50%', cy: '50%', r: '50%' },
-      s('stop', { offset: '25%', class: 'eye-core' }), s('stop', { offset: '100%', class: 'eye-edge' }))),
-    s('circle', { class: 'eye-bezel', cx: C, cy: C, r: 48 }),
-    s('circle', { class: 'eye-glow', cx: C, cy: C, r: R }),
-    shadow,
-    s('circle', { class: 'eye-cap', cx: C, cy: C, r: 12 }));
-  let shown = null;
-  return {
-    el,
-    // The shadow's half-angle, in degrees: small when the sound is strong, wide when there is none.
-    set(half) {
-      const a = r2(Math.max(2, Math.min(178, half)));
-      if (a === shown) return;
-      shown = a;
-      const rad = a * Math.PI / 180, x0 = r2(C - R * Math.sin(rad)), x1 = r2(C + R * Math.sin(rad)), y = r2(C - R * Math.cos(rad));
-      shadow.setAttribute('d', `M${C} ${C}L${x0} ${y}A${R} ${R} 0 ${a > 90 ? 1 : 0} 1 ${x1} ${y}Z`);
-    },
-  };
-}
-
-// Seven-segment digits, as on a radio's display.
-const SEVEN = ['abcdef', 'bc', 'abdeg', 'abcdg', 'bcfg', 'acdfg', 'acdefg', 'abc', 'abcdefg', 'abcdfg'];
-function sevenSegment(count) {
-  const k = 1.25;
-  const across = (cx, cy, l) => [[cx - l / 2, cy], [cx - l / 2 + k, cy - k], [cx + l / 2 - k, cy - k], [cx + l / 2, cy], [cx + l / 2 - k, cy + k], [cx - l / 2 + k, cy + k]];
-  const down = (cx, cy, l) => [[cx, cy - l / 2], [cx + k, cy - l / 2 + k], [cx + k, cy + l / 2 - k], [cx, cy + l / 2], [cx - k, cy + l / 2 - k], [cx - k, cy - l / 2 + k]];
-  const shapes = { a: across(6, 1.4, 8.4), b: down(10.6, 6.2, 8.6), c: down(10.6, 15.8, 8.6), d: across(6, 20.6, 8.4), e: down(1.4, 15.8, 8.6), f: down(1.4, 6.2, 8.6), g: across(6, 11, 8.4) };
-  const cells = Array.from({ length: count }, () => Object.entries(shapes).map(([seg, pts]) => [seg, s('polygon', { points: pts.map(pt => pt.map(r2).join(',')).join(' ') })]));
-  const el = s('svg', { class: 'seg', viewBox: `0 0 ${count * 15 + 1} 22`, 'aria-hidden': 'true', focusable: 'false' },
-    cells.map((cell, i) => s('g', { transform: `translate(${i * 15 + 3} 0) skewX(-7)` }, cell.map(([, poly]) => poly))));
-  let shown = null;
-  return {
-    el,
-    set(n) {
-      const text = String(n).slice(-count).padEnd(count, ' ');
-      if (text === shown) return;
-      shown = text;
-      cells.forEach((cell, i) => {
-        const lit = text[i] === ' ' ? '' : SEVEN[Number(text[i])];
-        for (const [seg, poly] of cell) poly.classList.toggle('on', lit.includes(seg));
-      });
-    },
-  };
-}
-
-function createRadio(box) {
-  const newest = RADIO_EPS[RADIO_EPS.length - 1];
-  const isStation = id => id === 'all' || TOPICS.some(c => c.id === id);
-  let station = isStation(savedRadio.station) ? savedRadio.station : 'all';
-  let ep = BY_EP.has(savedRadio.ep) && BY_EP.get(savedRadio.ep).video ? savedRadio.ep : newest.n;
-  let time = Number.isFinite(savedRadio.t) && savedRadio.t >= 0 ? savedRadio.t : 0;
-  let volume = Number.isFinite(savedRadio.volume) ? Math.max(0, Math.min(100, Math.round(savedRadio.volume))) : 70;
-  // on: the player exists and its window shows; playing: YouTube is playing or buffering.
-  let on = false, ready = false, playing = false, ended = false, player = null, loaded = '', pending = false, timer = 0;
-  let fromDisk = false, endSince = 0;
-  // wantOn: the switch is up. holdUntil: a pause between programmes, while the screen says Please stand by.
-  let wantOn = false, holdUntil = 0, holdTimer = 0, quietPause = false;
-  const STAND_BY = 1400;
-  let ytState = -1;   // YouTube's player state: the window folds away while paused, ended or cued   // the window shows where to play instead, as YouTube will not play in a page opened from disk
-  // answer: the station answer playing now; stopped: the answer that ended when Up next is Stop.
-  let answer = null, stopped = null, settleUntil = 0, duckUntil = 0, savedAt = 0, message = '', messageUntil = 0, skipTimer = 0;
-  let tuning = false, tuneTimer = 0, dialIndex = 0, lastQ, lastTitle = null, powerToken = 0;
-  let domain = [];   // the episodes the dial stops at: all of them, or those with answers on this station
-  const now = () => performance.now();
-
-  function save() {
-    savedAt = now();
-    try { localStorage.setItem(RADIO_KEY, JSON.stringify({ ep, t: Math.floor(time), station, volume, ...prefs })); } catch (error) { /* storage unavailable */ }
-  }
-  const live = h('div', { class: 'visually-hidden', 'aria-live': 'polite' });
-  const announce = text => { live.textContent = ''; requestAnimationFrame(() => { live.textContent = text; }); };
-  const say = (text, ms = 4000) => { message = text; messageUntil = now() + ms; show(); };
-  const domainFor = id => {
-    if (id === 'all') return RADIO_EPS;
-    const eps = new Set(stationAnswers(id).map(q => q.ep));
-    return RADIO_EPS.filter(e => eps.has(e.n));
-  };
-  const nearestIndex = n => domain.reduce((best, e, i) => Math.abs(e.n - n) < Math.abs(domain[best].n - n) ? i : best, 0);
-  const indexOf = n => { const i = domain.findIndex(e => e.n === n); return i >= 0 ? i : nearestIndex(n); };
-  // The station answer playing at time t of episode n, if any.
-  const answerAt = (n, t) => stationAnswers(station).find(q => q.ep === n && t >= q.start - 1 && t < answerEnd(q) - 0.25) || null;
-  // Where a station starts in an episode: its first answer there, or the episode's start or first question.
-  function startOf(e) {
-    if (station !== 'all') {
-      const q = stationAnswers(station).find(x => x.ep === e.n);
-      if (q) return { t: q.start, q };
-    }
-    return { t: prefs.skipIntro && e.firstQuestion != null ? e.firstQuestion : 0, q: null };
-  }
-
-  /* The faceplate */
-  const button = (label, d, cls, onClick) => h('button', { class: cls, type: 'button', 'aria-label': label, title: label, on: { click: onClick } }, icon(d));
-  const expand = button('Show the whole radio', 'M6 15l6-6 6 6', 'radio-mini radio-expand', () => openRail());
-  const power = button('Turn the radio off', 'M12 3v8M6.3 6.8a8 8 0 1 0 11.4 0', 'radio-mini radio-power', () => {
-    if (prefs.folded) { prefs.folded = false; save(); show(); } else { powerOff(); prefs.folded = true; save(); show(); }
-  });
-  // The name plate: the logo, ringed in red while on air, the name, and the station under it.
-  const logo = h('span', { class: 'radio-logo', 'aria-hidden': 'true' }, h('img', { src: 'assets/logo.png', alt: '', width: '34', height: '34' }));
-  const stationDot = h('span', { class: 'dot' });
-  const stationText = h('span');
-  const head = h('div', { class: 'radio-head' }, logo,
-    h('span', { class: 'radio-name' }, h('b', {}, 'Ganji ', h('span', { text: 'FM' })), h('span', { class: 'radio-tagline' }, stationDot, stationText)),
-    expand, power);
-  const win = h('div', { class: 'radio-window', hidden: true });
-
-  // The display: the episode in large digits with the status and time beside it, then what is on air and
-  // one line about it.
-  const digits = sevenSegment(Math.max(3, String(newest.n).length));
-  const epText = h('span', { class: 'visually-hidden' });
-  const clockNow = h('span');
-  const clockTotal = h('span', { class: 'lcd-total' });
-  const clock = h('span', { class: 'lcd-clock' }, clockNow, clockTotal);
-  const titleText = h('span');
-  const titleBox = h('div', { class: 'lcd-title' }, titleText);
-  const subDot = h('span', { class: 'dot' });
-  const subText = h('span', { class: 'lcd-subtext' });
-  const eye = magicEye();
-  const lcd = h('div', { class: 'radio-lcd' },
-    h('div', { class: 'lcd-main' }, h('span', { class: 'lcd-ep' }, h('small', { text: 'EP' }), digits.el, epText), eye.el),
-    titleBox,
-    h('div', { class: 'lcd-sub' }, subDot, subText, clock));
-
-  // The timeline: the episode on air from start to end, a band for each question in its subject's colour,
-  // time marks and the playhead. Click or drag along it, or use the arrow keys, to move through the episode.
-  const tlSvg = s('svg', { class: 'tl-svg', 'aria-hidden': 'true', focusable: 'false' });
-  const playhead = h('span', { class: 'tl-head', 'aria-hidden': 'true' });
-  const tlTrack = h('div', { class: 'tl-track' }, tlSvg, playhead);
-  const tlLabels = h('div', { class: 'tl-labels', 'aria-hidden': 'true' });
-  const timeline = h('div', { class: 'radio-timeline', role: 'slider', tabindex: '0', 'aria-label': 'Position in the episode', title: 'Click or drag to move through the episode' }, tlTrack, tlLabels);
-  let tlDrawn = '', seekAt = null, seekTimer = 0;
-  const timeMark = m => m === 0 ? '0' : m < 60 ? `${m}m` : m % 60 ? `${Math.floor(m / 60)}h${pad2(m % 60)}` : `${m / 60}h`;
-  function drawTimeline(e) {
-    // Drawn in whole pixels at the track's own width, so its lines stay sharp.
-    const W = Math.round(tlTrack.clientWidth), H = 16;
-    if (!W || `${e.n}:${W}` === tlDrawn) return;
-    tlDrawn = `${e.n}:${W}`;
-    const X = t => Math.max(0, Math.min(W, t / e.duration * W));
-    const timed = TIMED.get(e.n), parts = [];
-    const firstAt = timed.length ? timed[0].start : e.duration;
-    if (firstAt > 1) parts.push(s('rect', { class: 'tl-band tl-intro', x: 0, y: 2, width: r2(Math.max(1, X(firstAt) - 1.5)), height: 4, rx: 1.5 }));
-    timed.forEach((q, i) => {
-      const x0 = X(q.start), x1 = X(i + 1 < timed.length ? timed[i + 1].start : e.duration);
-      parts.push(s('rect', { class: 'tl-band', x: r2(x0), y: 2, width: r2(Math.max(1, x1 - x0 - 1.5)), height: 4, rx: 1.5, style: `fill:${colorOf(q.cat)}` }));
-    });
-    // A labelled mark every major step (at most six of them), a small one halfway between.
-    const minutes = e.duration / 60;
-    const major = [5, 10, 15, 20, 30, 60, 90, 120].find(m => minutes / m <= 6) || 180;
-    const labels = [];
-    for (let m = 0; m * 60 <= e.duration; m += major / 2) {
-      const big = m % major === 0, x = Math.round(X(m * 60)) + 0.5;
-      parts.push(s('line', { class: big ? 'tl-tick major' : 'tl-tick', x1: x, x2: x, y1: 9, y2: big ? 15 : 12 }));
-      if (big && X(m * 60) < W - 20) labels.push(h('span', { style: `left:${r2(X(m * 60) / W * 100)}%`, text: timeMark(m) }));
-    }
-    tlSvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    tlSvg.setAttribute('width', W);
-    tlSvg.setAttribute('height', H);
-    tlSvg.replaceChildren(...parts);
-    tlLabels.replaceChildren(...labels);
-  }
-  function commitSeek() {
-    clearTimeout(seekTimer);
-    if (seekAt == null) return;
-    const t = seekAt;
-    seekAt = null;
-    time = t;
-    stopped = null;
-    ended = false;
-    if (station !== 'all') answer = answerAt(ep, t);
-    if (on && ready) { settleUntil = now() + 800; player.seekTo(t, true); crackle(); }
-    save();
-    show();
-  }
-  // A short burst of static and a flicker of the display, when the timeline moves to another question.
-  function crackle() {
-    hiss(true);
-    box.classList.add('crackle');
-    setTimeout(() => { hiss(false); box.classList.remove('crackle'); }, 280);
-  }
-  timeline.addEventListener('pointerdown', ev => {
-    if (ev.button !== 0 || tuning) return;
-    ev.preventDefault();
-    timeline.focus({ preventScroll: true });
-    const e = BY_EP.get(ep);
-    const x0 = ev.clientX;
-    let moved = 0;
-    const move = m => {
-      const r = tlTrack.getBoundingClientRect();
-      moved = Math.max(moved, Math.abs(m.clientX - x0));
-      seekAt = Math.max(0, Math.min(e.duration - 1, (m.clientX - r.left) / r.width * e.duration));
-      show();
-    };
-    move(ev);
-    timeline.classList.add('seeking');
-    dragWith(timeline, ev, move, () => {
-      timeline.classList.remove('seeking');
-      // A click lands on the start of the question whose band it hit; a drag lands where it stops.
-      if (moved < 4 && seekAt != null) {
-        const timed = TIMED.get(e.n), q = timed[questionIndex(timed, seekAt)];
-        seekAt = q ? q.start : 0;
-      }
-      commitSeek();
-    });
-  });
-  sliderInput(timeline, {
-    step: 10, page: 60, wheelStep: 10, get: () => Math.round(seekAt ?? time), ends: () => [0, Math.floor(BY_EP.get(ep).duration) - 1],
-    change: v => { if (tuning) return; seekAt = Math.max(0, v); show(); clearTimeout(seekTimer); seekTimer = setTimeout(commitSeek, 450); },
-    release: () => commitSeek(),
-  });
-  new ResizeObserver(() => { tlDrawn = ''; drawTimeline(tuning ? domain[dialIndex] : BY_EP.get(ep)); }).observe(tlTrack);
-
-  // The screen, like the front of a television set. While the radio plays it shows YouTube's picture,
-  // switching on and off like a 90s television. Otherwise it shows a test card that says Please stand by, and
-  // while the tuning knob turns, snow. It keeps its size either way, so the radio never moves.
-  const standby = (() => {
-    const W = 210, top = ['#BFBFBF', '#BFBF00', '#00BFBF', '#00BF00', '#BF00BF', '#BF0000', '#0000BF'];
-    const mid = ['#0000BF', '#131313', '#BF00BF', '#131313', '#00BFBF', '#131313', '#BFBFBF'], bw = W / 7, parts = [];
-    top.forEach((c, i) => parts.push(s('rect', { x: r2(i * bw), y: 0, width: r2(bw + 0.5), height: 128, fill: c })));
-    mid.forEach((c, i) => parts.push(s('rect', { x: r2(i * bw), y: 128, width: r2(bw + 0.5), height: 16, fill: c })));
-    for (const [c, x, w] of [['#00214C', 0, 37.5], ['#EDEDED', 37.5, 37.5], ['#32006A', 75, 37.5], ['#131313', 112.5, 97.5]]) parts.push(s('rect', { x, y: 144, width: w, height: 56, fill: c }));
-    parts.push(s('rect', { class: 'standby-banner', x: 20, y: 74, width: 170, height: 50, rx: 8 }),
-      s('text', { class: 'standby-text', x: 105, y: 96, 'text-anchor': 'middle' }, 'PLEASE STAND BY'),
-      s('text', { class: 'standby-brand', x: 105, y: 113, 'text-anchor': 'middle' }, 'Ganji FM'));
-    return s('svg', { class: 'standby', viewBox: `0 0 ${W} 200`, preserveAspectRatio: 'xMidYMid slice', 'aria-hidden': 'true', focusable: 'false' }, parts);
-  })();
-  const snow = h('canvas', { class: 'screen-snow', width: '108', height: '102', 'aria-hidden': 'true' });
-  let snowRaf = 0;
-  function snowTick() {
-    snowRaf = 0;
-    if (!tuning) return;
-    const ctx = snow.getContext('2d'), img = ctx.createImageData(snow.width, snow.height), d = img.data;
-    for (let i = 0; i < d.length; i += 4) { const v = Math.random() * 255 | 0; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; }
-    ctx.putImageData(img, 0, 0);
-    snowRaf = requestAnimationFrame(snowTick);
-  }
-  const screenBox = h('div', { class: 'radio-screen' }, standby, snow, win);
-
-  // The front: a cloth speaker grille carrying the volume knob, the ON / OFF switch with its pilot lamp, and
-  // the tuning knob, a click per episode.
-  const volKnob = rotaryKnob({ label: 'Volume', cls: 'vol', min: 0, max: 100, value: volume, keyStep: 5, pageStep: 20,
-    valueText: v => v ? `${v}%` : 'Muted', onInput: v => setVolume(v) });
-  const tuneKnob = rotaryKnob({
-    label: 'Tune episode', cls: 'tune', endless: true, step: 18, min: 0, max: 0,
-    valueText: v => { const e = domain[v]; return e ? `Episode ${e.n}, ${plural(e.questions, 'question')}, ${fmtDuration(e.duration)}` : ''; },
-    onInput: v => dial(v), onRelease: v => dial(v, { delay: 250 }),
-  });
-  const playBtn = h('button', { class: 'radio-switch', type: 'button', role: 'switch', 'aria-checked': 'false', 'aria-label': 'Radio on', title: 'On / off',
-    on: { click: () => { if (fromDisk) powerOff(); else togglePlay(); } } },
-  h('span', { class: 'switch-lamp', 'aria-hidden': 'true' }),
-  h('span', { class: 'switch-plate', 'aria-hidden': 'true' }, h('span', { class: 'switch-on', text: 'ON' }), h('span', { class: 'switch-slot' }, h('span', { class: 'switch-lever' })), h('span', { class: 'switch-off', text: 'OFF' })));
-  const deck = h('div', { class: 'radio-deck' }, volKnob.el, playBtn, tuneKnob.el);
-  // The glass front holds YouTube's player, the display and the timeline.
-  const glass = h('div', { class: 'radio-glass' }, lcd, timeline);
-  box.append(head, screenBox, glass, deck, live);
-
-  /* The level meter. YouTube's embedded player does not let a page read its sound, so the level follows the
-     episode's subtitles instead: it rises while a line is being spoken, more for faster speech and for
-     laughter, and falls in the pauses between lines. The flicker within a line is a steady pattern tied to
-     the playing time, so it is the same each time that moment plays. Without the subtitles yet, it follows
-     the words spoken in each minute. */
-  let cues = null, cuesEp = null, meterRaf = 0, timeAt = 0, level = 0, peak = 0, peakAt = 0;
-  function loadCues(n) {
-    if (cuesEp === n) return;
-    cuesEp = n;
-    cues = null;
-    loadTranscript(n, 'roman').then(t => {
-      if (cuesEp !== n) return;
-      cues = t.cues.map(c => {
-        const words = c.text.replace(/\[[a-z]+\]/gi, ' ').trim().split(/\s+/).filter(Boolean).length;
-        return { start: c.start, words, laugh: /\[laughter\]/i.test(c.text) };
-      });
-    }).catch(() => { /* the minute-by-minute words stand in */ });
-  }
-  function speechLevel(t) {
-    const flutter = 0.62 + 0.38 * (0.5 + 0.5 * Math.sin(t * 29.3) * Math.sin(t * 6.7 + 1.3));
-    if (!cues) {
-      const wpm = (BY_EP.get(ep).minutes || [])[Math.floor(t / 60)] || 0;
-      return wpm ? Math.min(1, 0.3 + wpm / 500) * flutter : 0.04;
-    }
-    let lo = 0, hi = cues.length - 1, i = -1;
-    while (lo <= hi) { const mid = (lo + hi) >> 1; if (cues[mid].start <= t) { i = mid; lo = mid + 1; } else hi = mid - 1; }
-    if (i < 0) return 0.04;
-    const c = cues[i], end = i + 1 < cues.length ? cues[i + 1].start : c.start + 4, span = Math.max(0.3, end - c.start);
-    // How long the line's words take at an ordinary pace; after that, a pause until the next line.
-    if (t - c.start > Math.min(span, c.words / 3.2 + 0.3) + 0.15) return 0.05;
-    return Math.min(1, 0.34 + c.words / span * 0.1 + (c.laugh ? 0.3 : 0)) * flutter;
-  }
-  function meterTick() {
-    meterRaf = 0;
-    if (!(on && playing && !tuning)) { level = peak = 0; return; }
-    const t = time + Math.min(0.5, (now() - timeAt) / 1000);
-    const target = speechLevel(t) * volume / 100;
-    level += (target - level) * (target > level ? 0.5 : 0.14);
-    if (level >= peak) { peak = level; peakAt = now(); }
-    else if (now() - peakAt > 600) peak = Math.max(level, peak - 0.015);
-    eye.set(6 + 40 * (1 - Math.min(1, level * 1.6) ** 0.6));
-    meterRaf = requestAnimationFrame(meterTick);
-  }
-
-  /* The display, refreshed four times a second while the radio is on */
-  const setText = (el, text) => { if (el.textContent !== text) el.textContent = text; };
-  function setTitle(text) {
-    if (text === lastTitle) return;
-    lastTitle = text;
-    titleText.textContent = text;
-    titleBox.classList.remove('scroll');
-    // Titles too long for the display scroll back and forth.
-    requestAnimationFrame(() => {
-      const over = titleText.offsetWidth - titleBox.clientWidth;
-      if (over <= 4) return;
-      titleBox.style.setProperty('--shift', `${-over - 6}px`);
-      titleBox.style.setProperty('--dur', `${r2(Math.max(6, over / 22 + 4))}s`);
-      titleBox.classList.add('scroll');
-    });
-  }
-  new ResizeObserver(() => { const text = lastTitle; lastTitle = null; if (text != null) setTitle(text); }).observe(titleBox);
-  function show() {
-    const e = tuning ? domain[dialIndex] : BY_EP.get(ep);
-    const timed = TIMED.get(e.n);
-    const airing = on && playing && !tuning;
-    box.classList.toggle('on', on || fromDisk);
-    box.classList.toggle('playing', airing);
-    loadCues(e.n);
-    if (airing && !meterRaf) meterRaf = requestAnimationFrame(meterTick);
-    box.classList.toggle('tuning', tuning);
-    // The window shows YouTube's player only while it plays or loads: YouTube needs it on screen then,
-    // and it folds away when paused, ended or cued, leaving the radio compact.
-    // The picture shows only while it plays, never during the pause between programmes.
-    box.classList.toggle('screen', fromDisk || (on && !tuning && now() >= holdUntil && (ytState === 1 || ytState === 3)));
-    box.classList.toggle('folded', prefs.folded);
-    for (const [key, text] of [['aria-label', prefs.folded ? 'Turn the radio on' : 'Turn the radio off'], ['title', prefs.folded ? 'Turn the radio on' : 'Turn the radio off']]) power.setAttribute(key, text);
-    if (tuning && !snowRaf) snowRaf = requestAnimationFrame(snowTick);
-    digits.set(e.n);
-    setText(epText, `Episode ${e.n}`);
-    drawTimeline(e);
-    const tAt = tuning ? 0 : seekAt ?? time;
-    playhead.style.left = `${r2(Math.max(0, Math.min(1, tAt / Math.max(1, e.duration))) * 100)}%`;
-    timeline.setAttribute('aria-valuemin', '0');
-    timeline.setAttribute('aria-valuemax', String(Math.floor(e.duration)));
-    timeline.setAttribute('aria-valuenow', String(Math.floor(tAt)));
-    timeline.setAttribute('aria-valuetext', `${fmtClock(tAt)} of ${fmtClock(e.duration)}`);
-    setText(stationText, station === 'all' ? 'All episodes' : `${catName(station)} station`);
-    stationDot.hidden = station === 'all';
-    // The switch is up while the radio plays or is about to; the eye glows while it is on.
-    const lit = on && !fromDisk && wantOn;
-    playBtn.setAttribute('aria-checked', String(lit));
-    playBtn.classList.toggle('up', lit);
-    if (!airing) eye.set(!on || fromDisk ? 150 : tuning || !ready ? 70 : 42);
-    if (now() > messageUntil) message = '';
-    // One title and one line about it: the question and its subject, the intro and when the first question
-    // comes, or while tuning, the episode and what is in it.
-    let q = null, title, sub, color = null, at = '', total = '';
-    if (tuning) {
-      title = `Episode ${e.n}`;
-      sub = station === 'all' ? `${plural(e.questions, 'question')} · ${fmtDuration(e.duration)}`
-        : `${plural(stationAnswers(station).filter(x => x.ep === e.n).length, 'answer')} on ${catName(station)}`;
-      color = station === 'all' ? null : colorOf(station);
-    } else {
-      q = timed[questionIndex(timed, time)] || null;
-      const intro = !q && timed.length;
-      title = message || (fromDisk ? 'Plays here on the website' : !on || !wantOn ? (time > 5 ? 'Switch on to resume' : 'Switch on to listen')
-        : q ? q.title : intro ? 'Intro' : `Episode ${e.n}`);
-      if ((!on || !wantOn) && !fromDisk && time <= 5) sub = `${plural(e.questions, 'question')} · ${fmtDuration(e.duration)}`;
-      else if (q) { sub = `${q.catName} · Q${q.order} of ${e.qs.length}`; color = colorOf(q.cat); }
-      else if (intro) sub = `First question at ${fmtClock(timed[0].start)}`;
-      else sub = station === 'all' ? 'All episodes' : `${catName(station)} station`;
-      at = fmtClock(Math.min(tAt, e.duration));
-      total = ` / ${fmtClock(e.duration)}`;
-    }
-    setTitle(title);
-    setText(subText, sub);
-    subDot.hidden = !color;
-    if (color) subDot.style.background = color;
-    setText(clockNow, at);
-    setText(clockTotal, total);
-    if (airing && q && q !== lastQ) announce(`Question ${q.order}: ${q.title}`);
-    if (!tuning) lastQ = q;
-  }
-
-  /* Tuning: the dial moves at once, and the station locks in when you stop turning */
-  function dial(i, { delay = 650 } = {}) {
-    i = Math.max(0, Math.min(domain.length - 1, i));
-    const moved = i !== dialIndex;
-    dialIndex = i;
-    tuneKnob.set(i);
-    clearTimeout(tuneTimer);
-    if (!on) { lockIn(); return; }
-    if (moved) {
-      if (!tuning) {
-        tuning = true;
-        // The programme stops while the dial turns.
-        if (ready && playing) { quietPause = true; player.pauseVideo(); }
-        clearTimeout(holdTimer);
-      }
-      hiss(true);
-    }
-    show();
-    tuneTimer = setTimeout(lockIn, delay);
-  }
-  function lockIn() {
-    clearTimeout(tuneTimer);
-    if (tuning) { tuning = false; hiss(false); }
-    const e = domain[dialIndex];
-    // Back on the same station: it picks up again after a moment, if the radio is switched on.
-    if (e.n === ep) { if (on && ready) standBy(null, time); else show(); return; }
-    const { t, q } = startOf(e);
-    jump(e.n, t, q, { start: false });
-    announce(`Tuned to episode ${e.n}`);
-  }
-  // Plays episode n from time t; q is the station answer that starts there.
-  function jump(n, t, q = null, { start = true } = {}) {
-    if (start) wantOn = true;
-    ep = n; time = t; answer = q; stopped = null; ended = false;
-    clearTimeout(skipTimer);
-    dialIndex = indexOf(n);
-    tuneKnob.set(dialIndex);
-    save();
-    show();
-    if (!on) { if (start) powerOn(); return; }
-    if (!ready) { pending = true; return; }
-    settleUntil = now() + 1500;
-    const video = BY_EP.get(n).video;
-    if (video === loaded) {
-      player.seekTo(t, true);
-      if (wantOn) { expectPlay(); player.playVideo(); }
-    } else standBy(video, t);
-  }
-  // A pause between programmes: the new one is cued while the screen says Please stand by, then, if the
-  // radio is switched on, the set comes on with it.
-  function standBy(video, t) {
-    if (video) { loaded = video; player.cueVideoById({ videoId: video, startSeconds: t }); }
-    else { quietPause = playing; player.pauseVideo(); }
-    holdUntil = now() + STAND_BY;
-    clearTimeout(holdTimer);
-    holdTimer = setTimeout(() => {
-      holdUntil = 0;
-      if (on && ready && wantOn) { expectPlay(); player.seekTo(time, true); player.playVideo(); }
-      show();
-    }, STAND_BY);
-    show();
-  }
-
-  /* What comes next: the play order is by episode, older or newer first (Up next), and in time within one */
-  const pickOther = (list, current) => {
-    if (list.length < 2) return list[0];
-    let x;
-    do x = list[Math.floor(Math.random() * list.length)]; while (x === current);
-    return x;
-  };
-  function order() {
-    const newer = prefs.upNext === 'newer';
-    const items = station === 'all' ? RADIO_EPS.slice() : stationAnswers(station).slice();
-    return items.sort((a, b) => (newer ? epOf(a) - epOf(b) : epOf(b) - epOf(a)) || (a.start || 0) - (b.start || 0));
-  }
-  // The first item in play order after episode n at time t, starting over at the end.
-  function after(list, n, t) {
-    const newer = prefs.upNext === 'newer';
-    return list.find(x => epOf(x) === n ? (x.start || 0) > t : newer ? epOf(x) > n : epOf(x) < n) || list[0];
-  }
-  // What plays when an episode or answer ends: the next in play order, or a random one on Shuffle.
-  function next() {
-    const shuffle = prefs.upNext === 'shuffle';
-    const list = order();
-    if (station === 'all') {
-      const e = shuffle ? pickOther(list, BY_EP.get(ep)) : after(list, ep, Infinity);
-      const { t, q } = startOf(e);
-      jump(e.n, t, q);
-      return;
-    }
-    const target = shuffle ? pickOther(list, answer) : answer ? list[(list.indexOf(answer) + 1) % list.length] : after(list, ep, time);
-    jump(target.ep, target.start, target);
-  }
-  // An episode or a station answer came to its end.
-  function finished() {
-    if (now() < settleUntil) return;
-    if (prefs.upNext === 'stop') {
-      if (station !== 'all' && answer) {
-        stopped = answer;
-        player.pauseVideo();
-        say('Answer over · ▶ plays the next one', 6000);
-      }
-      return;
-    }
-    next();
-  }
-  function setStation(id) {
-    station = id;
-    stopped = null;
-    domain = domainFor(id);
-    tuneKnob.setRange(0, domain.length - 1);
-    box.style.setProperty('--station', id === 'all' ? 'var(--acc)' : colorOf(id));
-    announce(id === 'all' ? 'Station: all episodes' : `Station: ${catName(id)}, its answers back to back`);
-    const inside = id === 'all' ? null : answerAt(ep, time);
-    if (id === 'all' || inside) {
-      // Already somewhere this station plays: carry on from here.
-      answer = inside;
-      dialIndex = indexOf(ep);
-      tuneKnob.set(dialIndex);
-      save();
-      show();
-      return;
-    }
-    const target = stationAnswers(id).find(x => x.ep === ep && x.start >= time) || startOf(domain[nearestIndex(ep)]).q;
-    jump(target.ep, target.start, target, { start: false });
-  }
-
-  /* Sound */
-  function setVolume(v) {
-    volume = v;
-    duckUntil = now() + 1200;
-    if (ready) { player.unMute(); player.setVolume(v); }
-    save();
-  }
-  // Static between stations: filtered noise from the Web Audio API, only while the dial turns.
-  let noise = null, noiseOff = 0;
-  function hiss(active) {
-    if (!prefs.static) active = false;
-    if (active && !noise) {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return;
-      try {
-        const ctx = new Ctx(), buffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), data = buffer.getChannelData(0);
-        for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-        const source = ctx.createBufferSource(), band = ctx.createBiquadFilter(), gain = ctx.createGain();
-        source.buffer = buffer;
-        source.loop = true;
-        band.type = 'bandpass';
-        band.Q.value = 0.8;
-        gain.gain.value = 0;
-        source.connect(band);
-        band.connect(gain);
-        gain.connect(ctx.destination);
-        source.start();
-        noise = { ctx, band, gain };
-      } catch (error) { return; }
-    }
-    if (!noise) return;
-    const { ctx, band, gain } = noise, at = ctx.currentTime;
-    clearTimeout(noiseOff);
-    if (active) {
-      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-      band.frequency.setTargetAtTime(900 + Math.random() * 3200, at, 0.03);
-      gain.gain.setTargetAtTime(0.12 * volume / 100, at, 0.02);
-    } else {
-      gain.gain.setTargetAtTime(0, at, 0.08);
-      noiseOff = setTimeout(() => { if (ctx.state === 'running') ctx.suspend().catch(() => {}); }, 800);
-    }
-  }
-
-  /* Power and the YouTube player */
-  function powerOn() {
-    if (!canEmbed()) {
-      // Opened from disk, YouTube will not play inside the page: the window says where it will, on the
-      // published site or a local preview, rather than sending you off to YouTube.
-      fromDisk = true;
-      const site = websiteUrl();
-      win.hidden = false;
-      win.replaceChildren(h('div', { class: 'radio-fallback' },
-        h('strong', { text: 'Plays here on the website' }),
-        h('span', { text: 'YouTube won’t play inside a page opened from a file.' }),
-        site ? h('a', { class: 'primary-button', href: site, target: '_blank', rel: 'noopener', text: 'Open the website ↗' }) : null,
-        h('span', { class: 'radio-fallback-note' }, 'Or preview it locally: ', h('code', { text: LOCAL_PREVIEW }))));
-      show();
-      return;
-    }
-    on = true;
-    ready = false;
-    pending = false;
-    ytState = -1;
-    win.hidden = false;
-    const target = h('div');
-    win.replaceChildren(target);
-    show();
-    const token = ++powerToken;
-    loadYouTubeApi().then(YT => {
-      if (!on || player || token !== powerToken) return;
-      loaded = BY_EP.get(ep).video;
-      settleUntil = now() + 2000;
-      player = new YT.Player(target, {
-        host: 'https://www.youtube-nocookie.com',
-        videoId: loaded,
-        width: '100%',
-        height: '100%',
-        // YouTube's own controls are off (its official controls: 0): the radio's knobs and buttons run it.
-        // A click on the picture still pauses or plays, and the radio follows.
-        playerVars: { playsinline: 1, rel: 0, controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3, start: Math.floor(time), autoplay: 1, origin: location.origin },
-        events: {
-          onReady: () => {
-            if (!on) return;
-            ready = true;
-            player.setVolume(volume);
-            const video = BY_EP.get(ep).video;
-            if (pending && video !== loaded) { loaded = video; player.loadVideoById({ videoId: video, startSeconds: time }); }
-            else { if (pending) player.seekTo(time, true); player.playVideo(); }
-            pending = false;
-            show();
-          },
-          onStateChange: ev => onState(ev.data),
-          onError: ev => noSignal(ev.data),
-          onAutoplayBlocked: () => { playing = false; say('Press ▶ to start: the browser held it back', 8000); },
-        },
-      });
-      timer = setInterval(poll, 250);
-    }).catch(error => {
-      if (!on || token !== powerToken) return;
-      win.replaceChildren(h('div', { class: 'radio-fallback' }, h('span', { text: error.message }), youtubeLink(ep, time, 'Listen on YouTube ↗')));
-    });
-  }
-  function powerOff() {
-    save();
-    clearInterval(timer);
-    clearTimeout(tuneTimer);
-    clearTimeout(skipTimer);
-    if (tuning) { tuning = false; hiss(false); }
-    try { if (player && player.destroy) player.destroy(); } catch (error) { /* already gone */ }
-    player = null;
-    on = ready = playing = pending = ended = fromDisk = wantOn = false;
-    ytState = -1;
-    clearTimeout(holdTimer);
-    holdUntil = 0;
-    loaded = '';
-    win.replaceChildren();
-    win.hidden = true;
-    show();
-    // The power button goes with the window; keep the focus on the radio when it is in view.
-    if (rail.classList.contains('open') || !matchMedia('(max-width: 960px)').matches) playBtn.focus();
-  }
-  function togglePlay() {
-    if (!on) { wantOn = true; prefs.folded = false; powerOn(); return; }
-    if (!ready) return;
-    if (wantOn) {
-      wantOn = false;
-      clearTimeout(holdTimer);
-      holdUntil = 0;
-      player.pauseVideo();
-      show();
-    } else {
-      wantOn = true;
-      if (stopped || ended) next();
-      else if (now() < holdUntil) show();
-      else { expectPlay(); player.playVideo(); }
-    }
-  }
-  // About to play: open the window first, so the player is in view before it starts.
-  function expectPlay() {
-    ytState = -1;
-    show();
-  }
-  function onState(data) {
-    const S = window.YT.PlayerState;
-    ytState = data;
-    playing = data === S.PLAYING || data === S.BUFFERING;
-    if (data === S.PLAYING) {
-      ended = false;
-      wantOn = true;
-      // One thing plays at a time: the episode explorer's player pauses for the radio.
-      try { if (session && session.player && session.ready && session.player.getPlayerState() === S.PLAYING) session.player.pauseVideo(); } catch (error) { /* already gone */ }
-    }
-    // A pause the radio made itself, to tune, leaves it switched on; any other (a click on the picture) switches it off.
-    if (data === S.PAUSED) { if (quietPause) quietPause = false; else if (!tuning && now() >= holdUntil) wantOn = false; save(); }
-    if (data === S.ENDED) { ended = true; finished(); }
-    show();
-  }
-  function noSignal(code) {
-    playing = false;
-    say(`No signal: ${playerError(code)}`, 6000);
-    if (prefs.upNext !== 'stop') skipTimer = setTimeout(() => { if (on) next(); }, 3500);
-  }
-  function poll() {
-    if (!ready || !player) return;
-    let t, state, vol, muted, url;
-    try { t = player.getCurrentTime(); state = player.getPlayerState(); vol = player.getVolume(); muted = player.isMuted(); url = player.getVideoUrl() || ''; } catch (error) { return; }
-    // Right after a jump the player can still report the old video or time, so it gets a moment to settle.
-    if (Number.isFinite(t) && now() > settleUntil && url.includes(BY_EP.get(ep).video)) {
-      const jumped = Math.abs(t - time) > 3;
-      time = t;
-      timeAt = now();
-      if (station !== 'all') {
-        // A jump, or playing on past an answer (YouTube's own ▶ after Stop), finds the answer there anew.
-        if (jumped || !answer || t > answerEnd(answer) + 1) { const q = answerAt(ep, t); if (q || jumped || answer) answer = q; }
-        if (answer && answer !== stopped && state === window.YT.PlayerState.PLAYING && t >= answerEnd(answer) - 0.25) finished();
-      }
-      if (now() - savedAt > 5000 && playing) save();
-      // If the player stalls at the very end without saying it has ended, the radio goes on all the same.
-      let length = 0;
-      try { length = player.getDuration(); } catch (error) { /* not known yet */ }
-      if (length > 0 && t >= length - 1 && (state === window.YT.PlayerState.PLAYING || state === window.YT.PlayerState.BUFFERING)) {
-        if (!endSince) endSince = now();
-        else if (now() - endSince > 2500) { endSince = 0; ended = true; finished(); }
-      } else endSince = 0;
-    }
-    // The player's own volume control turns the knob too.
-    if (!tuning && now() > duckUntil && !muted && Number.isFinite(vol) && Math.round(vol) !== volume) {
-      volume = Math.round(vol);
-      volKnob.set(volume);
-    }
-    show();
-  }
-  // Folded, a click anywhere on the radio opens it; the power key is what folds it.
-  box.addEventListener('click', ev => { if (prefs.folded && !ev.target.closest('.radio-power')) { prefs.folded = false; save(); show(); } });
-  // The focus outline is for the keyboard: after a click or a touch on the radio it stays hidden.
-  box.addEventListener('pointerdown', () => box.classList.add('by-pointer'));
-  box.addEventListener('keydown', () => box.classList.remove('by-pointer'));
-  window.addEventListener('pagehide', save);
-
-  box.style.setProperty('--station', station === 'all' ? 'var(--acc)' : colorOf(station));
-  domain = domainFor(station);
-  dialIndex = indexOf(ep);
-  if (domain[dialIndex].n !== ep) ({ t: time } = startOf(domain[dialIndex]));
-  ep = domain[dialIndex].n;
-  tuneKnob.setRange(0, domain.length - 1);
-  tuneKnob.set(dialIndex);
-  if (station !== 'all') answer = answerAt(ep, time);
-  show();
-
-  return {
-    save,
-    refresh: () => show(),
-    station: () => station,
-    setStation,
-    // Pauses the radio for another player.
-    pause() { if (on && ready && playing) player.pauseVideo(); },
-    // Plays a question's answer; a subject's station switches to all episodes for one outside it.
-    playQuestion(q) {
-      if (!BY_EP.get(q.ep).video) return false;
-      if (station !== 'all' && q.cat !== station) setStation('all');
-      jump(q.ep, q.start ?? 0, station === 'all' ? null : q);
-      return true;
-    },
-    // Carries on from episode n at time t, as the episode explorer hands over.
-    playAt(n, t) {
-      if (station !== 'all' && !answerAt(n, t)) setStation('all');
-      jump(n, t, station === 'all' ? null : answerAt(n, t));
-    },
-  };
-}
-const radioApi = RADIO_EPS.length ? createRadio(document.getElementById('radio')) : null;
-if (!radioApi) document.getElementById('radio').hidden = true;
-
-/* ---------- Settings: the theme, the radio and the transcript language, in a dialog from the sidebar ---------- */
+/* ---------- Settings: the theme and the language of the openings, in a dialog from the sidebar ---------- */
 const settingsDialog = h('dialog', { class: 'settings', 'aria-labelledby': 'settings-title' });
 document.body.append(settingsDialog);
 // A click on the backdrop closes it, like Escape.
 settingsDialog.addEventListener('click', ev => { if (ev.target === settingsDialog) settingsDialog.close(); });
-function setPref(key, value) {
-  prefs[key] = value;
-  if (radioApi) { radioApi.save(); radioApi.refresh(); }
-  else { try { localStorage.setItem(RADIO_KEY, JSON.stringify({ ...savedRadio, ...prefs })); } catch (error) { /* storage unavailable */ } }
-}
 function settingRow(name, hint, control) {
   return h('div', { class: 'setting' },
     h('div', { class: 'setting-text' }, h('div', { class: 'setting-name', text: name }), hint ? h('div', { class: 'setting-hint', text: hint }) : null),
     control);
-}
-function switchRow(name, hint, checked, onChange) {
-  const input = h('input', { class: 'switch', type: 'checkbox', role: 'switch', checked, on: { change: () => onChange(input.checked) } });
-  return h('label', { class: 'setting' },
-    h('span', { class: 'setting-text' }, h('span', { class: 'setting-name', text: name }), h('span', { class: 'setting-hint', text: hint })),
-    input);
-}
-function stationPicker() {
-  const picker = h('select', { class: 'select settings-select', 'aria-label': 'Station' },
-    h('option', { value: 'all', text: 'All episodes' }),
-    h('optgroup', { label: 'One subject’s answers' }, TOPICS.map(c => h('option', { value: c.id, text: `${c.name} · ${fmtInt(stationAnswers(c.id).length)}` }))));
-  picker.value = radioApi.station();
-  picker.addEventListener('change', () => radioApi.setStation(picker.value));
-  return picker;
 }
 function openSettings() {
   const group = (title, ...rows) => h('section', { class: 'settings-group' }, h('h3', { text: title }), rows);
@@ -3341,24 +2507,9 @@ function openSettings() {
       h('button', { class: 'icon-button', type: 'button', 'aria-label': 'Close settings', title: 'Close', text: '×', on: { click: () => settingsDialog.close() } })),
     group('Appearance',
       settingRow('Theme', 'Auto follows your device', segmented('Colour theme', THEMES.map(([v, l]) => [l, v]), currentTheme, applyTheme))),
-    radioApi ? group('Ganji FM radio',
-      settingRow('Up next', 'When an episode or answer ends, the radio goes straight on to the next older or newer one, a random one, or stops',
-        segmented('Up next', UP_NEXT.map(([v, l]) => [l, v]), prefs.upNext, v => setPref('upNext', v))),
-      settingRow('Station', 'All episodes, or one subject’s answers back to back', stationPicker()),
-      switchRow('Skip the intro', 'Tuning to an episode starts it at the first question', prefs.skipIntro, v => setPref('skipIntro', v)),
-      switchRow('Static while tuning', 'A soft hiss while the dial turns, like a real radio', prefs.static, v => setPref('static', v)),
-      settingRow('Question ▶ buttons', 'Open the episode explorer with its transcript, or play on the radio and stay on the page',
-        segmented('Question play buttons', [['Explorer', 'explorer'], ['Radio', 'radio']], prefs.playOn, v => { setPref('playOn', v); if (state.tab !== 'episode') render(); }))) : null,
-    SCRIPTS.length > 1 ? group('Transcripts',
-      settingRow('Language', 'For transcripts and the openings of questions', segmented('Transcript language', SCRIPTS.map(sc => [SCRIPT_NAMES[sc], sc]), state.script, v => {
-        // Re-render to show it, keeping the episode explorer's place and whether it was playing.
-        if (state.tab === 'episode' && session) {
-          state.t = Math.floor(session.time) || null;
-          try { state.play = !!session.player && session.player.getPlayerState() === 1; } catch (error) { state.play = false; }
-        }
-        setScript(v);
-        render();
-      }))) : null,
+    SCRIPTS.length > 1 ? group('Questions',
+      settingRow('Openings', 'The first moments of each answer, usually the letter being read out: in Roman Urdu as spoken, or in the English translation',
+        segmented('Language of the openings', SCRIPTS.map(sc => [SCRIPT_NAMES[sc], sc]), state.script, v => { setScript(v); render(); }))) : null,
     h('div', { class: 'settings-foot' },
       h('span', { class: 'muted', text: 'Kept in this browser' }),
       h('button', { class: 'primary-button', type: 'button', text: 'Done', on: { click: () => settingsDialog.close() } }))));
@@ -3386,66 +2537,62 @@ function renderAbout(panel) {
   const meta = DATA.meta, quality = DATA.quality;
   const english = SCRIPTS.includes('english');
   const sorted = QUESTIONS.filter(x => !x.sub.endsWith('.auto')).length;
-  const intro = card({ title: 'About this app' });
-  intro.body.append(
-    h('p', { class: 'about-lead' }, 'An unofficial, fan-made analysis of the ', strong(`${fmtInt(meta.questions)} viewer questions`),
-      ` answered on Ask Ganji Swag across ${fmtInt(meta.episodes)} episodes (${fmt1(meta.seconds / 3600)} hours). See what viewers ask about, how that changed over the years and what was said in reply, with every answer one click away from its moment in the video.`),
-    h('p', { class: 'about-credit' }, 'Made by ', strong('Reeyan-Afzal-Khan'), ' and not affiliated with the show. All episode content belongs to its creators. Videos play directly from YouTube, and this site hosts no video or audio.'));
 
-  // A tile for each section, in sidebar order, then the moves that work everywhere.
+  const intro = card({ title: 'What this is' });
+  intro.body.append(
+    h('p', { class: 'about-lead' }, 'What do viewers ask ', h('em', { text: 'Ask Ganji Swag' }), ', and how are they answered? This dashboard sorts every question from the show into subjects and measures them: what people ask, who asks, how long each answer runs and how that has changed.'),
+    h('div', { class: 'kpi-row' },
+      kpi('Questions', fmtInt(meta.questions)),
+      kpi('Episodes', fmtInt(meta.episodes)),
+      kpi('Hours of answers', fmtInt(meta.seconds / 3600)),
+      kpi('Subjects', `${TOPICS.length} · ${SUBTOPIC_COUNT}`, 'categories · subcategories')),
+    h('p', { class: 'about-credit' }, 'An unofficial fan project by ', strong('Reeyan-Afzal-Khan'), ', not affiliated with the show. Nothing plays here: every Watch link opens the original video on YouTube.'));
+
   const tiles = [
-    ['overview', 'The big picture: what viewers ask about, how subjects changed over the years, and the key findings.'],
-    ['categories', 'Every category and its subcategories, how subjects connect, and what their answers talk about.'],
-    ['questions', `All ${fmtInt(meta.questions)} questions by subject, each with its opening${english ? ' in Roman Urdu or English' : ''} and ▶ to play the answer.`],
-    ['insights', 'How long answers run, who asks (ages and cities), and the words that set each subject apart.'],
-    ['episodes', `Length, pace and subjects of all ${fmtInt(meta.episodes)} episodes, as charts and a sortable table.`],
-    ['episode', `An episode’s video with a transcript${english ? ' in Roman Urdu or English' : ''} that follows along, and its questions.`],
+    ['overview', 'What viewers ask about, how it changed and the key findings.'],
+    ['categories', 'Each subject in depth, and how subjects connect.'],
+    ['questions', 'Search and filter every question, and open any one.'],
+    ['insights', 'Where the answer time goes, who asks and where from.'],
+    ['episodes', 'Length, pace and subjects of every episode.'],
   ];
-  const guide = card({ title: 'How to use this app', subtitle: 'Six sections, listed in the sidebar · pick a tile to open one' });
+  const guide = card({ title: 'Finding your way', subtitle: 'Pick a section to open it' });
   guide.body.append(
     h('div', { class: 'guide-grid' }, tiles.map(([tab, text]) => h('button', { class: 'guide-tile', type: 'button', on: { click: () => go(tab) } },
       h('span', { class: 'guide-icon' }, icon(SECTIONS[tab].icon)), h('span', { class: 'guide-name', text: SECTIONS[tab].label }), h('span', { class: 'guide-text', text })))),
-    h('h4', { class: 'section-label', text: 'Tips' }),
     h('ul', { class: 'tips' },
-      h('li', {}, strong('Focus on a subject'), ': pick a category or subcategory under Categories in the sidebar; Overview, Questions, Insights and Episodes follow it.'),
-      h('li', {}, strong('Click the charts'), ': slices, bars and columns filter the page or open the question or episode behind them.'),
-      h('li', {}, strong('See exact numbers'), ': every chart has a Table button.'),
-      h('li', {}, strong('Play any moment'), ': a ▶ time opens the episode explorer and plays from that point.'),
-      h('li', {}, strong('Share a view'), ': the address keeps the page, the filter and the playback time.'),
-      radioApi ? h('li', {}, strong('Listen while you browse'), ': Ganji FM, at the bottom of the sidebar, plays whole episodes or one subject’s answers back to back, and keeps going as you move between sections.') : null,
-      h('li', {}, strong('Light or dark'), ': pick a theme in Settings, at the bottom of the sidebar.')));
+      h('li', {}, 'Pick a ', strong('category'), ' in the sidebar and every page focuses on it.'),
+      h('li', {}, strong('Click a chart'), ' to filter by what you clicked, or to open the question or episode behind it.'),
+      h('li', {}, strong('Open a question'), ' for its figures, then ', strong('Watch'), ' to hear the rest on YouTube.'),
+      h('li', {}, strong('Share a view'), ': the address keeps the page, the filter and your search.')));
   panel.append(intro.el, guide.el);
 
-  const made = card({ title: 'How the data was made', span: 'span-6' });
+  const made = card({ title: 'Where the numbers come from', span: 'span-6' });
   made.body.append(h('ol', { class: 'steps' },
-    h('li', {}, h('span', {}, strong('Questions'), ': an episode index, from each video\'s chapters, lists every question with a link to its moment in the video.')),
-    h('li', {}, h('span', {}, strong('Transcripts'), ': CrisperWhisper speech recognition, converted word by word to Roman Urdu with English kept as spoken.')),
-    english ? h('li', {}, h('span', {}, strong('English'), ': CrisperWhisper also translated every episode into English, straight from the audio.')) : null,
-    h('li', {}, h('span', {}, strong('Categories'), `: each question has one subcategory, plus a second subject when it clearly covers one; ${TOPICS.length} categories hold ${SUBTOPIC_COUNT} subcategories. They were checked by hand, though the newest episodes may be sorted by the Ganji model, which learned from those labels and the show’s own subtitles.`))));
+    h('li', {}, h('span', {}, strong('Questions'), ': titles and times from each video’s chapters.')),
+    h('li', {}, h('span', {}, strong('Transcripts'), `: made by machine from the audio, in Roman Urdu${english ? ' and an English translation' : ''}. They are used for the figures; the site shows only the first lines of each answer.`)),
+    h('li', {}, h('span', {}, strong('Subjects'), `: each question sorted into one of ${TOPICS.length} categories and ${SUBTOPIC_COUNT} subcategories, checked by hand.`))));
   const limits = card({ title: 'Keep in mind', span: 'span-6' });
   limits.body.append(h('ul', { class: 'notes' },
-    h('li', { text: 'Transcripts are machine-made: names and rare words can be misheard or spelled two ways (shaadi, shadi).' }),
-    english ? h('li', { text: 'The English is a machine translation that can drop or invent a phrase, so figures drawn from it are close rather than exact.' }) : null,
-    h('li', { text: 'Categories are one reader’s judgement of short titles and openings; many questions could sit in two places.' }),
-    h('li', { text: 'Transcripts follow the video by their subtitle timings, which can drift by a second or two.' })));
+    h('li', { text: 'Transcripts and translations are machine-made, so names and rare words can be wrong.' }),
+    h('li', { text: 'Ages and places count only when the asker states them.' }),
+    h('li', { text: 'Subjects are a judgement call: many questions could sit in two places.' })));
   panel.append(made.el, limits.el);
 
   const terms = [
-    ['Answer length', 'Time from a question to the next one, or to the end of the episode, including reading the question out.'],
-    ['Asker age', `An age stated in the title or the first 90 seconds${english ? ', or said in the first person (“I am 24”) in the English translation' : ''}.`],
-    ['Places', `Cities and countries named in the title or the first 45 seconds${english ? ', in Roman Urdu or English' : ''}. Comment segments are left out of ages and places.`],
-    ['Second subject', 'The extra tag a question carries when it clearly covers a second subject. The flows on the Categories pages follow it.'],
-    english ? ['Answer words', 'The words that most set a subject’s answers apart from all others in the English translation. Bars show the share of its answers using a word; ticks, the share of other answers.'] : null,
-    ['Rising and falling', 'A subject’s share of questions in the second half of all episodes minus its share in the first half, in percentage points.'],
-    ['Signature words', 'Words unusually frequent in one episode’s transcript compared with the others (TF-IDF).'],
-    ['English share', 'Words the recogniser wrote in Latin script. Loanwords it wrote in Urdu script count as Urdu.'],
+    ['Answer length', 'Time from one question to the next, including reading the question out.'],
+    ['Typical', 'The median: half the values are above it and half below.'],
+    ['Second subject', 'An extra tag when a question clearly covers two subjects.'],
+    ['Rising and falling', 'A subject’s share of questions in the newer half of episodes minus its share in the older half.'],
+    english ? ['Answer words', 'Words used far more in one subject’s answers than in all others, in the English translation.'] : null,
+    ['Signature words', 'Words unusually common in one episode compared with the rest.'],
+    ['YouTube comments', 'Segments where the host reads out viewers’ comments and Super Chats. They are not questions, so they form a group of their own.'],
   ].filter(Boolean);
-  const measures = card({ title: 'What the measures mean' });
+  const measures = card({ title: 'Terms used' });
   measures.body.append(h('dl', { class: 'terms' }, terms.map(([term, text]) => h('div', {}, h('dt', { text: term }), h('dd', { text })))));
   panel.append(measures.el);
 
   // Reference tables, folded away until asked for.
-  panel.append(foldCard({ title: 'Categories and subcategories', subtitle: 'Every subcategory, with what it covers and its number of questions' }, () => h('div', { class: 'table-wrap' }, h('table', {},
+  panel.append(foldCard({ title: 'All categories and subcategories', subtitle: 'What each one covers, and how many questions it holds' }, () => h('div', { class: 'table-wrap' }, h('table', {},
     h('thead', {}, h('tr', {}, ['Category', 'Subcategory', 'What it covers'].map(label => h('th', { scope: 'col', text: label })), h('th', { scope: 'col', class: 'num', text: 'Questions' }), h('th', { scope: 'col', class: 'num', text: 'Share of category' }))),
     h('tbody', {}, LIVE_CATS.flatMap(c => c.subs.map((sb, i) => h('tr', {},
       h('td', {}, i ? '' : h('span', { class: 'tax-cat', style: `--cat:${c.color}` }, h('span', { class: 'dot' }), c.name)),
@@ -3456,7 +2603,7 @@ function renderAbout(panel) {
 
   const missingStart = QUESTIONS.filter(x => x.start == null);
   const replacement = EPISODES.filter(e => e.replacement);
-  panel.append(foldCard({ title: 'Data checks', subtitle: 'Checks on the inputs behind these numbers' }, () => h('div', { class: 'table-wrap' }, simpleTable({ columns: [{ label: 'Check' }, { label: 'Result' }], rows: [
+  panel.append(foldCard({ title: 'Data checks', subtitle: 'For maintainers: checks on the inputs behind the figures' }, () => h('div', { class: 'table-wrap' }, simpleTable({ columns: [{ label: 'Check' }, { label: 'Result' }], rows: [
     ['Episodes with transcripts', fmtInt(EPISODES.length)],
     ['Questions with a subcategory', `${fmtInt(sorted)} of ${fmtInt(QUESTIONS.length)}`],
     ['Episodes placed by keywords (run bash ganji-model/run.sh label)', quality.unlabelled.length ? quality.unlabelled.join(', ') : 'None'],
@@ -3469,10 +2616,182 @@ function renderAbout(panel) {
   ] }))));
 }
 
+/* ---------- Detail sheet: one question or one episode, over the page ----------
+   Any question card, chart mark or episode link opens it. It shows the figures behind that one question or
+   episode, and links to the original video on YouTube; nothing plays here. Back steps through what it showed. */
+const TITLE_DF = countBy(QUESTIONS.flatMap(q => q.words), w => w);
+const idf = w => Math.log((QUESTIONS.length + 1) / ((TITLE_DF.get(w) || 0) + 1));
+// The questions most like this one: the uncommon words their titles share, weighted by rarity, and the same subject.
+function similarTo(q, count = 5) {
+  const mine = new Set(q.words);
+  const scored = [];
+  for (const x of QUESTIONS) {
+    if (x === q) continue;
+    let score = 0, shared = 0;
+    for (const w of x.words) if (mine.has(w)) { score += idf(w); shared++; }
+    if (x.sub === q.sub) score += 1.5;
+    else if (x.cat === q.cat) score += 0.4;
+    if ((shared && score >= 3) || x.sub === q.sub) scored.push({ x, score });
+  }
+  return scored.sort((a, b) => b.score - a.score || b.x.ep - a.x.ep).slice(0, count).map(it => it.x);
+}
+const shareBelow = (values, v) => values.filter(x => x < v).length / (values.length || 1);
+// Where a value ranks among others, from whichever end is nearer: "longer than 93% of answers", "shorter than 80%".
+function rankText(values, v, [more, less], of) {
+  const below = shareBelow(values, v), above = values.filter(x => x > v).length / (values.length || 1);
+  return below >= above ? `${more} than ${fmtPct(below)} of ${of}` : `${less} than ${fmtPct(above)} of ${of}`;
+}
+// An episode's questions as one bar: a block per question, as long as its answer, in its subject's colour.
+function episodeStrip(e, current, onPick) {
+  const timed = e.qs.filter(x => x.start != null).sort((a, b) => a.start - b.start);
+  const box = h('div', { class: 'ep-strip', role: 'list', 'aria-label': `The questions of episode ${e.n}, in order` });
+  if (!timed.length) return h('p', { class: 'muted', text: 'This episode’s questions have no timestamps.' });
+  if (timed[0].start > 0) box.append(h('span', { class: 'ep-seg intro', role: 'listitem', style: `flex-grow:${timed[0].start}`, title: `Intro before the first question · ${fmtDuration(timed[0].start)}` }));
+  for (const x of timed) {
+    const len = x.length ?? Math.max(1, e.duration - x.start);
+    box.append(h('button', { class: x === current ? 'ep-seg current' : 'ep-seg', type: 'button', role: 'listitem', style: `flex-grow:${Math.max(1, len)};--cat:${colorOf(x.cat)}`,
+      title: `Q${x.order} · ${x.title}\n${x.catName} › ${x.subName} · ${fmtDuration(x.length)}`, 'aria-label': `Question ${x.order}: ${x.title}, ${fmtDuration(x.length)}`,
+      'aria-current': x === current ? 'true' : null, on: { click: () => onPick(x) } }, h('span', { text: `Q${x.order}` })));
+  }
+  return h('div', { class: 'ep-strip-wrap' }, box,
+    h('div', { class: 'ep-axis', 'aria-hidden': 'true' }, h('span', { text: '0:00' }), h('span', { text: fmtClock(e.duration) })));
+}
+// Words spoken in each minute of an episode, with a line where each question starts.
+function paceSpark(e) {
+  const values = e.minutes || [], n = values.length;
+  if (n < 2) return h('p', { class: 'muted', text: 'No pace data for this episode.' });
+  const W = 600, H = 72, max = Math.max(...values) || 1;
+  const X = i => i / (n - 1) * W, Y = v => H - v / max * (H - 6);
+  const points = values.map((v, i) => [X(i), Y(v)]);
+  const marks = e.qs.filter(x => x.start != null).map(x => {
+    const x1 = r2(Math.min(W, x.start / 60 / (n - 1) * W));
+    return s('line', { class: 'pace-mark', x1, x2: x1, y1: 0, y2: H, style: `stroke:${colorOf(x.cat)}` }, s('title', {}, `Q${x.order} starts at ${fmtClock(x.start)}`));
+  });
+  const busiest = values.indexOf(max);
+  return h('div', { class: 'pace-wrap' },
+    s('svg', { class: 'pace-spark', viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none', role: 'img', 'aria-label': `Words per minute through episode ${e.n}` },
+      marks, s('path', { class: 'pace-area', d: `M0,${H}L${points.map(([x, y]) => `${r2(x)},${r2(y)}`).join('L')}L${W},${H}Z` }), s('path', { class: 'pace-line', d: linePath(points) })),
+    h('div', { class: 'ep-axis' }, h('span', { text: '0:00' }), h('span', { text: `busiest minute: ${fmtInt(max)} words, at ${fmtClock(busiest * 60)}` }), h('span', { text: fmtClock(e.duration) })));
+}
+// This answer's length among its subject's answers: a dot per answer, the subject's median as a tick, this one large.
+function lengthScale(q, peers, peerMedian) {
+  const top = Math.max(LENGTH_SCALE, q.length);
+  const at = v => `${(Math.min(v, top) / top * 100).toFixed(2)}%`;
+  return h('div', { class: 'len-scale', style: catStyle(q.cat) },
+    h('div', { class: 'len-track' },
+      peers.map(v => h('span', { class: 'len-dot', style: `left:${at(v)}` })),
+      h('span', { class: 'len-median', style: `left:${at(peerMedian)}`, title: `Typical ${q.subName} answer: ${fmtDuration(peerMedian)}` }),
+      h('span', { class: 'len-this', style: `left:${at(q.length)}`, title: `This answer: ${fmtDuration(q.length)}` })),
+    h('div', { class: 'ep-axis', 'aria-hidden': 'true' }, h('span', { text: '0' }), h('span', { text: `${Math.round(top / 120)} min` }), h('span', { text: `${Math.round(top / 60)} min${q.length > LENGTH_SCALE ? '' : '+'}` })));
+}
+const sheet = (() => {
+  const dialog = h('dialog', { class: 'sheet', 'aria-labelledby': 'sheet-title' });
+  document.body.append(dialog);
+  const stack = [];
+  let current = null;
+  dialog.addEventListener('click', ev => { if (ev.target === dialog) close(); });
+  dialog.addEventListener('close', () => { stack.length = 0; current = null; dialog.replaceChildren(); });
+  function close() { if (dialog.open) dialog.close(); }
+  function show(view, push = true) {
+    if (push && current && dialog.open) stack.push(current);
+    current = view;
+    hideTip();
+    dialog.replaceChildren(view.kind === 'question' ? questionView(view.item) : episodeView(view.item));
+    if (!dialog.open) dialog.showModal();
+    dialog.scrollTop = 0;
+    const title = dialog.querySelector('#sheet-title');
+    if (title) title.focus({ preventScroll: true });
+  }
+  const showQuestion = q => show({ kind: 'question', item: q });
+  const showEpisode = e => show({ kind: 'episode', item: e });
+  function back() { if (stack.length) show(stack.pop(), false); }
+  const head = (kicker, ...extra) => h('div', { class: 'sheet-head' },
+    stack.length ? h('button', { class: 'small-button', type: 'button', text: '← Back', on: { click: back } }) : null,
+    h('span', { class: 'sheet-kicker', text: kicker }), extra,
+    h('button', { class: 'icon-button sheet-close', type: 'button', 'aria-label': 'Close', title: 'Close (Esc)', text: '×', on: { click: close } }));
+  const section = (title, subtitle, ...content) => h('section', { class: 'sheet-section' },
+    h('h3', { text: title }), subtitle ? h('p', { class: 'subtitle', text: subtitle }) : null, content);
+  const row = x => h('div', { class: 'sheet-row', style: catStyle(x.cat) },
+    h('button', { class: 'sheet-row-main', type: 'button', on: { click: () => showQuestion(x) } },
+      h('span', { class: 'sheet-row-title', text: displayTitle(x) }),
+      h('span', { class: 'sheet-row-meta' }, h('span', { class: 'dot' }), `${x.subName} · Ep ${x.ep} · Q${x.order} · ${x.length == null ? 'untimed' : fmtDuration(x.length)}`)),
+    watchLink(x, 'watch-link'));
+
+  function questionView(q) {
+    const e = BY_EP.get(q.ep);
+    const peers = QUESTIONS.filter(x => x.sub === q.sub && x.length != null).map(x => x.length);
+    const peerMedian = median(peers);
+    const places = placeNames(q);
+    const similar = similarTo(q, 5);
+    // Only the first lines of the letter: the rest, and the answer, are the show's, on YouTube.
+    const opening = h('div', { class: 'sheet-opening' });
+    const setOpening = () => {
+      const text = excerptOf(q);
+      opening.replaceChildren(text ? h('p', { class: 'teaser', text })
+        : h('p', { text: 'This question has no timestamp in the episode index, so there is no opening to show.' }));
+    };
+    setOpening();
+    let ran = null;
+    if (q.length != null && peerMedian != null) {
+      const diff = q.length - peerMedian;
+      ran = [`This answer ran ${fmtDuration(q.length)}: `,
+        Math.abs(diff) < 45 ? `about as long as a typical ${q.subName} answer` : `${fmtDuration(Math.abs(diff))} ${diff > 0 ? 'longer' : 'shorter'} than a typical ${q.subName} answer (${fmtDuration(peerMedian)})`,
+        `, and ${rankText(ALL_LENGTHS, q.length, ['longer', 'shorter'], `all ${fmtInt(ALL_LENGTHS.length)} answers`)}.`];
+    }
+    return h('div', { class: 'sheet-body', style: catStyle(q.cat) },
+      head(`Episode ${q.ep} · Question ${q.order} of ${e.qs.length}`),
+      h('h2', { id: 'sheet-title', class: 'sheet-title', tabindex: '-1', text: displayTitle(q) }),
+      isComment(q) ? h('div', { class: 'comment-source' }, icon(YOUTUBE), h('span', { text: 'Not a viewer’s question: the host reads out viewers’ comments and Super Chats from the show’s YouTube videos.' })) : null,
+      h('div', { class: 'q-meta' }, subTag(q), q.also.map(code => h('span', { class: 'tag', title: 'Also about', text: subName(code) }))),
+      h('div', { class: 'sheet-actions' },
+        youtubeLink(q.ep, q.start, q.start == null ? 'Watch the episode on YouTube' : `Watch on YouTube from ${fmtClock(q.start)}`, 'primary-button watch-button'),
+        h('button', { class: 'ghost-button', type: 'button', text: `Episode ${q.ep} profile`, on: { click: () => showEpisode(e) } })),
+      h('div', { class: 'sheet-kpis' },
+        kpi('Answer length', q.length == null ? '–' : fmtDuration(q.length), q.length == null ? 'no timestamp' : rankText(ALL_LENGTHS, q.length, ['longer', 'shorter'], 'answers')),
+        isComment(q) ? kpi('Taken from', 'YouTube', 'comments and Super Chats') : kpi('Asker’s age', q.age ? String(q.age) : '–', q.age ? 'as stated' : 'not stated'),
+        isComment(q) ? null : kpi('Places named', places.length ? places.slice(0, 2).join(', ') : '–', places.length > 2 ? `and ${fmtInt(places.length - 2)} more` : places.length ? 'in the title or opening' : 'none named'),
+        kpi('Starts at', q.start == null ? '–' : fmtClock(q.start), `of ${fmtClock(e.duration)}`)),
+      section(`Where it sits in episode ${q.ep}`, 'A block per question, as long as its answer, in its subject’s colour · click one to open it', episodeStrip(e, q, showQuestion)),
+      ran ? section('How long it ran', null, h('p', { class: 'sheet-text' }, ran), lengthScale(q, peers, peerMedian),
+        h('div', { class: 'legend' }, h('span', {}, h('span', { class: 'swatch', style: 'opacity:.35' }), `Each ${q.subName} answer`), h('span', {}, h('span', { class: 'key-tick' }), 'Typical'), h('span', {}, h('span', { class: 'swatch' }), 'This one'))) : null,
+      section('How it begins', isComment(q) ? 'The first comments read out' : 'The first lines of the letter, as read out on the show',
+        SCRIPTS.length > 1 ? segmented('Language of the opening', SCRIPTS.map(sc => [SCRIPT_NAMES[sc], sc]), state.script, sc => { setScript(sc); setOpening(); }) : null, opening,
+        q.start != null ? h('div', { class: 'teaser-cta' }, h('span', { text: isComment(q) ? 'Hear the rest of the comments on YouTube' : 'Hear the rest of the letter, and the answer, on YouTube' }),
+          youtubeLink(q.ep, q.start, `Continue from ${fmtClock(q.start)}`, 'watch-link')) : null),
+      similar.length ? section(isComment(q) ? 'Other comment segments' : 'Similar questions', isComment(q) ? 'Read out in other episodes' : 'Titles sharing uncommon words, or the same subject', h('div', { class: 'sheet-list' }, similar.map(row))) : null,
+      h('div', { class: 'sheet-foot' },
+        h('button', { class: 'small-button', type: 'button', text: `All ${subName(q.sub)} questions →`, on: { click: () => { close(); browse(q.cat, q.sub); } } })));
+  }
+
+  function episodeView(e) {
+    const i = EPISODES.indexOf(e), prev = EPISODES[i - 1], next = EPISODES[i + 1];
+    const subjects = [...countBy(e.qs, q => q.cat).entries()].sort((a, b) => b[1] - a[1]);
+    const lengths = EPISODES.map(x => x.duration), paces = EPISODES.map(x => x.pace).filter(v => v != null);
+    const step = (target, label) => h('button', { class: 'small-button', type: 'button', disabled: !target, title: target ? `Episode ${target.n}` : null, text: label, on: { click: () => target && show({ kind: 'episode', item: target }, false) } });
+    return h('div', { class: 'sheet-body' },
+      head(`Episode ${e.n} of ${EPISODES.length}`, h('span', { class: 'sheet-steps' }, step(prev, '‹ Older'), step(next, 'Newer ›'))),
+      h('h2', { id: 'sheet-title', class: 'sheet-title', tabindex: '-1', text: `Episode ${e.n}` }),
+      h('p', { class: 'sheet-text', text: `${plural(e.questions, 'question')} in ${fmtDuration(e.duration)}${subjects.length ? `, most of all about ${catName(subjects[0][0])}` : ''}.` }),
+      h('div', { class: 'sheet-actions' }, youtubeLink(e.n, null, 'Watch the episode on YouTube', 'primary-button watch-button')),
+      h('div', { class: 'sheet-kpis' },
+        kpi('Length', fmtDuration(e.duration), rankText(lengths, e.duration, ['longer', 'shorter'], 'episodes')),
+        kpi('Per question', fmtMinutes(e.perQuestion), 'from one question to the next'),
+        kpi('Intro', fmtMinutes(e.intro), 'before the first question'),
+        kpi('Pace', e.pace == null ? '–' : `${fmtInt(e.pace)} wpm`, e.pace == null ? '' : rankText(paces, e.pace, ['faster', 'slower'], 'episodes'))),
+      section('Its questions, in order', 'A block per question, as long as its answer, in its subject’s colour · click one to open it', episodeStrip(e, null, showQuestion)),
+      section('How the talk flowed', 'Words spoken in each minute, with a line where each question starts', paceSpark(e)),
+      subjects.length ? section('Subjects', null, h('div', { class: 'chips' }, subjects.map(([c, n]) => h('span', { class: 'tag', style: catStyle(c) }, h('span', { class: 'dot' }), `${catName(c)}${n > 1 ? ` ×${n}` : ''}`)))) : null,
+      e.signature.length ? section('Signature words', 'Unusually frequent in this episode compared with all the others', h('div', { class: 'chips' }, e.signature.map(w => h('span', { class: 'tag', text: w })))) : null,
+      e.qs.length ? section(`All ${plural(e.qs.length, 'question')}`, null, h('div', { class: 'sheet-list' }, e.qs.map(row))) : null);
+  }
+
+  return { question: showQuestion, episode: n => { if (BY_EP.has(n)) showEpisode(BY_EP.get(n)); }, close, isOpen: () => dialog.open };
+})();
+
 /* ---------- Render loop ---------- */
-const RENDERERS = { overview: renderOverview, categories: renderCategories, questions: renderQuestions, insights: renderInsights, episodes: renderEpisodes, episode: renderEpisode, about: renderAbout };
+const RENDERERS = { overview: renderOverview, categories: renderCategories, questions: renderQuestions, insights: renderInsights, episodes: renderEpisodes, about: renderAbout };
 function render(push = false) {
-  endSession();
+  sheet.close();
   writeHash(push);
   updateChrome();
   hideTip();
@@ -3486,6 +2805,7 @@ function render(push = false) {
   const panel = document.querySelector(`[data-panel="${state.tab}"]`);
   panel.replaceChildren();
   RENDERERS[state.tab](panel);
+  if (pendingEpisode) { const n = pendingEpisode; pendingEpisode = null; openEpisode(n); }
 }
 function onHistory() {
   if (location.hash === lastHash) return;
