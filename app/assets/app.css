@@ -315,7 +315,8 @@ button.bar-row:hover .bar-track, .bar-row:focus-visible .bar-track { background:
 .findings { display: grid; gap: 8px; }
 .findings-lead { margin: 0; color: var(--ink-soft); font-size: 13px; }
 .findings-lead strong { color: var(--ink); }
-.find-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(176px, 1fr)); gap: 10px; }
+.findings { container-type: inline-size; }
+.find-row { display: grid; grid-template-columns: repeat(var(--cards, 5), minmax(0, 1fr)); gap: 10px; }
 .find-card { position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 12px 13px 11px; border: 1px solid var(--line); border-radius: 12px;
   background: var(--surface); color: var(--ink-soft); font: inherit; font-size: 12.5px; line-height: 1.4; text-align: left; cursor: pointer; overflow: hidden;
   transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s, transform 0.15s; }
@@ -338,13 +339,11 @@ button.bar-row:hover .bar-track, .bar-row:focus-visible .bar-track { background:
 .findings-back:hover { text-decoration: underline; }
 .find-go svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.15s; }
 .find-card:hover .find-go svg { transform: translateX(2px); }
-@media (max-width: 640px) {
-  .find-row { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -4px; padding: 2px 4px 6px; }
-  .find-card { flex: 0 0 78%; scroll-snap-align: start; }
+/* Too narrow for the cards side by side: one row that scrolls sideways, a card at a time. */
+@container (max-width: 879px) {
+  .find-row { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -4px; padding: 2px 4px 6px; scrollbar-width: thin; }
+  .find-card { flex: 0 0 min(260px, 78%); scroll-snap-align: start; }
 }
-.key-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-soft); }
-.key-hub { width: 11px; height: 11px; border-radius: 50%; background: var(--ink-soft); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink-soft) 18%, transparent); }
-.key-link { width: 18px; height: 2px; border-radius: 2px; background: var(--line-hot); }
 /* The map's canvas: it clips what it holds, and the camera moves the map and the dot grid under it. */
 .map-canvas { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; cursor: grab; touch-action: none;
   user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: contain; contain: layout paint;
@@ -353,7 +352,7 @@ button.bar-row:hover .bar-track, .bar-row:focus-visible .bar-track { background:
   background-image: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--line-hot) 80%, transparent) 1px, transparent 1.4px); background-size: 24px 24px; }
 .map-canvas.grabbing { cursor: grabbing; }
 .map-canvas:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
-.chart .map-canvas > .subject-map { position: relative; overflow: visible; transform-origin: 0 0; will-change: transform; }
+.chart .map-canvas > .subject-map { position: relative; overflow: hidden; }
 .subject-map { display: block; width: 100%; height: 100%; }
 .map-hud { position: absolute; z-index: 2; cursor: default; }
 .map-tools { top: 12px; right: 12px; display: flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 11px;
@@ -377,7 +376,7 @@ button.bar-row:hover .bar-track, .bar-row:focus-visible .bar-track { background:
 .map-wrap.full .map-canvas { border: 0; border-radius: 0; }
 html.map-open, html.map-open body { overflow: hidden; }
 /* Zoomed out: the categories, their sizes and the lines between them, over the shapes of their subjects. */
-.m-cat-link { fill: none; stroke: var(--ink-soft); stroke-opacity: 0.28; stroke-linecap: round; vector-effect: non-scaling-stroke; pointer-events: none; opacity: 0; transition: opacity 0.3s; }
+.m-cat-link { fill: none; stroke-opacity: 0.5; stroke-linecap: round; vector-effect: non-scaling-stroke; pointer-events: none; opacity: 0; transition: opacity 0.3s; }
 .m-links { transition: opacity 0.3s; }
 .subject-map.far .m-cat-link { opacity: 1; }
 .subject-map.far .m-links { opacity: 0; }
@@ -459,12 +458,13 @@ html.map-open, html.map-open body { overflow: hidden; }
 .m-cluster .m-glow { transition: fill-opacity 0.25s, transform 0.45s cubic-bezier(0.2, 0.8, 0.25, 1); }
 .m-cluster.spread .m-ray { opacity: 0; }
 .m-cluster.spread .m-label { visibility: hidden; }
-.m-cluster.spread .m-area { fill: var(--cat); fill-opacity: 0.04; }
-.subject-map.spreading .m-cluster.spread .m-glow { fill-opacity: 0.045; }
+.m-cluster.spread .m-area { fill: var(--cat); fill-opacity: 0.035; }
+.subject-map.spreading .m-cluster.spread .m-glow { fill-opacity: 0; }
 .subject-map .m-eps, .subject-map .m-hub, .subject-map .m-cat-links, .subject-map .m-links, .subject-map .m-cluster { transition: opacity 0.3s; }
-.subject-map.spreading .m-cluster:not(.spread) { opacity: 0.14; pointer-events: none; }
-.subject-map.spreading .m-hub, .subject-map.spreading .m-links, .subject-map.spreading .m-cat-links { opacity: 0.12; }
-.subject-map.spreading .m-cluster:not(.spread) .m-label, .subject-map.spreading .m-hub-label { visibility: hidden; }
+.subject-map.spreading .m-cluster:not(.spread) { opacity: calc(1 - 0.85 * var(--fade, 1)); }
+.subject-map.spreading .m-hub, .subject-map.spreading .m-links, .subject-map.spreading .m-cat-links { opacity: calc(1 - 0.86 * var(--fade, 1)); }
+.subject-map.spread-deep .m-cluster:not(.spread) { pointer-events: none; }
+.subject-map.spread-deep .m-cluster:not(.spread) .m-label, .subject-map.spread-deep .m-hub-label { visibility: hidden; }
 .m-qlabel { fill: var(--ink-soft); font-size: calc(11.5px / var(--z, 1)); cursor: pointer; visibility: hidden; opacity: 0;
   paint-order: stroke; stroke: var(--surface); stroke-width: calc(3.5px / var(--z, 1)); stroke-linejoin: round; transition: opacity 0.2s, visibility 0s 0.2s; }
 .m-qlabel.shown { visibility: visible; opacity: 1; transition: opacity 0.3s 0.3s, visibility 0s 0.3s; }

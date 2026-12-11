@@ -803,14 +803,18 @@ function subjectMap(container) {
       catPairs.set(pair, (catPairs.get(pair) || 0) + l.w);
     }
     const catTop = Math.max(1, ...catPairs.values());
-    for (const [pair, w] of catPairs) {
-      const [a, b] = pair.split('|').map(c => byKey.get(c));
+    const blends = s('defs');
+    catLinks.append(blends);
+    [...catPairs].forEach(([pair, w], n) => {
+      const [ca, cb] = pair.split('|'), a = byKey.get(ca), b = byKey.get(cb);
       const ax = X(a.x), ay = Y(a.y), bx = X(b.x), by = Y(b.y);
-      const cx = r2((ax + bx) / 2 - (by - ay) * 0.1), cy = r2((ay + by) / 2 + (bx - ax) * 0.1);
-      catLinks.append(s('path', { class: 'm-cat-link', d: `M${ax},${ay}Q${cx},${cy} ${bx},${by}`, 'stroke-width': r2(1 + 9 * Math.sqrt(w / catTop)) }));
-    }
+      const cx = r2((ax + bx) / 2 - (by - ay) * 0.1), cy = r2((ay + by) / 2 + (bx - ax) * 0.1), id = `m-blend-${n}`;
+      blends.append(s('linearGradient', { id, gradientUnits: 'userSpaceOnUse', x1: ax, y1: ay, x2: bx, y2: by },
+        s('stop', { offset: 0, 'stop-color': colorOf(ca) }), s('stop', { offset: 1, 'stop-color': colorOf(cb) })));
+      catLinks.append(s('path', { class: 'm-cat-link', d: `M${ax},${ay}Q${cx},${cy} ${bx},${by}`, style: `stroke:url(#${id})`, 'stroke-width': r2(1 + 4 * Math.sqrt(w / catTop)) }));
+    });
     // Every name on the map, with its place and rough size, so the ones that would collide can be left out.
-    const labels = [], dots = [], dotXY = [], clusterInfo = [];
+    const labels = [], dots = [], dotXY = [], clusterInfo = [], zEls = [];
     for (const n of subs) {
       const sub = SUB.get(n.key), cat = CAT.get(n.cat), hub = byKey.get(n.cat);
       const cx = X(n.x), cy = Y(n.y);
@@ -831,10 +835,13 @@ function subjectMap(container) {
         dotXY.push(x, y);
       });
       info.marks = marks;
-      g.append(s('path', { class: 'm-ray', d: rays.join('') }), ...marks, s('circle', { class: 'm-core', cx, cy, r: 3.2 }));
+      const core = s('circle', { class: 'm-core', cx, cy, r: 3.2 });
+      zEls.push(core);
+      g.append(s('path', { class: 'm-ray', d: rays.join('') }), ...marks, core);
       // One-subcategory clusters carry their category's name already.
       if (cat.subs.length > 1) {
         const el = s('text', { class: 'm-label' }, sub.name);
+        zEls.push(el);
         labels.push({ el, sub: n.key, n: n.n, x: cx, y: cy, r: (n.r + 0.3) * k, w: sub.name.length * 6.3 + 10, h: 15, at: '' });
         g.append(el);
       }
@@ -850,6 +857,7 @@ function subjectMap(container) {
     }
     // Up close, each question's episode number sits in its dot and its title beside it; both are made as they come into view.
     const epLayer = s('g', { class: 'm-eps' }), qLayer = s('g', { class: 'm-qlabels' });
+    zEls.push(epLayer, qLayer, hubLayer);
     root.append(catLinks, links, clusters, epLayer, hubLayer, qLayer);
     svg.append(root);
 
@@ -1017,7 +1025,7 @@ function subjectMap(container) {
       for (const i of nextQ) if (!qShown.has(i)) qEls.get(i).classList.add('shown');
       for (const i of qShown) if (!nextQ.has(i)) qEls.get(i).classList.remove('shown');
       epShown = nextEp; qShown = nextQ;
-      svg.style.setProperty('--ep', `${r2(Math.min(rs * 0.95, 13))}px`);
+      epLayer.style.setProperty('--ep', `${r2(Math.min(rs * 0.95, 13))}px`);
     }
 
     // The camera. The starting view shows the whole map, or frames what is chosen beside its panel.
@@ -1039,17 +1047,12 @@ function subjectMap(container) {
       const ax = mx - extent.x0 * z, bx = W - mx - extent.x1 * z, ay = my - extent.y0 * z, by = H - my - extent.y1 * z;
       return { x0: Math.min(ax, bx), x1: Math.max(ax, bx), y0: Math.min(ay, by), y1: Math.max(ay, by) };
     }
-    let free = false, anim = 0, glide = 0, frame = 0, rest = 0, drawn = null, gridD = 0;
-    // What the map is drawn at. While the view moves, the drawing is moved and scaled as one picture, which the
-    // browser does without drawing anything again; once the view rests, or the picture has been stretched too far
-    // to stay sharp, the map is drawn afresh at the new view and its names placed again. Drawing all of it on every
-    // frame of a drag was what made the map lag.
-    function commit() {
+    let free = false, anim = 0, glide = 0, frame = 0, rest = 0, gridD = 0, zNow = 0, goal = null;
+    // Each frame of a move draws the map at the new view and does little else: names and markers keep their size
+    // through a zoom on the few layers that hold them, and the rest (which names fit, which subject spreads) waits
+    // until the view has rested for a moment, so a drag, a pinch or a zoom stays smooth.
+    function settleView() {
       clearTimeout(rest); rest = 0;
-      drawn = { k: view.k, x: view.x, y: view.y };
-      root.setAttribute('transform', `translate(${r2(view.x)} ${r2(view.y)}) scale(${Math.round(view.k * 1e4) / 1e4})`);
-      svg.style.transform = '';
-      svg.style.setProperty('--z', view.k);
       spreadCheck();
       declutter();
     }
@@ -1072,8 +1075,11 @@ function subjectMap(container) {
       if (spread && spread.c !== best) setSpread(spread.c, 1);
       spread = best ? { c: best, f } : null;
       if (best) { setSpread(best, f); clusters.append(best.g); }
-      svg.classList.toggle('spreading', !!best);
-      canvas.classList.toggle('spreading', !!best);
+      const fade = best ? clampTo((f - 1.12) / 0.7, 0, 1) : 0;
+      svg.style.setProperty('--fade', r2(fade));
+      svg.classList.toggle('spreading', fade > 0);
+      svg.classList.toggle('spread-deep', fade > 0.5);
+      canvas.classList.toggle('spreading', fade > 0.5);
       here.hidden = !best || (panel && state.sub === best.key);
       if (best && here.dataset.sub !== best.key) {
         here.dataset.sub = best.key;
@@ -1113,13 +1119,8 @@ function subjectMap(container) {
     function paint(now = false) {
       if (!free) { const r = range(); view.x = clampTo(view.x, r.x0, r.x1); view.y = clampTo(view.y, r.y0, r.y1); }
       const { x, y, k: z } = view;
-      if (!drawn || now) commit();
-      else {
-        const f = z / drawn.k, tx = x - f * drawn.x, ty = y - f * drawn.y;
-        svg.style.transform = `translate3d(${r2(tx)}px, ${r2(ty)}px, 0) scale(${Math.round(f * 1e4) / 1e4})`;
-        if (f > 2 || f < 0.5 || Math.abs(tx) > W * 1.5 || Math.abs(ty) > H * 1.5) commit();
-        else { clearTimeout(rest); rest = setTimeout(commit, 140); }
-      }
+      root.setAttribute('transform', `translate(${r2(x)} ${r2(y)}) scale(${Math.round(z * 1e4) / 1e4})`);
+      if (z !== zNow) { zNow = z; for (const el of zEls) el.style.setProperty('--z', z); }
       // The dot grid under the map moves with it, on a layer of its own; its dots keep between 24 and 48 pixels apart.
       let d = 24 * z;
       while (d >= 48) d /= 2;
@@ -1131,18 +1132,26 @@ function subjectMap(container) {
       miniView.setAttribute('width', r2(W / z)); miniView.setAttribute('height', r2(H / z));
       const whole = x + extent.x0 * z >= -2 && y + extent.y0 * z >= -2 && x + extent.x1 * z <= W + 2 && y + extent.y1 * z <= H + 2;
       mini.classList.toggle('idle', whole);
+      clearTimeout(rest);
+      if (now) settleView(); else rest = setTimeout(settleView, 110);
     }
     const paintSoon = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; paint(); }); };
-    const stop = () => { cancelAnimationFrame(anim); cancelAnimationFrame(glide); free = false; };
-    function camTo(to, ms = 480) {
+    const stop = () => { cancelAnimationFrame(anim); cancelAnimationFrame(glide); anim = 0; free = false; };
+    // The zoom moves by even ratios and the middle of the view in a straight line across the map, so a move feels
+    // the same pace from start to end; a zoom about a point (a wheel's notch, a double tap) keeps that point still.
+    function camTo(to, ms = 480, anchor = null) {
       stop();
-      if (!ms || reducedMotion()) { Object.assign(view, { k: to.k, x: to.x, y: to.y }); paint(true); return; }
-      const from = { k: view.k, x: view.x, y: view.y }, start = performance.now();
+      goal = to;
+      if (!ms || reducedMotion()) { Object.assign(view, { k: to.k, x: to.x, y: to.y }); goal = null; paint(true); return; }
+      const k0 = view.k, k1 = to.k, start = performance.now();
+      const c0 = [(W / 2 - view.x) / k0, (H / 2 - view.y) / k0], c1 = [(W / 2 - to.x) / k1, (H / 2 - to.y) / k1];
       const step = now => {
-        const p = Math.min(1, (now - start) / ms), e = 1 - Math.pow(1 - p, 3);
-        view.x = from.x + (to.x - from.x) * e; view.y = from.y + (to.y - from.y) * e; view.k = from.k + (to.k - from.k) * e;
+        const p = Math.min(1, (now - start) / ms), e = 1 - Math.pow(1 - p, 3), z = k0 * Math.pow(k1 / k0, e);
+        if (p >= 1) Object.assign(view, { k: to.k, x: to.x, y: to.y });
+        else if (anchor) Object.assign(view, { k: z, x: anchor.px - anchor.wx * z, y: anchor.py - anchor.wy * z });
+        else Object.assign(view, { k: z, x: W / 2 - (c0[0] + (c1[0] - c0[0]) * e) * z, y: H / 2 - (c0[1] + (c1[1] - c0[1]) * e) * z });
         paint(p >= 1);
-        if (p < 1) anim = requestAnimationFrame(step);
+        if (p < 1) anim = requestAnimationFrame(step); else { anim = 0; goal = null; }
       };
       anim = requestAnimationFrame(step);
     }
@@ -1152,8 +1161,8 @@ function subjectMap(container) {
       view.k = z; view.x = px - wx * z; view.y = py - wy * z;
     }
     function zoomBy(f) {
-      const z = clampTo(view.k * f, zmin, MAP_ZMAX), wx = (W / 2 - view.x) / view.k, wy = (H / 2 - view.y) / view.k;
-      camTo({ k: z, x: W / 2 - wx * z, y: H / 2 - wy * z }, 240);
+      const z = clampTo((anim && goal ? goal.k : view.k) * f, zmin, MAP_ZMAX), wx = (W / 2 - view.x) / view.k, wy = (H / 2 - view.y) / view.k;
+      camTo({ k: z, x: W / 2 - wx * z, y: H / 2 - wy * z }, 320, { px: W / 2, py: H / 2, wx, wy });
     }
     // Back inside the edges where a drag or a glide left the map past them.
     function settle() {
@@ -1189,7 +1198,7 @@ function subjectMap(container) {
     if (!sameSize) Object.assign(view, { k: home.k, x: home.x, y: home.y });
     Object.assign(view, { key, W, H });
     container.replaceChildren(wrap);
-    paint();
+    paint(true);
     if (moving) camTo(home, 650);
 
     // Pointers: one drags, two pinch; a press that hardly moves is a click.
@@ -1297,7 +1306,7 @@ function subjectMap(container) {
     canvas.addEventListener('dblclick', ev => {
       if (over(ev.target) || ev.target.closest('.m-cluster, .m-hub')) return;
       const [px, py] = local(ev), z = clampTo(view.k * 2, zmin, MAP_ZMAX), wx = (px - view.x) / view.k, wy = (py - view.y) / view.k;
-      camTo({ k: z, x: px - wx * z, y: py - wy * z }, 300);
+      camTo({ k: z, x: px - wx * z, y: py - wy * z }, 360, { px, py, wx, wy });
     });
     // In the page, the wheel scrolls the page unless Ctrl or ⌘ is held (a trackpad's pinch holds Ctrl); in full
     // screen a mouse's wheel zooms and two fingers on a trackpad pan.
@@ -1312,12 +1321,18 @@ function subjectMap(container) {
         return;
       }
       ev.preventDefault();
+      const base = anim && goal ? goal.k : view.k;
       stop();
       const [px, py] = local(ev), unit = ev.deltaMode === 1 ? 18 : ev.deltaMode === 2 ? H : 1;
       const dx = ev.deltaX * unit, dy = ev.deltaY * unit, notched = ev.deltaMode !== 0 || (dx === 0 && Math.abs(dy) >= 50);
       // A mouse's notch zooms by about a quarter; a trackpad's pinch, in its many small steps, follows the fingers.
-      if (notched && !ev.shiftKey) zoomAt(px, py, view.k * Math.exp(-dy * 0.0024));
-      else if (zoomKey) zoomAt(px, py, view.k * Math.exp(-dy * 0.012));
+      if (notched && !ev.shiftKey) {
+        // A mouse's notch glides to its zoom rather than jumping there; notches in quick succession add up.
+        const z = clampTo(base * Math.exp(-dy * 0.0024), zmin, MAP_ZMAX), wx = (px - view.x) / view.k, wy = (py - view.y) / view.k;
+        camTo({ k: z, x: px - wx * z, y: py - wy * z }, 240, { px, py, wx, wy });
+        return;
+      }
+      if (zoomKey) zoomAt(px, py, view.k * Math.exp(-dy * 0.012));
       else { view.x -= ev.shiftKey && !dx ? dy : dx; view.y -= ev.shiftKey && !dx ? 0 : dy; }
       paintSoon();
     }, { passive: false });
@@ -1385,7 +1400,7 @@ function wholeMapFindings() {
   ].filter(Boolean);
   return h('div', { class: 'findings' },
     h('p', { class: 'findings-lead' }, strong(fmtPct(touching / QUESTIONS.length)), ' of questions touch a second subject. Pick a finding to see it on the map, or click any subject on it:'),
-    h('div', { class: 'find-row' }, cards));
+    h('div', { class: 'find-row', style: `--cards:${cards.length}` }, cards));
 }
 function subjectFindings(sub, cat) {
   const key = sub || cat, color = colorOf(key), name = sub ? subName(sub) : catName(cat);
@@ -1436,7 +1451,7 @@ function subjectFindings(sub, cat) {
     h('p', { class: 'findings-lead' }, h('span', { class: 'find-name', style: `--cat:${color}` }, h('span', { class: 'dot' }), name), ': ',
       strong(plural(qs.length, 'question')), `, ${fmtShare(qs.length / QUESTIONS.length)} of all.`,
       h('button', { class: 'findings-back', type: 'button', on: { click: () => setFilter('', '') } }, 'Findings for the whole map')),
-    h('div', { class: 'find-row' }, cards.slice(0, 5)));
+    h('div', { class: 'find-row', style: `--cards:${Math.min(5, cards.length)}` }, cards.slice(0, 5)));
 }
 // The panel beside a chosen subject: its size, and the subjects it is most often asked about with. A category
 // lists the other categories its questions also touch; a subcategory, the other subcategories.
@@ -2426,11 +2441,7 @@ function renderOverview(panel) {
   // The map of every question: what each subject is asked about with, and the findings worth a look on it.
   const map = card({ title: 'How the questions connect',
     subtitle: 'Each dot is a question, grouped by subcategory around its category · lines join subjects asked about together · drag to move, pinch or Ctrl + scroll to zoom: closer shows the questions, further shows the categories',
-    legend: h('div', { class: 'map-intro' }, mapFindings(),
-      h('div', { class: 'legend' },
-        h('span', {}, h('span', { class: 'key-dot' }), 'A question'),
-        h('span', {}, h('span', { class: 'key-hub' }), 'A category'),
-        h('span', {}, h('span', { class: 'key-link' }), 'Asked about together; thicker is more often'))) });
+    legend: h('div', { class: 'map-intro' }, mapFindings()) });
   subjectMap(map.body);
   panel.append(map.el);
 
