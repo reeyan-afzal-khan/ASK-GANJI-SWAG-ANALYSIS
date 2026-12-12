@@ -46,7 +46,7 @@ On Windows without WSL, `python app\tools\build_data.py --serve` previews the da
 bash scripts/add-episode.sh EPISODE_NUMBER "https://www.youtube.com/watch?v=VIDEO_ID"
 ```
 
-The script downloads the audio and the video's chapters, transcribes on the GPU, writes the Roman Urdu and English subtitles, validates them, deletes the audio, labels the new questions and rebuilds the dashboard. It resumes where it stopped when run again. To review the model's labels and teach it your corrections:
+Replace `EPISODE_NUMBER` with the number after # in the video's YouTube title. The script downloads the audio and the video's chapters, transcribes on the GPU, writes the Roman Urdu and English subtitles, validates them, deletes the audio, labels the new questions and rebuilds the dashboard. Each long GPU step shows a live line with its progress, the time left and the time so far; while that clock moves, the step is still running. It resumes where it stopped when run again. A video often has no chapters on the day it comes out; then the script ends by saying the episode has no questions yet, and the same command run again later adds them. To review the model's labels and teach it your corrections:
 
 ```bash
 bash ganji-model/run.sh label --review --episodes EPISODE_NUMBER

@@ -41,6 +41,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / '.shared'))
 from paths import AUDIO, ROMAN, ENGLISH, REPORTS
 from subtitles import Cue, parse, render, atomic_write, select_files, span
 from align import load_audio_copy, need_audio, SAMPLE_RATE
+from progress import Progress, waiting
 import pacing
 
 WINDOW = 28.0      # seconds of whole cues per window (Whisper hears 30 s at a time)
@@ -301,19 +302,21 @@ def translate(files, force=False, output=ENGLISH, repair=False):
     first_stamp, specials = tokenizer.convert_tokens_to_ids('<|0.00|>'), tokenizer.convert_tokens_to_ids('<|endoftext|>')
     decode = lambda ids: tokenizer.decode(ids, skip_special_tokens=True)
 
-    def run(audio, windows, roman):
+    def run(audio, windows, roman, label):
         """English segments for each of `windows`, decoded BATCH at a time."""
         out = []
-        for b in range(0, len(windows), BATCH):
-            group = windows[b:b + BATCH]
-            inputs = processor([audio[int(lo * SAMPLE_RATE):int(hi * SAMPLE_RATE)] for lo, hi in group],
-                               sampling_rate=SAMPLE_RATE, return_tensors='pt')
-            with torch.no_grad():
-                ids = model.generate(inputs.input_features.to('cuda', torch.float16), language='ur', task='translate',
-                                     return_timestamps=True, **FALLBACK)
-            for window, row in zip(group, ids.tolist()):
-                speech = [(s, e) for (s, e), _ in roman if window[0] <= s < window[1]]
-                out.append(sentences(segments_of(row, window, first_stamp, decode, specials), speech))
+        with Progress(label, total=sum(hi - lo for lo, hi in windows)) as progress:
+            for b in range(0, len(windows), BATCH):
+                group = windows[b:b + BATCH]
+                inputs = processor([audio[int(lo * SAMPLE_RATE):int(hi * SAMPLE_RATE)] for lo, hi in group],
+                                   sampling_rate=SAMPLE_RATE, return_tensors='pt')
+                with torch.no_grad():
+                    ids = model.generate(inputs.input_features.to('cuda', torch.float16), language='ur', task='translate',
+                                         return_timestamps=True, **FALLBACK)
+                for window, row in zip(group, ids.tolist()):
+                    speech = [(s, e) for (s, e), _ in roman if window[0] <= s < window[1]]
+                    out.append(sentences(segments_of(row, window, first_stamp, decode, specials), speech))
+                progress.advance(sum(hi - lo for lo, hi in group), english_of(s for found in out[-len(group):] for s in found))
         return out
 
     import soundfile
@@ -327,14 +330,14 @@ def translate(files, force=False, output=ENGLISH, repair=False):
             if k + 2 < len(todo):
                 upcoming[k + 2] = loader.submit(load_audio_copy, todo[k + 2].stem)
             try:
-                audio = upcoming.pop(k).result()
+                audio = waiting(upcoming.pop(k), f'Reading the audio of {path.stem}')
                 roman = [(span(c), c.text) for c in parse(path.read_text(encoding='utf-8-sig'))]
                 spans = [s for s, _ in roman]
                 heard = lambda w: sum(len(spoken(t)) for (s, _), t in roman if w[0] <= s < w[1])
                 windows = [w for w in windows_for(spans) if heard(w)]
                 results = existing(output / path.name, windows, spans) if repair else {}
                 fresh = [i for i in range(len(windows)) if i not in results]
-                results.update(zip(fresh, run(audio, [windows[i] for i in fresh], roman)))
+                results.update(zip(fresh, run(audio, [windows[i] for i in fresh], roman, f'{path.stem}: English')))
                 # Further tries for English that looks wrong: a window's cues in pieces of STEPS[0] seconds,
                 # then a piece that still looks wrong in pieces of STEPS[1]; pieces that do better are kept.
                 parts = {i: [(windows[i], results[i])] for i in range(len(windows))}
@@ -344,7 +347,8 @@ def translate(files, force=False, output=ENGLISH, repair=False):
                              for i, found in parts.items() for j, (piece, segments) in enumerate(found)
                              if doubts(english_of(segments), heard(piece))}
                     retry = {key: subs for key, subs in retry.items() if len(subs) > 1}
-                    got, swaps = iter(run(audio, [p for subs in retry.values() for p in subs], roman)), {}
+                    got, swaps = iter(run(audio, [p for subs in retry.values() for p in subs], roman,
+                                          f'{path.stem}: English again, {longest:.0f} s pieces')), {}
                     for (i, j), subs in retry.items():
                         candidate = [(p, next(got)) for p in subs]
                         piece, segments = parts[i][j]

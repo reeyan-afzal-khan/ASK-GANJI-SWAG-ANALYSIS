@@ -2920,6 +2920,25 @@
 
 </details>
 
+<details open>
+<summary><strong>Episode 246</strong></summary>
+
+1. [Intro (Melbourne trip, Karan's wedding, Sydney, Dubai plans)](https://www.youtube.com/watch?v=M9O2pF6ZnGw&t=0s)
+2. [Comments & Super Chats](https://www.youtube.com/watch?v=M9O2pF6ZnGw&t=405s)
+3. [Parents forcing a cousin on me (25, studying in Canada, Indonesian girl)](https://www.youtube.com/watch?v=M9O2pF6ZnGw&t=1498s)
+4. [24, married, father against me switching jobs](https://www.youtube.com/watch?v=M9O2pF6ZnGw&t=1842s)
+5. [Parents' idea of a "successful career" deciding my choices](https://www.youtube.com/watch?v=M9O2pF6ZnGw&t=2108s)
+6. [Not 100% sure about my beautiful girlfriend (medical student)](https://www.youtube.com/watch?v=M9O2pF6ZnGw&t=2610s)
+7. [Fake divorce (husband in the US on an E visa)](https://www.youtube.com/watch?v=M9O2pF6ZnGw&t=3319s)
+8. [Eye infection, surgery update, leaving for Dubai](https://www.youtube.com/watch?v=M9O2pF6ZnGw&t=4726s)
+9. [My 14-year-old daughter has stopped coming home](https://www.youtube.com/watch?v=M9O2pF6ZnGw&t=4790s)
+10. [From Dubai: Abu Dhabi Finance Week, NYU talk](https://www.youtube.com/watch?v=M9O2pF6ZnGw&t=7123s)
+11. [21, only earning member of my family, lost about my future](https://www.youtube.com/watch?v=M9O2pF6ZnGw&t=7212s)
+12. [Moving on from a 5-year relationship (fan from India)](https://www.youtube.com/watch?v=M9O2pF6ZnGw&t=9181s)
+13. [Channel banned in India / Muslims in India vs minorities in Pakistan](https://www.youtube.com/watch?v=M9O2pF6ZnGw&t=11314s)
+
+</details>
+
 
 
 

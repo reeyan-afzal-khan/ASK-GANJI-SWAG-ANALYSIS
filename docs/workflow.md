@@ -2,7 +2,7 @@
 
 ## Adding an episode
 
-`bash scripts/add-episode.sh NUMBER VIDEO_URL` imports a new episode using its direct YouTube URL. The next free number is one more than the highest already in the index, the subtitles, local audio or download metadata:
+`bash scripts/add-episode.sh NUMBER VIDEO_URL` imports a new episode using its direct YouTube URL. NUMBER is the one after # in the video's YouTube title. If it is not a number, such as a placeholder copied as it is, or the URL comes alone, the script stops before downloading and names the next free number. That is one more than the highest already in the index, the subtitles, local audio or download metadata:
 
 ```bash
 next_episode=$(
@@ -32,6 +32,8 @@ From PowerShell, `wsl -d Ubuntu -u root -- bash scripts/add-episode.sh NUMBER "V
 | App | `bash app/run.sh` | `app/data/` |
 
 A new episode's audio waits in the root folder as `episode_NNN.mp3`, where NNN is its episode number. Each step skips finished work. After the Roman Urdu and English subtitles pass validation, the script removes the local audio. Later steps use the subtitles and `.cache/alignment/`. The import command reuses audio already saved under that name. Run `bash scripts/add-episode.sh` to resume all pending local audio or pass `--episodes` with a comma-separated list to choose which episodes to process.
+
+Each long GPU pass shows one live line in the terminal: transcription, word timing, the missed-speech check, missed speech, decoding loops and English. The line gives the share of the episode's audio done, the time left at the speed so far, the time since the pass began and, in word timing and English, the latest words it reached. It is redrawn every second, so a moving clock means the pass is still running even when the share stays put during one long batch. Other messages print above it. When the output goes to a file or a pipe instead of a terminal, the same line is printed in full every five minutes.
 
 ## Data flow
 
@@ -74,11 +76,11 @@ Every entry point takes `--help`. `scripts/.shared/common.sh` and the Python fil
 bash scripts/03-download-audio/run.sh EPISODE_NUMBER "https://www.youtube.com/watch?v=VIDEO_ID"
 ```
 
-For a new import, [find the next episode number](../README.md#add-a-new-episode).
+For a new import, [find the next episode number](#adding-an-episode).
 
 The supplied episode number stays tied to the YouTube video ID. The command checks the episode index and the cached download metadata before using that number. yt-dlp stores metadata and any unfinished download in `.cache/downloads/`. Completed audio moves to the root folder. The command uses audio already there and reads only the chapters for an episode that already has both subtitles.
 
-The video's chapters become direct, timestamped links in `docs/episode-index.md`. If chapters are missing, the command uses timestamps in the video description. It skips intro and outro chapters and uses the name Youtube Comments for the comments chapter. It preserves existing blocks, including hand edits. If the video has no chapter timestamps yet, retry later with the same episode number and URL.
+The video's chapters become direct, timestamped links in `docs/episode-index.md`. If chapters are missing, the command uses timestamps in the video description. It skips intro and outro chapters and uses the name Youtube Comments for the comments chapter. It preserves existing blocks, including hand edits. If the video has no chapter timestamps yet, as is common on the day it comes out, the episode gets no questions and the command says so again in its last lines; retry later with the same episode number and URL.
 
 ### Transcription
 

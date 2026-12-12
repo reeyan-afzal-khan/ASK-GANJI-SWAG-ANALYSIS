@@ -18,8 +18,30 @@ pass --episodes to choose which local audio to process.
 If it stops, repeat the command to resume. Finished work is skipped.
 EOF
 }
+# One more than the highest episode number in the index, the subtitles, local audio or download metadata.
+next_episode() {
+    {
+        sed -nE 's@^<summary><strong>Episode ([0-9]+)</strong></summary>$@\1@p' docs/episode-index.md 2>/dev/null
+        printf '%s\n' episode_*.mp3 transcripts-{urdu-roman,english}/episode_*.srt .cache/downloads/episode_*.info.json |
+            sed -nE 's@^(.*/)?episode_([0-9]+)\.(mp3|srt|info\.json)$@\2@p'
+    } | awk '$1 + 0 > latest { latest = $1 + 0 } END { print latest + 1 }'
+}
+# What to say when the first argument is no number, such as the README's placeholder or the URL alone.
+not_a_number() {
+    local url="${2:-VIDEO_URL}" next
+    if (($# == 1)) && [[ "$1" == *://* || "$1" == *youtu* ]]; then
+        url="$1"
+        echo 'The episode number is missing: it goes before the video URL.'
+    else
+        echo "$1 is not an episode number."
+    fi
+    next="$(next_episode)"
+    echo "Use the episode's own number, the one after # in its YouTube title. The next free number is $next:"
+    echo "  $(hint scripts/add-episode.sh "$next" "\"$url\"")"
+}
 episodes=''
 number=''
+asked=''
 video_url=''
 case "${1:-}" in
     '') ;;
@@ -28,9 +50,12 @@ case "${1:-}" in
         [[ $# -eq 2 && -n "$2" ]] || { usage >&2; exit 2; }
         episodes="$2"
         ;;
+    -*) usage >&2; exit 2 ;;
     *)
-        [[ $# -eq 2 && "$1" =~ ^0*[1-9][0-9]*$ && -n "$2" ]] || { usage >&2; exit 2; }
+        [[ "$1" =~ ^0*[1-9][0-9]*$ ]] || { not_a_number "$@" >&2; exit 2; }
+        [[ $# -eq 2 && -n "$2" ]] || { usage >&2; exit 2; }
         number="$((10#$1))"
+        asked="$number"
         video_url="$2"
         ;;
 esac
@@ -72,6 +97,26 @@ waiting() {
         fi
         echo "$((10#${name#episode_}))"
     done | paste -sd, -
+}
+# Of the episode numbers in the comma-separated lists given, those with no questions in the index yet, once each.
+without_questions() {
+    local n
+    for n in ${*//,/ }; do
+        [[ "$n" =~ ^[0-9]+$ ]] || continue
+        n="$((10#$n))"
+        grep -qF "<summary><strong>Episode $(printf '%03d' "$n")</strong></summary>" docs/episode-index.md 2>/dev/null || echo "$n"
+    done | awk '!seen[$0]++' | paste -sd, -
+}
+# The video URL of episode $1: the one given to this run, else the one its kept download metadata names.
+video_of() {
+    local url=''
+    if [[ "$1" == "$asked" ]]; then
+        url="$video_url"
+    else
+        url="$(grep -o '"webpage_url": *"[^"]*"' ".cache/downloads/episode_$(printf '%03d' "$1").info.json" 2>/dev/null |
+            head -1 | cut -d'"' -f4 || true)"
+    fi
+    echo "${url:-VIDEO_URL}"
 }
 if [[ -n "$episodes" ]]; then
     for number in ${episodes//,/ }; do
@@ -125,7 +170,15 @@ step 'Build the app'
 bash app/run.sh
 current=''
 printf '\n=== Done  [%s] ===\n' "$(date +%H:%M)"
+# An episode whose video had no chapters yet has no questions. The download step says so first, hours of
+# output before this, so it is said again here, last, with the command that adds them later.
+missing="$(without_questions "$asked" "$episodes" "$made")"
 if [[ -n "$made" ]]; then
     echo "Episode $made is in the app. Preview it with $(hint app/run.sh --serve), then commit the changes."
-    echo "To check the categories the model guessed: $(hint ganji-model/run.sh label --review --episodes "$made")"
+    sorted="$(for n in ${made//,/ }; do [[ ",$missing," == *",$n,"* ]] || echo "$n"; done | paste -sd, -)"
+    [[ -z "$sorted" ]] || echo "To check the categories the model guessed: $(hint ganji-model/run.sh label --review --episodes "$sorted")"
 fi
+for n in ${missing//,/ }; do
+    echo "Episode $n has no questions yet: they come from the chapters of its YouTube video. Once it has them, add them with:"
+    echo "  $(hint scripts/add-episode.sh "$n" "\"$(video_of "$n")\"")"
+done

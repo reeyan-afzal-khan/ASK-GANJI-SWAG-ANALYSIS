@@ -385,4 +385,45 @@ class AddEpisodeTests(unittest.TestCase):
         self.assertEqual(steps[0],'04-transcribe --episodes 244')
         self.assertFalse((self.root/'episode_244.mp3').exists())
 
+    def test_an_episode_without_questions_is_named_again_last(self):
+        url='https://www.youtube.com/watch?v=video244'
+        done,_=self.add_episode('244',url)
+        self.assertEqual(done.returncode,0,done.stderr)
+        end=done.stdout[done.stdout.index('=== Done'):]
+        self.assertIn('Episode 244 has no questions yet',end)
+        self.assertTrue(end.rstrip().endswith(f'add-episode.sh 244 "{url}"'),end)
+        self.assertNotIn('label --review',end)
+        # Audio resumed without a URL: the kept download metadata names the video, and an episode with questions is reviewed.
+        index=self.root/'docs'/'episode-index.md';index.parent.mkdir(exist_ok=True)
+        index.write_text('<summary><strong>Episode 245</strong></summary>\n',encoding='utf-8')
+        for n in (245,246):(self.root/f'episode_{n}.mp3').write_bytes(b'audio')
+        kept=self.root/'.cache'/'downloads';kept.mkdir(parents=True)
+        (kept/'episode_246.info.json').write_text('{"id": "v246", "webpage_url": "https://www.youtube.com/watch?v=v246"}',encoding='utf-8')
+        done,_=self.add_episode()
+        self.assertEqual(done.returncode,0,done.stderr)
+        end=done.stdout[done.stdout.index('=== Done'):]
+        self.assertIn('label --review --episodes 245\n',end)
+        self.assertNotIn('Episode 245 has no questions',end)
+        self.assertNotIn('Episode 244',end)
+        self.assertTrue(end.rstrip().endswith('add-episode.sh 246 "https://www.youtube.com/watch?v=v246"'),end)
+
+    def test_a_placeholder_or_a_lone_url_gets_the_next_free_number(self):
+        url='https://www.youtube.com/watch?v=video244'
+        for arguments,problem in ((('EPISODE_NUMBER',url),'EPISODE_NUMBER is not an episode number'),
+                                  ((url,),'The episode number is missing')):
+            with self.subTest(arguments=arguments):
+                done,steps=self.add_episode(*arguments)
+                self.assertEqual(done.returncode,2)
+                self.assertEqual(steps,[])
+                self.assertIn(problem,done.stderr)
+                self.assertIn(f'add-episode.sh 244 "{url}"',done.stderr)
+
+    def test_the_next_free_number_counts_the_index_audio_and_downloads(self):
+        for path,text,expected in (('docs/episode-index.md','<summary><strong>Episode 244</strong></summary>\n',245),
+                                   ('episode_245.mp3','audio',246),('.cache/downloads/episode_246.info.json','{}',247)):
+            with self.subTest(path=path):
+                (self.root/path).parent.mkdir(parents=True,exist_ok=True);(self.root/path).write_text(text,encoding='utf-8')
+                done,_=self.add_episode('NUMBER','https://youtu.be/v')
+                self.assertIn(f'The next free number is {expected}:',done.stderr)
+
 if __name__=='__main__':unittest.main()

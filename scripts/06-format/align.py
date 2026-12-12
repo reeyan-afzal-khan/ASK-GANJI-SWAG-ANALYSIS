@@ -26,6 +26,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / '.shared'))
 from paths import ROOT, AUDIO, SOURCE, ROMAN, CACHE, REPORTS
 from subtitles import parse, atomic_write
+from progress import Progress, waiting
 import pacing
 
 os.chdir(ROOT)
@@ -215,23 +216,25 @@ def align_episode(path, audio, engine, prompt, pool):
     token_counts = [len(engine.encode_text(' ' + ' '.join(t))) for t in texts]
     windows = windows_for(spans, token_counts)
     jobs = []
-    for i, j in windows:
-        lo = max(0.0, spans[i][0] - PAD, spans[i - 1][1] if i else 0.0)
-        hi = min(duration, spans[j][1] + PAD, spans[j + 1][0] if j + 1 < len(spans) else duration)
-        lo, hi = min(lo, spans[i][0]), max(hi, spans[j][1])
-        chunk = audio[int(lo * SAMPLE_RATE):int(hi * SAMPLE_RATE)]
-        expected = [w for t in texts[i:j + 1] for w in t]
-        gen_ids = engine.encode_text(' ' + ' '.join(expected)) + [engine.eot_id]
-        features, mel = engine.extract_features_with_mel(chunk)
-        encoded = engine.model.encode(features)
-        state, logits0, attn0 = engine.model.prefill_with_attention(encoded, list(prompt))
-        logits_rest, attn_rest = engine.model.forward_batch_with_attention(state, gen_ids[:-1])
-        arrays = (to_numpy(attn0), np.array(attn_rest).astype(np.float32),
-                  np.vstack([to_numpy(logits0).reshape(1, -1), to_numpy(logits_rest).reshape(len(gen_ids) - 1, -1)]))
-        jobs.append(pool.submit(time_window, engine, gen_ids, arrays, mel, lo, len(chunk) / SAMPLE_RATE, expected))
-        # Bound the queue so the numpy arrays of waiting windows stay small.
-        while sum(not f.done() for f in jobs) > 6:
-            time.sleep(0.005)
+    with Progress(f'{name}: word timing', total=duration) as progress:
+        for i, j in windows:
+            lo = max(0.0, spans[i][0] - PAD, spans[i - 1][1] if i else 0.0)
+            hi = min(duration, spans[j][1] + PAD, spans[j + 1][0] if j + 1 < len(spans) else duration)
+            lo, hi = min(lo, spans[i][0]), max(hi, spans[j][1])
+            chunk = audio[int(lo * SAMPLE_RATE):int(hi * SAMPLE_RATE)]
+            expected = [w for t in texts[i:j + 1] for w in t]
+            gen_ids = engine.encode_text(' ' + ' '.join(expected)) + [engine.eot_id]
+            features, mel = engine.extract_features_with_mel(chunk)
+            encoded = engine.model.encode(features)
+            state, logits0, attn0 = engine.model.prefill_with_attention(encoded, list(prompt))
+            logits_rest, attn_rest = engine.model.forward_batch_with_attention(state, gen_ids[:-1])
+            arrays = (to_numpy(attn0), np.array(attn_rest).astype(np.float32),
+                      np.vstack([to_numpy(logits0).reshape(1, -1), to_numpy(logits_rest).reshape(len(gen_ids) - 1, -1)]))
+            jobs.append(pool.submit(time_window, engine, gen_ids, arrays, mel, lo, len(chunk) / SAMPLE_RATE, expected))
+            # Bound the queue so the numpy arrays of waiting windows stay small.
+            while sum(not f.done() for f in jobs) > 6:
+                time.sleep(0.005)
+            progress.update(hi, ' '.join(c.text for c in roman_cues[i:j + 1]))
 
     cues, fallback, unplaced = [], 0, 0
     for (i, j), job in zip(windows, jobs):
@@ -252,21 +255,22 @@ def align_episode(path, audio, engine, prompt, pool):
 
     # Possible missed speech: stretches of GAP_CHECK seconds or more that no cue covers.
     edges = [0.0] + [x for s in spans for x in s] + [duration]
+    stretches = [(lo, hi) for lo, hi in zip(edges[::2], edges[1::2]) if hi - lo >= GAP_CHECK]
     gaps = []
-    for lo, hi in zip(edges[::2], edges[1::2]):
-        if hi - lo < GAP_CHECK:
-            continue
-        heard = []
-        cursor = lo + 0.1
-        while cursor < hi - 0.5:
-            stop = min(hi - 0.1, cursor + GAP_CHUNK)
-            features = engine.extract_features(audio[int(cursor * SAMPLE_RATE):int(stop * SAMPLE_RATE)])
-            ids = engine.generate(features, [list(prompt)], max_length=128)[0]
-            text = strip_prompt_artifacts(engine.decode_tokens(ids, skip_special=True))
-            if text:
-                heard.append(text)
-            cursor = stop
-        gaps.append([round(lo, 3), round(hi, 3), ' '.join(heard)])
+    with Progress(f'{name}: missed-speech check', total=sum(hi - lo for lo, hi in stretches)) as progress:
+        for lo, hi in stretches:
+            heard = []
+            cursor = lo + 0.1
+            while cursor < hi - 0.5:
+                stop = min(hi - 0.1, cursor + GAP_CHUNK)
+                features = engine.extract_features(audio[int(cursor * SAMPLE_RATE):int(stop * SAMPLE_RATE)])
+                ids = engine.generate(features, [list(prompt)], max_length=128)[0]
+                text = strip_prompt_artifacts(engine.decode_tokens(ids, skip_special=True))
+                if text:
+                    heard.append(text)
+                progress.advance(stop - cursor)
+                cursor = stop
+            gaps.append([round(lo, 3), round(hi, 3), ' '.join(heard)])
 
     result = {'version': VERSION, 'episode': name, 'source_sha256': sha256(path), 'roman_sha256': sha256(roman_path),
               'duration': round(duration, 3), 'windows': len(windows), 'fallback_windows': fallback,
@@ -348,21 +352,22 @@ def fill_episode(path, audio, model):
     data = json.loads(cache.read_text(encoding='utf-8'))
     cues = data['cues']
     supplements = []
-    for gap in data['gaps']:
-        lo, hi, heard = gap[:3]
-        if len(spoken(heard)) < FILL_MIN_WORDS:
-            continue
-        words = collapse_loops(transcribe_stretch(model, audio, lo, hi))
-        previous = next((c for c in reversed(cues) if c[1] <= lo + 0.01), None)
-        following = next((c for c in cues if c[0] >= hi - 0.01), None)
-        words = trim_edges(words, previous[2].split() if previous else [], following[2].split() if following else [])
-        # Keep it only if the full transcription confirms what the quick check heard.
-        if len(spoken(' '.join(w[0] for w in words))) < FILL_MIN_WORDS:
-            continue
-        supplements.append({'gap': [lo, hi], 'start': round(words[0][1], 3), 'end': round(words[-1][2], 3),
-                            'source': ' '.join(w[0] for w in words),
-                            'words': [[round(s, 3), round(e, 3), None] for _, s, e in words],
-                            'roman': None, 'applied': False})
+    wanted = [gap for gap in data['gaps'] if len(spoken(gap[2])) >= FILL_MIN_WORDS]
+    with Progress(f'{path.stem}: missed speech', total=sum(gap[1] - gap[0] for gap in wanted)) as progress:
+        for gap in wanted:
+            lo, hi = gap[:2]
+            words = collapse_loops(transcribe_stretch(model, audio, lo, hi))
+            progress.advance(hi - lo)
+            previous = next((c for c in reversed(cues) if c[1] <= lo + 0.01), None)
+            following = next((c for c in cues if c[0] >= hi - 0.01), None)
+            words = trim_edges(words, previous[2].split() if previous else [], following[2].split() if following else [])
+            # Keep it only if the full transcription confirms what the quick check heard.
+            if len(spoken(' '.join(w[0] for w in words))) < FILL_MIN_WORDS:
+                continue
+            supplements.append({'gap': [lo, hi], 'start': round(words[0][1], 3), 'end': round(words[-1][2], 3),
+                                'source': ' '.join(w[0] for w in words),
+                                'words': [[round(s, 3), round(e, 3), None] for _, s, e in words],
+                                'roman': None, 'applied': False})
     data['supplements'] = supplements
     atomic_write(cache, json.dumps(data, ensure_ascii=False, separators=(',', ':')))
     return supplements
@@ -413,7 +418,7 @@ def on_gpu(todo, work):
             if k + 3 < len(todo):
                 upcoming[k + 3] = loader.submit(load_audio_copy, todo[k + 3].stem)
             try:
-                done = work(path, upcoming.pop(k).result(), model)
+                done = work(path, waiting(upcoming.pop(k), f'Reading the audio of {path.stem}'), model)
             except KeyboardInterrupt:
                 print(f'\n[INTERRUPTED] {path.stem} not saved; rerun to continue.', flush=True)
                 raise SystemExit(130)
@@ -480,28 +485,36 @@ def relisten_episode(path, audio, model):
     data = json.loads(cache.read_text(encoding='utf-8'))
     words = [(w, t[0], t[1]) for c in data['cues'] for w, t in zip(c[2].split(), c[4])]
     applied = {tuple(p['replaces']): p for p in data.get('loops', []) if p.get('applied')}
+    loops = pacing.decoding_loops([(c[0], c[1], c[2]) for c in data['cues']])
+
+    def stretch(first, end):
+        return words[first - 1][2] if first else 0.0, words[end][1] if end < len(words) else data['duration']
+
+    long_enough = lambda lo, hi: hi - lo >= 1.0 + 2 * FILL_PAD
+    again = [stretch(first, end) for first, end in loops if (first, end) not in applied]
     records = []
-    for first, end in pacing.decoding_loops([(c[0], c[1], c[2]) for c in data['cues']]):
-        if (first, end) in applied:
-            records.append(applied[(first, end)])
-            continue
-        lo = words[first - 1][2] if first else 0.0
-        hi = words[end][1] if end < len(words) else data['duration']
-        record = {'replaces': [first, end], 'span': [round(lo, 3), round(hi, 3)], 'phantom': False,
-                  'reason': 'its stretch is too short to transcribe again', 'roman': None, 'applied': False}
-        if hi - lo >= 1.0 + 2 * FILL_PAD:
-            heard = transcribe_stretch(model, audio, lo, hi)
-            phantom, reason = confirms([w for w, _, _ in words[first:end]], [w for w, _, _ in heard])
-            passage = trim_edges(collapse_loops(heard), [w for w, _, _ in words[max(0, first - 4):first]],
-                                 [w for w, _, _ in words[end:end + 4]])
-            if phantom and len(spoken(' '.join(w for w, _, _ in passage))) < FILL_MIN_WORDS:
-                phantom, reason = False, 'too few words remain without the edges that repeat the words around it'
-            record.update(phantom=phantom, reason=reason)
-            if passage:
-                record.update(start=round(passage[0][1], 3), end=round(passage[-1][2], 3),
-                              source=' '.join(w for w, _, _ in passage),
-                              words=[[round(s, 3), round(e, 3), None] for _, s, e in passage])
-        records.append(record)
+    with Progress(f'{path.stem}: decoding loops', total=sum(hi - lo for lo, hi in again if long_enough(lo, hi))) as progress:
+        for first, end in loops:
+            if (first, end) in applied:
+                records.append(applied[(first, end)])
+                continue
+            lo, hi = stretch(first, end)
+            record = {'replaces': [first, end], 'span': [round(lo, 3), round(hi, 3)], 'phantom': False,
+                      'reason': 'its stretch is too short to transcribe again', 'roman': None, 'applied': False}
+            if long_enough(lo, hi):
+                heard = transcribe_stretch(model, audio, lo, hi)
+                progress.advance(hi - lo)
+                phantom, reason = confirms([w for w, _, _ in words[first:end]], [w for w, _, _ in heard])
+                passage = trim_edges(collapse_loops(heard), [w for w, _, _ in words[max(0, first - 4):first]],
+                                     [w for w, _, _ in words[end:end + 4]])
+                if phantom and len(spoken(' '.join(w for w, _, _ in passage))) < FILL_MIN_WORDS:
+                    phantom, reason = False, 'too few words remain without the edges that repeat the words around it'
+                record.update(phantom=phantom, reason=reason)
+                if passage:
+                    record.update(start=round(passage[0][1], 3), end=round(passage[-1][2], 3),
+                                  source=' '.join(w for w, _, _ in passage),
+                                  words=[[round(s, 3), round(e, 3), None] for _, s, e in passage])
+            records.append(record)
     data['loops'] = records
     atomic_write(cache, json.dumps(data, ensure_ascii=False, separators=(',', ':')))
     return records
@@ -592,7 +605,7 @@ def main():
         for k, path in enumerate(todo):
             began = time.perf_counter()
             try:
-                audio = upcoming.result()
+                audio = waiting(upcoming, f'Reading the audio of {path.stem}')
             except Exception as exc:  # decoding problems are reported per episode
                 audio, error = None, exc
             if k + 1 < len(todo):

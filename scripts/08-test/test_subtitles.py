@@ -1,11 +1,13 @@
 import hashlib
 import importlib.util
+import io
 import json
 import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'.shared'))
@@ -332,6 +334,37 @@ class PacingTests(unittest.TestCase):
         self.assertEqual(words(align.collapse_loops(timed('nahi nahi nahi nahi'))),'nahi nahi nahi nahi')
         self.assertEqual(words(align.collapse_loops(timed('w- w- w- w- w- w- ok'))),'w- w- ok')
         self.assertEqual(words(align.trim_edges(timed('ki thi phir naya jumla aur'),'hum ne baat ki thi'.split(),'aur phir'.split())),'phir naya jumla')
+
+    def test_fill_and_loops_transcribe_only_what_they_must_and_show_progress(self):
+        align=load_align()
+        class Terminal(io.StringIO):
+            encoding='utf-8'
+            def isatty(self):return True
+        class Model:
+            """Hears the same words in every stretch, timed from its start, and notes how long each stretch is."""
+            def __init__(self,text):self.text,self.heard=text,[]
+            def transcribe(self,chunk,**settings):
+                self.heard.append(round(len(chunk)/align.SAMPLE_RATE,2))
+                return SimpleNamespace(words=[SimpleNamespace(word=w,start=0.5*k,end=0.5*k+0.4) for k,w in enumerate(self.text.split())])
+        with tempfile.TemporaryDirectory(dir=TEST_TEMP) as d:
+            cache=Path(d);src=cache/'episode_001.srt';src.write_text(LOOP_SOURCE,encoding='utf-8')
+            data=alignment(src,LOOP_SOURCE);data['gaps']=[[14.0,22.0,'beech mein kuch aur bhi kaha'],[30.0,31.0,'[UH]']]
+            (cache/'episode_001.json').write_text(json.dumps(data),encoding='utf-8')
+            audio,term=bytes(34*align.SAMPLE_RATE),Terminal()
+            with patch.object(align,'ALIGNMENT',cache),patch('sys.stdout',term):
+                # Only the gap where the quick check heard three spoken words is transcribed, 0.15 s inside it.
+                model=Model('beech mein kuch aur bhi kaha')
+                passages=align.fill_episode(src,audio,model)
+                self.assertEqual(model.heard,[7.7])
+                self.assertEqual([(p['gap'],p['source']) for p in passages],[([14.0,22.0],'beech mein kuch aur bhi kaha')])
+                # The one decoding loop's stretch is transcribed once more.
+                model=Model('kehte hain ke asal mein usay nahi pata tha phir woh')
+                self.assertEqual([r['replaces'] for r in align.relisten_episode(src,audio,model)],[[7,59]])
+                self.assertEqual(len(model.heard),1)
+            saved=json.loads((cache/'episode_001.json').read_text(encoding='utf-8'))
+            self.assertEqual((len(saved['supplements']),len(saved['loops'])),(1,1))
+        for label in ('episode_001: missed speech','episode_001: decoding loops'):
+            self.assertIn(label,term.getvalue())
 
     def test_translation_windows_and_cues(self):
         sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'06-format'))

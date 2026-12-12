@@ -10,6 +10,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / '.shared'))
 from paths import ROOT, AUDIO as AUDIO_DIR, SOURCE as OUTPUT_DIR, ROMAN
+from progress import ChunkLines
 os.chdir(ROOT)
 
 import ctranslate2
@@ -18,6 +19,10 @@ from ct2_decoder_guard import install_decoder_guard
 
 logging.basicConfig(level=logging.WARNING, format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
 logging.getLogger("crisperwhisper.longform").setLevel(logging.INFO)
+# Under CrisperWhisper's line for each chunk, a progress line keeps the time left and the time so far.
+CHUNKS = ChunkLines()
+for handler in logging.getLogger().handlers:
+    handler.addFilter(CHUNKS)
 
 MODEL_PATH = os.environ.get("CRISPER_MODEL", "CrisperWhisper2_Large" if Path("CrisperWhisper2_Large").is_dir() else "large")
 # Transcribe again even when the episode already has subtitles (run.sh --force).
@@ -212,15 +217,16 @@ def main():
                         f"max_new_tokens={max_new_tokens}",
                         flush=True,
                     )
-                    result = model.transcribe(
-                        str(local_audio),
-                        language="ur",
-                        mode="verbatim",
-                        word_timestamps=True,
-                        longform_strategy="continuation",
-                        context_words=context_words,
-                        max_new_tokens=max_new_tokens,
-                    )
+                    with CHUNKS.following(f"{label}: transcription"):
+                        result = model.transcribe(
+                            str(local_audio),
+                            language="ur",
+                            mode="verbatim",
+                            word_timestamps=True,
+                            longform_strategy="continuation",
+                            context_words=context_words,
+                            max_new_tokens=max_new_tokens,
+                        )
                     break
                 except (ValueError, RuntimeError) as exc:
                     # Don't retry other errors: they need investigation.
