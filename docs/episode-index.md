@@ -2939,6 +2939,20 @@
 
 </details>
 
+<details open>
+<summary><strong>Episode 247</strong></summary>
+
+1. [Youtube Comments](https://www.youtube.com/watch?v=7XmZypdB5uE&t=384s)
+2. [Hania Aamir's New Look & Pakistan's Toxic Internet Culture](https://www.youtube.com/watch?v=7XmZypdB5uE&t=840s)
+3. [Earn More In Australia, But Should I Come Back to Pakistan](https://www.youtube.com/watch?v=7XmZypdB5uE&t=1982s)
+4. ["Sir" & "Madam" Culture: Why Are Pakistanis So Obsessed With Titles?](https://www.youtube.com/watch?v=7XmZypdB5uE&t=4524s)
+5. [Deported From My Home (Dubai) Because of My Religion](https://www.youtube.com/watch?v=7XmZypdB5uE&t=5265s)
+6. [Update: The Relationship Has Ended. Was Walking Away the Right Decision?](https://www.youtube.com/watch?v=7XmZypdB5uE&t=6415s)
+7. [Where Is Pakistan in the Global Gaming Industry?](https://www.youtube.com/watch?v=7XmZypdB5uE&t=8228s)
+8. [Dar-e-Nijaat: Why Are We So Content With the Dramas We Make?](https://www.youtube.com/watch?v=7XmZypdB5uE&t=9955s)
+
+</details>
+
 
 
 
