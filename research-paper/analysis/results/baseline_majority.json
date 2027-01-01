@@ -1,0 +1,9 @@
+{
+ "questions": 1432,
+ "category": 0.09706703910614525,
+ "subcategory": 0.03840782122905028,
+ "any_subject": 0.03840782122905028,
+ "best_three": 0.09287709497206705,
+ "macro_f1_subcategory": 0.001476953564876699,
+ "macro_f1_category": 0.02114182846856114
+}

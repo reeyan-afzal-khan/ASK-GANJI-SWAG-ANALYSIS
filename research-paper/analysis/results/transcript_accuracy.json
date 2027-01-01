@@ -1,0 +1,158 @@
+{
+ "clips": 2,
+ "words_typed": 403,
+ "unclear": 0,
+ "wer_every_difference": {
+  "value": 41.7,
+  "low": null,
+  "high": null
+ },
+ "wer": {
+  "value": 31.3,
+  "low": null,
+  "high": null
+ },
+ "wer_if_open_pairs_match": {
+  "value": 25.1,
+  "low": null,
+  "high": null
+ },
+ "wer_without_translated": {
+  "value": 20.2,
+  "low": null,
+  "high": null
+ },
+ "urdu_written_in_english": {
+  "value": 27.4,
+  "low": null,
+  "high": null
+ },
+ "english_share": {
+  "typed": {
+   "value": 63.8,
+   "low": null,
+   "high": null
+  },
+  "transcript": {
+   "value": 72.6,
+   "low": null,
+   "high": null
+  },
+  "transcript_minus_typed": {
+   "value": 8.8,
+   "low": null,
+   "high": null
+  }
+ },
+ "swapped": {
+  "value": 21.8,
+  "low": null,
+  "high": null
+ },
+ "missing": {
+  "value": 2.0,
+  "low": null,
+  "high": null
+ },
+ "added": {
+  "value": 7.4,
+  "low": null,
+  "high": null
+ },
+ "wrong_or_missing": {
+  "english": {
+   "value": 5.8,
+   "low": null,
+   "high": null,
+   "words": 257
+  },
+  "urdu": {
+   "value": 55.5,
+   "low": null,
+   "high": null,
+   "words": 146
+  }
+ },
+ "open_pairs": 21,
+ "pairs_answered_by_a_person": 0,
+ "listen_again": [
+  "clip 1 near 2:44, after \"dosto kay saat bhatna hay\"",
+  "clip 2 near 5:45, after \"or koi nahi kaskta so\""
+ ],
+ "per_clip": [
+  {
+   "clip": 1,
+   "episode": 45,
+   "words": 201,
+   "unclear": 0,
+   "machine_words": 207,
+   "typed_from": 145.3,
+   "typed_to": 207.7,
+   "every": {
+    "swapped": 46,
+    "missing": 2,
+    "added": 8,
+    "errors": 56
+   },
+   "real": {
+    "swapped": 24,
+    "missing": 2,
+    "added": 8,
+    "errors": 34
+   },
+   "english": {
+    "words": 151,
+    "wrong": 8
+   },
+   "urdu": {
+    "words": 50,
+    "wrong": 18
+   },
+   "machine_english": 154,
+   "translated": {
+    "words": 0,
+    "urdu": 0,
+    "errors": 0
+   },
+   "open": 14,
+   "fits": true
+  },
+  {
+   "clip": 2,
+   "episode": 206,
+   "words": 202,
+   "unclear": 0,
+   "machine_words": 220,
+   "typed_from": 325.1,
+   "typed_to": 378.9,
+   "every": {
+    "swapped": 88,
+    "missing": 3,
+    "added": 21,
+    "errors": 112
+   },
+   "real": {
+    "swapped": 64,
+    "missing": 6,
+    "added": 22,
+    "errors": 92
+   },
+   "english": {
+    "words": 106,
+    "wrong": 7
+   },
+   "urdu": {
+    "words": 96,
+    "wrong": 63
+   },
+   "machine_english": 156,
+   "translated": {
+    "words": 41,
+    "urdu": 40,
+    "errors": 53
+   },
+   "open": 11,
+   "fits": true
+  }
+ ]
+}

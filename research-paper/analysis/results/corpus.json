@@ -1,0 +1,1182 @@
+{
+ "corpus": {
+  "episodes": 243,
+  "questions": 1432,
+  "hours": 375.3247555555556,
+  "speech_hours": 334.69666666666666,
+  "words_roman": 4562489,
+  "questions_with_second_subject": 501,
+  "second_in_other_category": 426,
+  "q_per_episode_median": 5.0,
+  "episode_minutes_median": 72.76866666666666
+ },
+ "english_share": {
+  "overall": 0.4452641968013512,
+  "median": 0.4297630702956726,
+  "iqr": [
+   0.3560775467229688,
+   0.5075801090903129
+  ],
+  "min": 0.04160944795385883,
+  "max": 1.0,
+  "spearman": 0.12486765318359953,
+  "p": 0.05188667240057319,
+  "by_block": [
+   0.42693934704898046,
+   0.42910920940234354,
+   0.42063560912709297,
+   0.4648138482357795
+  ]
+ },
+ "shares": {
+  "love": {
+   "n": 301,
+   "share": 0.210195530726257,
+   "ci": [
+    0.18675190518365678,
+    0.23176607212990424
+   ]
+  },
+  "family": {
+   "n": 194,
+   "share": 0.13547486033519554,
+   "ci": [
+    0.11739063292650175,
+    0.15499695629564025
+   ]
+  },
+  "edu": {
+   "n": 36,
+   "share": 0.025139664804469275,
+   "ci": [
+    0.017264907892489606,
+    0.03356164383561644
+   ]
+  },
+  "career": {
+   "n": 91,
+   "share": 0.06354748603351955,
+   "ci": [
+    0.050738970448233986,
+    0.0765384201588797
+   ]
+  },
+  "money": {
+   "n": 59,
+   "share": 0.04120111731843575,
+   "ci": [
+    0.03103877117035012,
+    0.05184174624829468
+   ]
+  },
+  "abroad": {
+   "n": 125,
+   "share": 0.08729050279329609,
+   "ci": [
+    0.0736607654427,
+    0.10223408107032132
+   ]
+  },
+  "mind": {
+   "n": 143,
+   "share": 0.09986033519553073,
+   "ci": [
+    0.08428085355339326,
+    0.11596350204305825
+   ]
+  },
+  "health": {
+   "n": 42,
+   "share": 0.029329608938547486,
+   "ci": [
+    0.020180932498260265,
+    0.03948405450987166
+   ]
+  },
+  "society": {
+   "n": 289,
+   "share": 0.20181564245810055,
+   "ci": [
+    0.17908280422219078,
+    0.22431016156462583
+   ]
+  },
+  "show": {
+   "n": 139,
+   "share": 0.09706703910614525,
+   "ci": [
+    0.08213864522693463,
+    0.1120548691860465
+   ]
+  },
+  "other": {
+   "n": 13,
+   "share": 0.009078212290502794,
+   "ci": [
+    0.004294687595868698,
+    0.014473527020801043
+   ]
+  }
+ },
+ "subcategories": [
+  [
+   "show.comments",
+   "YouTube comments",
+   55
+  ],
+  [
+   "show.feedback",
+   "Thanks, feedback & Updates",
+   49
+  ],
+  [
+   "mind.purpose",
+   "Feeling lost, regret & Purpose",
+   49
+  ],
+  [
+   "love.marriage",
+   "Marriage problems",
+   48
+  ],
+  [
+   "love.dating",
+   "Crushes & Dating",
+   41
+  ],
+  [
+   "love.rishta",
+   "Rishtas & Proposals",
+   41
+  ],
+  [
+   "family.toxic",
+   "Difficult & Abusive parents",
+   41
+  ],
+  [
+   "society.pakistan",
+   "Pakistani mindset & Habits",
+   40
+  ],
+  [
+   "love.spouse",
+   "Difficult spouses",
+   38
+  ],
+  [
+   "society.politics",
+   "Politics, law & Economy",
+   36
+  ],
+  [
+   "society.gender",
+   "Gender & Sexuality",
+   36
+  ],
+  [
+   "show.junaid",
+   "About Junaid & The channel",
+   35
+  ],
+  [
+   "abroad.life",
+   "Life as an overseas desi",
+   34
+  ],
+  [
+   "family.parenting",
+   "Raising children",
+   33
+  ],
+  [
+   "family.siblings",
+   "Siblings & Relatives",
+   33
+  ],
+  [
+   "mind.growth",
+   "Confidence & Self-improvement",
+   32
+  ],
+  [
+   "abroad.move",
+   "Should I move abroad?",
+   30
+  ],
+  [
+   "mind.depression",
+   "Depression & Anxiety",
+   30
+  ],
+  [
+   "abroad.visa",
+   "Visas & Passports",
+   28
+  ],
+  [
+   "society.indopak",
+   "India & Pakistan",
+   27
+  ],
+  [
+   "love.intimacy",
+   "Sex & Intimacy",
+   27
+  ],
+  [
+   "society.religion",
+   "Religion & Faith",
+   27
+  ],
+  [
+   "career.path",
+   "Choosing or changing career",
+   26
+  ],
+  [
+   "love.across",
+   "Across caste, faith & Borders",
+   26
+  ],
+  [
+   "career.workplace",
+   "Workplace, bosses & Pay",
+   26
+  ],
+  [
+   "love.choosing",
+   "Choosing the right partner",
+   25
+  ],
+  [
+   "mind.addiction",
+   "Addictions & Habits",
+   24
+  ],
+  [
+   "society.media",
+   "Films, dramas & Music",
+   23
+  ],
+  [
+   "abroad.identity",
+   "Belonging, identity & Racism",
+   23
+  ],
+  [
+   "family.duty",
+   "Caring for family",
+   23
+  ],
+  [
+   "family.inlaws",
+   "In-laws",
+   21
+  ],
+  [
+   "society.manners",
+   "Civic sense & Public life",
+   20
+  ],
+  [
+   "society.sport",
+   "Cricket & Sport",
+   20
+  ],
+  [
+   "love.cheating",
+   "Cheating & Affairs",
+   19
+  ],
+  [
+   "love.breakup",
+   "Breakups & Toxic relationships",
+   18
+  ],
+  [
+   "love.divorce",
+   "Divorce & Separation",
+   18
+  ],
+  [
+   "society.online",
+   "Social media & News",
+   18
+  ],
+  [
+   "society.world",
+   "World affairs & Other cultures",
+   18
+  ],
+  [
+   "career.creative",
+   "Creative & Online careers",
+   17
+  ],
+  [
+   "career.jobs",
+   "Job hunting & Layoffs",
+   16
+  ],
+  [
+   "health.body",
+   "Looks, weight & Fitness",
+   16
+  ],
+  [
+   "family.friends",
+   "Friendships",
+   16
+  ],
+  [
+   "edu.abroad",
+   "Studying abroad",
+   15
+  ],
+  [
+   "family.parents",
+   "Parents & Their expectations",
+   15
+  ],
+  [
+   "money.scam",
+   "Scams & Fraud",
+   15
+  ],
+  [
+   "society.class",
+   "Class, status & Prejudice",
+   14
+  ],
+  [
+   "health.medical",
+   "Illness & Medical",
+   14
+  ],
+  [
+   "money.invest",
+   "Saving & Investing",
+   13
+  ],
+  [
+   "other.misc",
+   "Unclear or one-off",
+   13
+  ],
+  [
+   "money.business",
+   "Starting a business",
+   12
+  ],
+  [
+   "family.secrets",
+   "A parent's affair or secret",
+   12
+  ],
+  [
+   "health.daily",
+   "Everyday life & Neighbours",
+   12
+  ],
+  [
+   "money.struggle",
+   "Debt & Money trouble",
+   11
+  ],
+  [
+   "abroad.return",
+   "Moving back to Pakistan",
+   10
+  ],
+  [
+   "society.customs",
+   "Weddings & Customs",
+   10
+  ],
+  [
+   "edu.choice",
+   "What to study",
+   9
+  ],
+  [
+   "money.freelance",
+   "Freelancing & Online income",
+   8
+  ],
+  [
+   "mind.trauma",
+   "Trauma & Abuse",
+   8
+  ],
+  [
+   "edu.system",
+   "Degrees, skills & The system",
+   7
+  ],
+  [
+   "career.govt",
+   "CSS & Government jobs",
+   6
+  ],
+  [
+   "edu.student",
+   "Student life & Exams",
+   5
+  ]
+ ],
+ "trend": {
+  "love": {
+   "blocks": [
+    0.2314540059347181,
+    0.2838427947598253,
+    0.15755627009646303,
+    0.1963963963963964
+   ],
+   "slope_pp_per_100_episodes": -3.7240024527048283,
+   "p": 0.02659468106378724,
+   "q": 0.09751383056721989
+  },
+  "family": {
+   "blocks": [
+    0.18694362017804153,
+    0.11353711790393013,
+    0.1189710610932476,
+    0.12252252252252252
+   ],
+   "slope_pp_per_100_episodes": -2.5241125927685357,
+   "p": 0.0669866026794641,
+   "q": 0.14737052589482103
+  },
+  "edu": {
+   "blocks": [
+    0.04451038575667656,
+    0.017467248908296942,
+    0.022508038585209004,
+    0.018018018018018018
+   ],
+   "slope_pp_per_100_episodes": -1.2404379324203871,
+   "p": 0.03979204159168166,
+   "q": 0.10942811437712457
+  },
+  "career": {
+   "blocks": [
+    0.06528189910979229,
+    0.08296943231441048,
+    0.0707395498392283,
+    0.05045045045045045
+   ],
+   "slope_pp_per_100_episodes": -0.9263804369637558,
+   "p": 0.34033193361327735,
+   "q": 0.46795640871825633
+  },
+  "money": {
+   "blocks": [
+    0.05341246290801187,
+    0.034934497816593885,
+    0.04823151125401929,
+    0.032432432432432434
+   ],
+   "slope_pp_per_100_episodes": -0.7687318495073877,
+   "p": 0.29734053189362125,
+   "q": 0.46724940726140485
+  },
+  "abroad": {
+   "blocks": [
+    0.08605341246290801,
+    0.08733624454148471,
+    0.09646302250803858,
+    0.08288288288288288
+   ],
+   "slope_pp_per_100_episodes": -0.21203527505208955,
+   "p": 0.8312337532493501,
+   "q": 0.8312337532493501
+  },
+  "mind": {
+   "blocks": [
+    0.09792284866468842,
+    0.13537117903930132,
+    0.0932475884244373,
+    0.09009009009009009
+   ],
+   "slope_pp_per_100_episodes": -1.2927101883896701,
+   "p": 0.27134573085382924,
+   "q": 0.46724940726140485
+  },
+  "health": {
+   "blocks": [
+    0.032640949554896145,
+    0.013100436681222707,
+    0.05144694533762058,
+    0.021621621621621623
+   ],
+   "slope_pp_per_100_episodes": -0.26519122748793417,
+   "p": 0.7156568686262748,
+   "q": 0.7872225554889022
+  },
+  "society": {
+   "blocks": [
+    0.14836795252225518,
+    0.14410480349344978,
+    0.2733118971061093,
+    0.218018018018018
+   ],
+   "slope_pp_per_100_episodes": 4.915350509751113,
+   "p": 0.002999400119976005,
+   "q": 0.016496700659868028
+  },
+  "show": {
+   "blocks": [
+    0.05341246290801187,
+    0.0611353711790393,
+    0.06109324758842444,
+    0.15855855855855855
+   ],
+   "slope_pp_per_100_episodes": 5.720290659216545,
+   "p": 0.0001999600079984003,
+   "q": 0.0021995600879824036
+  },
+  "other": {
+   "blocks": [
+    0.0,
+    0.026200873362445413,
+    0.006430868167202572,
+    0.009009009009009009
+   ],
+   "slope_pp_per_100_episodes": 0.31796078632706903,
+   "p": 0.4169166166766647,
+   "q": 0.5095647537159235
+  }
+ },
+ "block_episodes": [
+  [
+   1,
+   61,
+   337
+  ],
+  [
+   62,
+   122,
+   229
+  ],
+  [
+   123,
+   183,
+   311
+  ],
+  [
+   184,
+   243,
+   555
+  ]
+ ],
+ "trend_viewer": {
+  "love": {
+   "blocks": [
+    0.2445141065830721,
+    0.31100478468899523,
+    0.16896551724137931,
+    0.23593073593073594
+   ],
+   "slope_pp_per_100_episodes": -2.55837714348923,
+   "p": 0.16356728654269145,
+   "q": 0.49070185962807433
+  },
+  "family": {
+   "blocks": [
+    0.1974921630094044,
+    0.12440191387559808,
+    0.12758620689655173,
+    0.1471861471861472
+   ],
+   "slope_pp_per_100_episodes": -1.7865237605491904,
+   "p": 0.2535492901419716,
+   "q": 0.570485902819436
+  },
+  "edu": {
+   "blocks": [
+    0.047021943573667714,
+    0.019138755980861243,
+    0.02413793103448276,
+    0.021645021645021644
+   ],
+   "slope_pp_per_100_episodes": -1.1887788514887245,
+   "p": 0.07818436312737452,
+   "q": 0.35182963407318535
+  },
+  "career": {
+   "blocks": [
+    0.06896551724137931,
+    0.09090909090909091,
+    0.07586206896551724,
+    0.06060606060606061
+   ],
+   "slope_pp_per_100_episodes": -0.5519647835395028,
+   "p": 0.5904819036192761,
+   "q": 0.7597052018167796
+  },
+  "money": {
+   "blocks": [
+    0.05642633228840126,
+    0.03827751196172249,
+    0.05172413793103448,
+    0.03896103896103896
+   ],
+   "slope_pp_per_100_episodes": -0.5445338324076863,
+   "p": 0.5250949810037993,
+   "q": 0.7597052018167796
+  },
+  "abroad": {
+   "blocks": [
+    0.09090909090909091,
+    0.09569377990430622,
+    0.10344827586206896,
+    0.09956709956709957
+   ],
+   "slope_pp_per_100_episodes": 0.419318750357582,
+   "p": 0.7134573085382924,
+   "q": 0.802639472105579
+  },
+  "mind": {
+   "blocks": [
+    0.10344827586206896,
+    0.14832535885167464,
+    0.1,
+    0.10822510822510822
+   ],
+   "slope_pp_per_100_episodes": -0.6863485570877731,
+   "p": 0.590881823635273,
+   "q": 0.7597052018167796
+  },
+  "health": {
+   "blocks": [
+    0.034482758620689655,
+    0.014354066985645933,
+    0.05517241379310345,
+    0.025974025974025976
+   ],
+   "slope_pp_per_100_episodes": -0.07446284135048115,
+   "p": 0.9346130773845231,
+   "q": 0.934613077384523
+  },
+  "society": {
+   "blocks": [
+    0.15673981191222572,
+    0.15789473684210525,
+    0.29310344827586204,
+    0.2619047619047619
+   ],
+   "slope_pp_per_100_episodes": 6.971671019554988,
+   "p": 0.0003999200159968006,
+   "q": 0.0035992801439712055
+  }
+ },
+ "viewer_questions": [
+  1280,
+  [
+   319,
+   209,
+   290,
+   462
+  ]
+ ],
+ "comment_segments_by_block": [
+  0,
+  0,
+  4,
+  51
+ ],
+ "pairs": [
+  [
+   "love",
+   "society",
+   39,
+   1.29
+  ],
+  [
+   "love",
+   "family",
+   27,
+   1.64
+  ],
+  [
+   "family",
+   "love",
+   26,
+   2.43
+  ],
+  [
+   "love",
+   "mind",
+   17,
+   1.01
+  ],
+  [
+   "abroad",
+   "society",
+   15,
+   1.42
+  ],
+  [
+   "family",
+   "abroad",
+   14,
+   1.21
+  ],
+  [
+   "family",
+   "mind",
+   13,
+   1.06
+  ],
+  [
+   "family",
+   "money",
+   12,
+   1.62
+  ],
+  [
+   "career",
+   "society",
+   11,
+   0.97
+  ],
+  [
+   "love",
+   "abroad",
+   10,
+   0.63
+  ],
+  [
+   "career",
+   "abroad",
+   10,
+   1.69
+  ],
+  [
+   "family",
+   "society",
+   9,
+   0.41
+  ],
+  [
+   "love",
+   "health",
+   8,
+   1.67
+  ],
+  [
+   "abroad",
+   "career",
+   8,
+   2.32
+  ],
+  [
+   "mind",
+   "love",
+   8,
+   1.55
+  ],
+  [
+   "mind",
+   "edu",
+   8,
+   3.99
+  ],
+  [
+   "health",
+   "society",
+   8,
+   1.8
+  ],
+  [
+   "society",
+   "abroad",
+   8,
+   1.53
+  ],
+  [
+   "show",
+   "society",
+   8,
+   2.35
+  ]
+ ],
+ "cross_share": {
+  "love": 0.3754152823920266,
+  "family": 0.4175257731958763,
+  "edu": 0.5,
+  "career": 0.4835164835164835,
+  "money": 0.4745762711864407,
+  "abroad": 0.312,
+  "mind": 0.2727272727272727,
+  "health": 0.42857142857142855,
+  "society": 0.11072664359861592,
+  "show": 0.10071942446043165,
+  "other": 0.0
+ },
+ "length": {
+  "all_median": 13.941666666666666,
+  "raw_test": {
+   "H": 59.40562292980869,
+   "p": 1.7449765936188335e-09,
+   "epsilon2": 0.04368060509544757,
+   "n": 1361
+  },
+  "adjusted_test": {
+   "H": 56.182027873301024,
+   "p": 7.24531053781707e-09,
+   "epsilon2": 0.04131031461272134,
+   "n": 1361
+  },
+  "spearman_episode": [
+   0.37517477096508683,
+   9.799866836046094e-47
+  ],
+  "by_block": [
+   10.116666666666667,
+   14.433333333333334,
+   14.458333333333334,
+   16.083333333333332
+  ],
+  "by_category": {
+   "love": {
+    "n": 300,
+    "median": 13.910833333333333,
+    "iqr": [
+     9.866666666666667,
+     18.7225
+    ],
+    "ratio_adjusted": 1.0026809699584303
+   },
+   "family": {
+    "n": 193,
+    "median": 14.0,
+    "iqr": [
+     10.033333333333333,
+     18.483333333333334
+    ],
+    "ratio_adjusted": 1.0175913396481733
+   },
+   "edu": {
+    "n": 36,
+    "median": 11.558333333333334,
+    "iqr": [
+     5.670833333333333,
+     14.6975
+    ],
+    "ratio_adjusted": 0.8103789296357495
+   },
+   "career": {
+    "n": 90,
+    "median": 13.516666666666666,
+    "iqr": [
+     8.741666666666667,
+     17.725
+    ],
+    "ratio_adjusted": 0.9279157261621136
+   },
+   "money": {
+    "n": 59,
+    "median": 12.2,
+    "iqr": [
+     8.573333333333334,
+     15.192499999999999
+    ],
+    "ratio_adjusted": 0.8814102564102566
+   },
+   "abroad": {
+    "n": 125,
+    "median": 14.3,
+    "iqr": [
+     10.283333333333333,
+     18.868333333333332
+    ],
+    "ratio_adjusted": 1.040733197556008
+   },
+   "mind": {
+    "n": 143,
+    "median": 14.770000000000001,
+    "iqr": [
+     11.041666666666666,
+     20.965
+    ],
+    "ratio_adjusted": 1.0356347438752782
+   },
+   "health": {
+    "n": 42,
+    "median": 12.075,
+    "iqr": [
+     8.925,
+     15.695833333333333
+    ],
+    "ratio_adjusted": 0.9153262878087672
+   },
+   "society": {
+    "n": 289,
+    "median": 15.466666666666667,
+    "iqr": [
+     11.283333333333333,
+     20.183333333333334
+    ],
+    "ratio_adjusted": 1.075154730327144
+   },
+   "show": {
+    "n": 84,
+    "median": 10.766666666666666,
+    "iqr": [
+     6.304166666666666,
+     15.433333333333334
+    ],
+    "ratio_adjusted": 0.8085358416865486
+   }
+  }
+ },
+ "ages": {
+  "n": 499,
+  "median": 25.0,
+  "iqr": [
+   21.0,
+   28.0
+  ],
+  "under30": 0.8096192384769539,
+  "by_category": {
+   "love": [
+    145,
+    26.0
+   ],
+   "family": [
+    72,
+    24.0
+   ],
+   "edu": [
+    12,
+    20.0
+   ],
+   "career": [
+    31,
+    25.0
+   ],
+   "money": [
+    27,
+    24.0
+   ],
+   "abroad": [
+    46,
+    27.0
+   ],
+   "mind": [
+    75,
+    25.0
+   ],
+   "health": [
+    18,
+    23.0
+   ],
+   "society": [
+    57,
+    25.0
+   ],
+   "show": [
+    12,
+    22.5
+   ]
+  }
+ },
+ "places": {
+  "askers": 1377,
+  "with_place": 830,
+  "top": [
+   [
+    "India",
+    220
+   ],
+   [
+    "Karachi",
+    192
+   ],
+   [
+    "USA",
+    130
+   ],
+   [
+    "UK",
+    114
+   ],
+   [
+    "Dubai & UAE",
+    87
+   ],
+   [
+    "Lahore",
+    84
+   ],
+   [
+    "Canada",
+    83
+   ],
+   [
+    "Australia",
+    73
+   ],
+   [
+    "Islamabad",
+    41
+   ],
+   [
+    "Saudi Arabia",
+    35
+   ],
+   [
+    "Germany",
+    26
+   ],
+   [
+    "China",
+    26
+   ]
+  ]
+ },
+ "words_all_247": {
+  "love": [
+   "marriage",
+   "married",
+   "relationship",
+   "girl",
+   "husband",
+   "marry",
+   "men",
+   "sex",
+   "partner",
+   "women",
+   "together",
+   "woman"
+  ],
+  "family": [
+   "mother",
+   "father",
+   "parents",
+   "children",
+   "child",
+   "sister",
+   "son",
+   "mom",
+   "siblings",
+   "dad",
+   "daughter",
+   "elder"
+  ],
+  "edu": [
+   "study",
+   "degree",
+   "university",
+   "student",
+   "abroad",
+   "assignments",
+   "studying",
+   "phd",
+   "scholarship",
+   "math",
+   "education",
+   "canada"
+  ],
+  "career": [
+   "company",
+   "manager",
+   "interview",
+   "career",
+   "linkedin",
+   "project",
+   "field",
+   "passion",
+   "corporate",
+   "industry",
+   "team",
+   "office"
+  ],
+  "money": [
+   "scam",
+   "lakhs",
+   "loan",
+   "invest",
+   "crypto",
+   "property",
+   "investment",
+   "financial",
+   "payment",
+   "income",
+   "rupees",
+   "flat"
+  ],
+  "abroad": [
+   "passport",
+   "visa",
+   "embassy",
+   "dubai",
+   "canada",
+   "pakistanis",
+   "overseas",
+   "pakistani",
+   "america",
+   "tax",
+   "australia",
+   "europe"
+  ],
+  "mind": [
+   "fear",
+   "therapist",
+   "anxiety",
+   "therapy",
+   "smoking",
+   "confidence",
+   "quit",
+   "cigarette",
+   "suicide",
+   "seek",
+   "sleep",
+   "courage"
+  ],
+  "health": [
+   "hair",
+   "gym",
+   "bald",
+   "beauty",
+   "cancer",
+   "transplant",
+   "noise",
+   "roommates",
+   "looks",
+   "body",
+   "ugly",
+   "loud"
+  ],
+  "society": [
+   "india",
+   "cricket",
+   "muslim",
+   "war",
+   "cinema",
+   "players",
+   "team",
+   "audience",
+   "film",
+   "political",
+   "nation",
+   "hindu"
+  ],
+  "show": [
+   "episode",
+   "comments",
+   "swag",
+   "content",
+   "series",
+   "ahmed",
+   "ali",
+   "lovely",
+   "sent",
+   "absolutely",
+   "podcast",
+   "ganji"
+  ]
+ }
+}

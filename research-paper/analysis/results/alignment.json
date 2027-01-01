@@ -1,0 +1,869 @@
+{
+ "rule": {
+  "times": 5,
+  "more_than": 0.5
+ },
+ "roman_titles": 41,
+ "share_mostly_english": 0.9713687150837989,
+ "roman_titles_at_other_times": {
+  "2": 44,
+  "3": 42,
+  "5": 41,
+  "10": 39
+ },
+ "runs": {
+  "aligned_10": {
+   "all": {
+    "category": 0.7360335195530726,
+    "subcategory": 0.5111731843575419,
+    "any_subject": 0.5817039106145251,
+    "best_three": 0.7402234636871509
+   },
+   "translations": 19,
+   "which": [
+    "shaadi",
+    "biwi",
+    "naukri",
+    "paisa",
+    "dost",
+    "ghar",
+    "beti",
+    "beta",
+    "behen",
+    "mulk",
+    "namaz",
+    "kitaab",
+    "gaari",
+    "shehar",
+    "zindagi",
+    "khushi",
+    "jhoot",
+    "kaam",
+    "taleem"
+   ]
+  },
+  "aligned_11": {
+   "all": {
+    "category": 0.7395251396648045,
+    "subcategory": 0.5139664804469274,
+    "any_subject": 0.5865921787709497,
+    "best_three": 0.7458100558659218
+   },
+   "translations": 19,
+   "which": [
+    "shaadi",
+    "biwi",
+    "naukri",
+    "paisa",
+    "dost",
+    "ghar",
+    "beti",
+    "beta",
+    "behen",
+    "mulk",
+    "namaz",
+    "kitaab",
+    "gaari",
+    "shehar",
+    "zindagi",
+    "khushi",
+    "jhoot",
+    "kaam",
+    "taleem"
+   ]
+  },
+  "aligned_7": {
+   "all": {
+    "category": 0.7311452513966481,
+    "subcategory": 0.5083798882681564,
+    "any_subject": 0.5831005586592178,
+    "best_three": 0.7416201117318436
+   },
+   "translations": 19,
+   "which": [
+    "shaadi",
+    "biwi",
+    "naukri",
+    "paisa",
+    "dost",
+    "ghar",
+    "beti",
+    "beta",
+    "behen",
+    "mulk",
+    "namaz",
+    "kitaab",
+    "gaari",
+    "shehar",
+    "zindagi",
+    "khushi",
+    "jhoot",
+    "kaam",
+    "taleem"
+   ]
+  },
+  "aligned_8": {
+   "all": {
+    "category": 0.7409217877094972,
+    "subcategory": 0.5083798882681564,
+    "any_subject": 0.5782122905027933,
+    "best_three": 0.7437150837988827
+   },
+   "translations": 19,
+   "which": [
+    "shaadi",
+    "biwi",
+    "naukri",
+    "paisa",
+    "dost",
+    "ghar",
+    "beti",
+    "beta",
+    "behen",
+    "mulk",
+    "namaz",
+    "kitaab",
+    "gaari",
+    "shehar",
+    "zindagi",
+    "khushi",
+    "jhoot",
+    "kaam",
+    "taleem"
+   ]
+  },
+  "aligned_9": {
+   "all": {
+    "category": 0.7430167597765364,
+    "subcategory": 0.5174581005586593,
+    "any_subject": 0.5893854748603352,
+    "best_three": 0.7458100558659218
+   },
+   "translations": 18,
+   "which": [
+    "shaadi",
+    "biwi",
+    "naukri",
+    "paisa",
+    "dost",
+    "ghar",
+    "beti",
+    "beta",
+    "behen",
+    "mulk",
+    "namaz",
+    "kitaab",
+    "gaari",
+    "zindagi",
+    "khushi",
+    "jhoot",
+    "kaam",
+    "taleem"
+   ]
+  },
+  "english_10": {
+   "all": {
+    "category": 0.7353351955307262,
+    "subcategory": 0.5013966480446927,
+    "any_subject": 0.571927374301676,
+    "best_three": 0.7360335195530726
+   },
+   "translations": 1,
+   "which": [
+    "namaz"
+   ]
+  },
+  "english_11": {
+   "all": {
+    "category": 0.7353351955307262,
+    "subcategory": 0.5083798882681564,
+    "any_subject": 0.5817039106145251,
+    "best_three": 0.7374301675977654
+   },
+   "translations": 1,
+   "which": [
+    "namaz"
+   ]
+  },
+  "english_7": {
+   "all": {
+    "category": 0.7360335195530726,
+    "subcategory": 0.5104748603351955,
+    "any_subject": 0.5824022346368715,
+    "best_three": 0.7374301675977654
+   },
+   "translations": 1,
+   "which": [
+    "namaz"
+   ]
+  },
+  "english_8": {
+   "all": {
+    "category": 0.7339385474860335,
+    "subcategory": 0.513268156424581,
+    "any_subject": 0.5886871508379888,
+    "best_three": 0.7388268156424581
+   },
+   "translations": 1,
+   "which": [
+    "namaz"
+   ]
+  },
+  "english_9": {
+   "all": {
+    "category": 0.7339385474860335,
+    "subcategory": 0.5069832402234636,
+    "any_subject": 0.5782122905027933,
+    "best_three": 0.7325418994413407
+   },
+   "translations": 1,
+   "which": [
+    "namaz"
+   ]
+  },
+  "shipped": {
+   "all": {
+    "category": 0.7395251396648045,
+    "subcategory": 0.5202513966480447,
+    "any_subject": 0.590782122905028,
+    "best_three": 0.7416201117318436
+   },
+   "translations": 17,
+   "which": [
+    "shaadi",
+    "biwi",
+    "naukri",
+    "paisa",
+    "dost",
+    "ghar",
+    "beti",
+    "beta",
+    "behen",
+    "mulk",
+    "namaz",
+    "gaari",
+    "shehar",
+    "zindagi",
+    "khushi",
+    "kaam",
+    "taleem"
+   ]
+  }
+ },
+ "sets": {
+  "all, with text": {
+   "questions": 1432,
+   "category": {
+    "aligned": {
+     "mean": 0.7381284916201117,
+     "runs": [
+      0.736,
+      0.7395,
+      0.7311,
+      0.7409,
+      0.743
+     ]
+    },
+    "english": {
+     "mean": 0.7349162011173185,
+     "runs": [
+      0.7353,
+      0.7353,
+      0.736,
+      0.7339,
+      0.7339
+     ]
+    },
+    "gain": 0.0032122905027932957,
+    "gain_ci": [
+     -0.004603251513458666,
+     0.011103864734299517
+    ],
+    "gain_questions": 4.6,
+    "shipped": 0.7395251396648045
+   },
+   "subcategory": {
+    "aligned": {
+     "mean": 0.5118715083798883,
+     "runs": [
+      0.5112,
+      0.514,
+      0.5084,
+      0.5084,
+      0.5175
+     ]
+    },
+    "english": {
+     "mean": 0.5081005586592178,
+     "runs": [
+      0.5014,
+      0.5084,
+      0.5105,
+      0.5133,
+      0.507
+     ]
+    },
+    "gain": 0.00377094972067039,
+    "gain_ci": [
+     -0.0048343376656599475,
+     0.01231242491813408
+    ],
+    "gain_questions": 5.399999999999999,
+    "shipped": 0.5202513966480447
+   }
+  },
+  "roman titles, with text": {
+   "questions": 41,
+   "category": {
+    "aligned": {
+     "mean": 0.5365853658536586,
+     "runs": [
+      0.5122,
+      0.561,
+      0.5122,
+      0.5122,
+      0.5854
+     ]
+    },
+    "english": {
+     "mean": 0.4878048780487805,
+     "runs": [
+      0.4878,
+      0.5122,
+      0.4634,
+      0.5122,
+      0.4634
+     ]
+    },
+    "gain": 0.04878048780487805,
+    "gain_ci": [
+     -0.07179487179487179,
+     0.15882352941176472
+    ],
+    "gain_questions": 2.0,
+    "shipped": 0.5121951219512195
+   },
+   "subcategory": {
+    "aligned": {
+     "mean": 0.3024390243902439,
+     "runs": [
+      0.2927,
+      0.2683,
+      0.2927,
+      0.3171,
+      0.3415
+     ]
+    },
+    "english": {
+     "mean": 0.3073170731707317,
+     "runs": [
+      0.2927,
+      0.3171,
+      0.3171,
+      0.3171,
+      0.2927
+     ]
+    },
+    "gain": -0.004878048780487804,
+    "gain_ci": [
+     -0.10968548387096776,
+     0.09375919117647045
+    ],
+    "gain_questions": -0.2,
+    "shipped": 0.3170731707317073
+   }
+  },
+  "roman titles, title only": {
+   "questions": 41,
+   "category": {
+    "aligned": {
+     "mean": 0.5073170731707317,
+     "runs": [
+      0.5122,
+      0.5122,
+      0.5366,
+      0.4878,
+      0.4878
+     ]
+    },
+    "english": {
+     "mean": 0.42439024390243907,
+     "runs": [
+      0.439,
+      0.4146,
+      0.4146,
+      0.439,
+      0.4146
+     ]
+    },
+    "gain": 0.08292682926829269,
+    "gain_ci": [
+     -0.017142857142857144,
+     0.1862108150470219
+    ],
+    "gain_questions": 3.4,
+    "shipped": 0.4878048780487805
+   },
+   "subcategory": {
+    "aligned": {
+     "mean": 0.23902439024390246,
+     "runs": [
+      0.2683,
+      0.2195,
+      0.2195,
+      0.2439,
+      0.2439
+     ]
+    },
+    "english": {
+     "mean": 0.20487804878048782,
+     "runs": [
+      0.2195,
+      0.2195,
+      0.1951,
+      0.1951,
+      0.1951
+     ]
+    },
+    "gain": 0.03414634146341464,
+    "gain_ci": [
+     -0.04,
+     0.10666666666666666
+    ],
+    "gain_questions": 1.4,
+    "shipped": 0.2682926829268293
+   }
+  },
+  "all, title only": {
+   "questions": 1432,
+   "category": {
+    "aligned": {
+     "mean": 0.7001396648044692,
+     "runs": [
+      0.6997,
+      0.6969,
+      0.7018,
+      0.706,
+      0.6962
+     ]
+    },
+    "english": {
+     "mean": 0.6906424581005587,
+     "runs": [
+      0.6899,
+      0.6913,
+      0.6892,
+      0.692,
+      0.6906
+     ]
+    },
+    "gain": 0.009497206703910615,
+    "gain_ci": [
+     0.0014835151589531412,
+     0.01750768914206502
+    ],
+    "gain_questions": 13.600000000000001,
+    "shipped": 0.7004189944134078
+   },
+   "subcategory": {
+    "aligned": {
+     "mean": 0.4645251396648045,
+     "runs": [
+      0.4623,
+      0.4637,
+      0.4679,
+      0.463,
+      0.4658
+     ]
+    },
+    "english": {
+     "mean": 0.4572625698324022,
+     "runs": [
+      0.4609,
+      0.4588,
+      0.4497,
+      0.4616,
+      0.4553
+     ]
+    },
+    "gain": 0.0072625698324022365,
+    "gain_ci": [
+     -0.0012315954279018568,
+     0.015543400991758464
+    ],
+    "gain_questions": 10.400000000000002,
+    "shipped": 0.4622905027932961
+   }
+  },
+  "at least half roman, with text": {
+   "questions": 59,
+   "category": {
+    "aligned": {
+     "mean": 0.6271186440677966,
+     "runs": [
+      0.6102,
+      0.6441,
+      0.6102,
+      0.6102,
+      0.661
+     ]
+    },
+    "english": {
+     "mean": 0.5932203389830508,
+     "runs": [
+      0.5932,
+      0.6102,
+      0.5763,
+      0.6102,
+      0.5763
+     ]
+    },
+    "gain": 0.03389830508474576,
+    "gain_ci": [
+     -0.04745762711864406,
+     0.11379549808429114
+    ],
+    "gain_questions": 2.0,
+    "shipped": 0.6101694915254238
+   },
+   "subcategory": {
+    "aligned": {
+     "mean": 0.3932203389830509,
+     "runs": [
+      0.3898,
+      0.3729,
+      0.3729,
+      0.4068,
+      0.4237
+     ]
+    },
+    "english": {
+     "mean": 0.38305084745762713,
+     "runs": [
+      0.3729,
+      0.3898,
+      0.3898,
+      0.3898,
+      0.3729
+     ]
+    },
+    "gain": 0.01016949152542373,
+    "gain_ci": [
+     -0.06786071428571429,
+     0.08854361826697865
+    ],
+    "gain_questions": 0.6000000000000001,
+    "shipped": 0.3898305084745763
+   }
+  },
+  "at least half roman, title only": {
+   "questions": 59,
+   "category": {
+    "aligned": {
+     "mean": 0.5559322033898305,
+     "runs": [
+      0.5593,
+      0.5593,
+      0.5763,
+      0.5424,
+      0.5424
+     ]
+    },
+    "english": {
+     "mean": 0.4372881355932204,
+     "runs": [
+      0.4407,
+      0.4237,
+      0.4407,
+      0.4576,
+      0.4237
+     ]
+    },
+    "gain": 0.11864406779661019,
+    "gain_ci": [
+     0.03076923076923077,
+     0.21201746031746008
+    ],
+    "gain_questions": 7.0,
+    "shipped": 0.5423728813559322
+   },
+   "subcategory": {
+    "aligned": {
+     "mean": 0.2711864406779661,
+     "runs": [
+      0.2881,
+      0.2542,
+      0.2542,
+      0.2881,
+      0.2712
+     ]
+    },
+    "english": {
+     "mean": 0.1966101694915254,
+     "runs": [
+      0.2034,
+      0.2034,
+      0.1864,
+      0.2034,
+      0.1864
+     ]
+    },
+    "gain": 0.07457627118644067,
+    "gain_ci": [
+     1.9777446449615777e-18,
+     0.152
+    ],
+    "gain_questions": 4.4,
+    "shipped": 0.288135593220339
+   }
+  }
+ },
+ "titles": [
+  {
+   "episode": 9,
+   "question": 1,
+   "title": "Pakistan ma business lakhs ka krte ha log lekin marketing pe invest nhi krte",
+   "roman_share": 0.64
+  },
+  {
+   "episode": 26,
+   "question": 1,
+   "title": "Canada main bacha bigar jayega",
+   "roman_share": 0.8
+  },
+  {
+   "episode": 35,
+   "question": 1,
+   "title": "Badlay ki shaadi “watta satta”.",
+   "roman_share": 0.8
+  },
+  {
+   "episode": 37,
+   "question": 5,
+   "title": "Property wife k naam per kerdoon ya nahi?",
+   "roman_share": 0.62
+  },
+  {
+   "episode": 38,
+   "question": 2,
+   "title": "Waqt se pehlay mature hogaya hoon.",
+   "roman_share": 0.83
+  },
+  {
+   "episode": 46,
+   "question": 9,
+   "title": "“Reviews over Population control” (Rizq Allah dega lekin kapra/makaan kon dega?).",
+   "roman_share": 0.58
+  },
+  {
+   "episode": 48,
+   "question": 4,
+   "title": "Living in USA. Sub kuch hai lekin sukoon nahi!",
+   "roman_share": 0.56
+  },
+  {
+   "episode": 64,
+   "question": 4,
+   "title": "“Aap food vlogs mai lag gaye hain. Please mehangayi k baray mai baat karain”",
+   "roman_share": 0.71
+  },
+  {
+   "episode": 90,
+   "question": 1,
+   "title": "Artist phokat ka maal hai",
+   "roman_share": 0.8
+  },
+  {
+   "episode": 123,
+   "question": 2,
+   "title": "Masoom Larka or Uski Chalak Girl Friend",
+   "roman_share": 0.57
+  },
+  {
+   "episode": 128,
+   "question": 3,
+   "title": "Sab Ata hai Isliyai Kuch nahi kerta",
+   "roman_share": 1.0
+  },
+  {
+   "episode": 129,
+   "question": 2,
+   "title": "Badtameez Larki",
+   "roman_share": 1.0
+  },
+  {
+   "episode": 131,
+   "question": 4,
+   "title": "Doctor nai Chacha ko kaha Khaya Piya karo, \"Woh humara Hissa kha Gaya\"",
+   "roman_share": 0.85
+  },
+  {
+   "episode": 157,
+   "question": 1,
+   "title": "Kiya Ghareeb ka Bacha Bhair Study kai Liyai nai Jaa Skh tha?",
+   "roman_share": 0.92
+  },
+  {
+   "episode": 161,
+   "question": 1,
+   "title": "Canada Ka Dhoka",
+   "roman_share": 0.67
+  },
+  {
+   "episode": 166,
+   "question": 2,
+   "title": "Journalism Di Behen***",
+   "roman_share": 0.67
+  },
+  {
+   "episode": 175,
+   "question": 3,
+   "title": "Paros (Neighbor) Wali Auntie Kai Masley",
+   "roman_share": 0.67
+  },
+  {
+   "episode": 176,
+   "question": 1,
+   "title": "Strip Club Mai Lut Gaya",
+   "roman_share": 0.6
+  },
+  {
+   "episode": 177,
+   "question": 5,
+   "title": "MAI GHAREEB HOUN",
+   "roman_share": 1.0
+  },
+  {
+   "episode": 177,
+   "question": 6,
+   "title": "Bhai Kiya Scene Hai?",
+   "roman_share": 0.75
+  },
+  {
+   "episode": 179,
+   "question": 8,
+   "title": "Kabhi Main Kabhi Tum FAN",
+   "roman_share": 0.8
+  },
+  {
+   "episode": 186,
+   "question": 11,
+   "title": "Kya Mai Pagal Hoon?",
+   "roman_share": 1.0
+  },
+  {
+   "episode": 187,
+   "question": 7,
+   "title": "Saaree Chor Maasi",
+   "roman_share": 1.0
+  },
+  {
+   "episode": 189,
+   "question": 6,
+   "title": "Gheebat Karne wala Khandan",
+   "roman_share": 0.75
+  },
+  {
+   "episode": 190,
+   "question": 3,
+   "title": "Dhullay Kai Bhai Ka Masla",
+   "roman_share": 1.0
+  },
+  {
+   "episode": 191,
+   "question": 6,
+   "title": "Mujhay Sudharein",
+   "roman_share": 1.0
+  },
+  {
+   "episode": 196,
+   "question": 2,
+   "title": "Ch*du CID",
+   "roman_share": 0.67
+  },
+  {
+   "episode": 205,
+   "question": 3,
+   "title": "Papa ki Pariyan",
+   "roman_share": 0.67
+  },
+  {
+   "episode": 215,
+   "question": 7,
+   "title": "Main Darr Mein Jeeta Hoon",
+   "roman_share": 1.0
+  },
+  {
+   "episode": 217,
+   "question": 1,
+   "title": "Pagal Biwi",
+   "roman_share": 1.0
+  },
+  {
+   "episode": 217,
+   "question": 2,
+   "title": "Main Tutt Chuki hoon.",
+   "roman_share": 1.0
+  },
+  {
+   "episode": 218,
+   "question": 5,
+   "title": "Aik Maa ki Uljhan Aur Aik Khamoush Sawal",
+   "roman_share": 1.0
+  },
+  {
+   "episode": 226,
+   "question": 8,
+   "title": "The \"Kuch Bada Karna Hai\" Reality Check",
+   "roman_share": 0.57
+  },
+  {
+   "episode": 232,
+   "question": 4,
+   "title": "Mere Husband Phone par Zina Karte Hain",
+   "roman_share": 0.57
+  },
+  {
+   "episode": 233,
+   "question": 2,
+   "title": "Mera dost bise*ual nikla",
+   "roman_share": 1.0
+  },
+  {
+   "episode": 233,
+   "question": 4,
+   "title": "Rishtedaar baar baar bully karta hai",
+   "roman_share": 0.83
+  },
+  {
+   "episode": 233,
+   "question": 6,
+   "title": "Maa ne diya chamatta biwi ko, ab beta kis ka saath de?",
+   "roman_share": 1.0
+  },
+  {
+   "episode": 233,
+   "question": 7,
+   "title": "20 mein dropout, 26 mein BBA, survival chunoon ya apna dream?",
+   "roman_share": 0.56
+  },
+  {
+   "episode": 242,
+   "question": 4,
+   "title": "Father-in-Law Nai jeena Haram kar Rkha hai",
+   "roman_share": 0.56
+  },
+  {
+   "episode": 242,
+   "question": 5,
+   "title": "Sab ney Faida Uthaya",
+   "roman_share": 1.0
+  },
+  {
+   "episode": 243,
+   "question": 2,
+   "title": "Pyaar ya Pressure",
+   "roman_share": 0.67
+  }
+ ]
+}

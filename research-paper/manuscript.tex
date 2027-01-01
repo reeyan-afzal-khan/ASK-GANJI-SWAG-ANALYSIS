@@ -1,0 +1,381 @@
+% Anonymised manuscript for Telematics and Informatics (double-anonymised review, research paper of up to 8,000 words).
+% Author details are in title-page.tex only. Text in red [brackets] needs a fact or decision from the author.
+\documentclass[preprint,11pt]{elsarticle}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{amsmath,booktabs,graphicx,xcolor}
+\usepackage[hidelinks]{hyperref}
+\newcommand{\tblwidth}{\textwidth}
+\journal{Telematics and Informatics}
+\newcommand{\todo}[1]{\textcolor{red}{[#1]}}
+\newcommand{\cat}[1]{\textit{#1}}
+
+\begin{document}
+\begin{frontmatter}
+\title{Private problems, public advice: what audiences bring to a code-switched Urdu--English advice programme on YouTube}
+\author{Anonymised for review}
+
+\begin{abstract}
+Digital platforms have turned the advice column into a long-running public archive of private problems, yet little is known about such archives outside English. We examine what audiences bring to a Pakistani advice programme on YouTube, how those concerns changed, and whether the archive can be indexed responsibly. The data are 1,432 audience questions from 243 episodes (375 hours) of mixed Urdu and English speech, transcribed and translated by machine and labelled with 61 subjects. Relationships and family account for 34.6\% of questions, and 18.4\% of those from individual askers concern matters hard to raise face to face, such as abuse and depression. Questions about society and culture grew by 7.0 percentage points per 100 episodes (adjusted p = 0.004); no other subject changed reliably. Problems rarely stay in one part of life: 29.7\% of questions cross into a second domain, and 31.5\% of personal questions name a country other than Pakistan or India. Subject has little bearing on how long the host speaks (epsilon-squared = 0.04). A 16 MB classifier trained only on the programme's own data finds the right category for 73.5\% of unseen questions and the right subject for 51.1\%; a fine-tuned multilingual encoder reaches 76.3\% and 56.0\%. Either can flag uncertain cases for a person. We interpret the archive as a gatekept record of everyday concerns: the audience supplies the problems, while the host shapes what becomes visible. We discuss implications for mediated advice, low-resource languages and the privacy of letter writers.
+\end{abstract}
+
+\begin{keyword}
+Online advice \sep YouTube \sep Everyday information seeking \sep Gatekeeping \sep Code-switching \sep Urdu \sep Pakistan
+\end{keyword}
+\end{frontmatter}
+
+\section{Introduction}
+
+A viewer writes to an online programme about a marriage proposal, a visa refusal or a parent's temper. The host reads the letter aloud, without the viewer in the room, and spends a quarter of an hour answering it. The answer then stays on YouTube, where anyone can find it years later. Repeated over hundreds of episodes, this exchange does something the newspaper advice column could not. It builds a public, growing and potentially searchable archive of private problems.
+
+Such archives matter for two reasons. They show which concerns people are willing to put to a stranger in public, in their own terms and without a researcher asking. They also show what a platform does to those concerns, because each letter is chosen, titled and answered by someone else before anybody hears it. Research on online support has mostly examined written exchanges between peers \citep{naslund2016,wu2024}, and computational work on advice has relied on English posts, above all from Reddit \citep{fu2019,govindarajan2020}. Spoken advice in other languages has been left aside, partly because it is hard to process. Languages differ sharply in the resources available to them \citep{joshi2020}, and a programme whose speakers move between Urdu and English within a sentence falls between the tools built for either.
+
+We study one such archive: 243 episodes of a Pakistani advice programme on YouTube, containing 1,432 audience questions and 375 hours of speech.
+
+\subsection{Research questions}
+
+\begin{description}
+\item[RQ1.] What concerns do audiences bring to the programme, and does the mix change over its run?
+\item[RQ2.] How far do these concerns cross domains of life and national borders?
+\item[RQ3.] Does the host give some subjects more time than others?
+\item[RQ4.] How well can a small model trained only on the programme's own data index the archive, and can it tell which of its labels need a person?
+\end{description}
+
+\subsection{Contributions}
+
+The study contributes in three ways. \emph{Empirically}, it offers a quantitative account of what audiences ask in long-form Urdu--English spoken media, over a full run of 243 episodes and with uncertainty stated throughout. \emph{Theoretically}, it brings everyday life information seeking together with gatekeeping to describe \emph{mediated advice}: a setting in which seekers supply the problems, but a host decides which are heard and under what name. It separates three points of control, namely selection, framing and response, and shows which of them an archive allows researchers to observe. \emph{Methodologically and practically}, it shows that a team without large resources can index such an archive with a 16 MB model that knows when it is unsure, measures the accuracy this gives up against a multilingual encoder about seventy times its size, and sets out the privacy costs of making such letters searchable.
+
+\section{Theoretical background}
+
+\subsection{Everyday problems and where people take them}
+
+\citet{savolainen1995} described everyday life information seeking as part of a ``way of life'': people turn to familiar sources to keep their affairs in order, and what counts as a problem depends on the life being lived. Online services widened the range of sources. \citet{harper2009} separated informational questions, which seek facts, from conversational ones, which seek opinion or discussion, and \citet{choi2016} examined what motivates people to ask in online question-answering services. A letter to an advice programme sits near the conversational end. It rarely has a factual answer, and it usually arrives as a story.
+
+Work on Pakistan is thinner. \citet{hanif2025} studied the everyday information practices of urban youth qualitatively. We complement that account with a larger body of questions that people chose to send.
+
+\subsection{Distance, familiarity and disclosure}
+
+Why tell a stranger with an audience? Two established ideas suggest an answer. The first is familiarity at a distance. \citet{horton1956} described how regular viewers come to feel they know a performer who does not know them, which they called para-social interaction. Long-form audio and video, consumed for hours at a time, offers ample room for it, and motives for podcast listening have been linked to personal and social traits \citep{tobin2022}. The second is disinhibition. \citet{suler2004} argued that anonymity, invisibility and delay loosen what people are prepared to say online. A letter read out by someone else has all three.
+
+These ideas make it plausible that such a programme attracts subjects that are hard to raise with family or friends. Our data show whether those subjects are present. They cannot show why people wrote.
+
+\subsection{Mediated advice and gatekeeping}
+
+Peer forums let anyone post. An advice programme does not. In the terms of network gatekeeping \citep{barzilai2008}, the host controls the passage of information between audience and public. We distinguish three points at which that control operates (Figure~\ref{fig:concept}). At \emph{selection}, some letters are chosen and others are never heard. At \emph{framing}, the letter receives a title, which tells viewers and search engines what it is about. At \emph{response}, the host decides how long to talk. We use \emph{mediated advice} for the whole arrangement.
+
+The distinction disciplines interpretation. Counts of subjects describe what passed the gate, not what arrived at it. Titles are the visible product of framing. Answer length is evidence of attention. Selection leaves no trace in the archive and has to be kept in mind as an unmeasured influence on everything else.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth]{figures/Figure_1.pdf}
+\caption{Mediated advice: how a private problem becomes part of a public archive. The lower row shows what the data reveal about each step.}
+\label{fig:concept}
+\end{figure}
+
+\subsection{Language and visibility}
+
+Text mining is a common way to study public concerns on social media, including in this journal \citep{ozturk2018,dong2025}. It presupposes text. Speech has first to be transcribed, and speech that mixes languages is transcribed badly. Urdu recognition remains uneven across speaking styles \citep{arif2024}, and switching between languages with different scripts is harder than switching within one \citep{yan2025}. Roman Urdu, the informal Latin spelling used online, has no standard form and has mainly been studied for sentiment \citep{mahmood2020} and short messages \citep{shakeel2019}. Podcast research has scaled to 100,000 episodes in English \citep{clifton2020,jones2021}. Whether archives like ours can be studied or searched at all is therefore a question about whose everyday life becomes visible to research, as well as a technical one.
+
+\section{Data and methods}
+
+\subsection{The programme}
+
+The source is a Pakistani advice programme published on YouTube, in which one main host reads viewers' letters and answers them. Its name is withheld for review. We analyse episodes 1 to 243, which contain 375 hours of recordings. The median episode lasts 73 minutes and covers five questions. The question titles and start times come from the chapter markers on YouTube, or from the video description where markers were missing. An answer runs from its marker to the next one, so its length includes the reading of the letter.
+
+\subsection{Transcription and translation}
+\label{sec:transcripts}
+
+CrisperWhisper 2.0 Large \citep{zusag2024}, a verbatim version of Whisper \citep{radford2023}, transcribed the audio. Urdu words were converted to Roman Urdu with a reviewed spelling list and a transliteration model based on M2M-100 \citep{fan2021}. The same speech model translated the audio directly into English. Stretches without text, repeated loops and unusually thin translations were detected and processed again. This gives two transcripts on one clock: 4.56 million tokens of Roman Urdu with the original English kept, and 3.86 million tokens of English. Appendix~A describes the pipeline.
+
+English makes up 44.5\% of tokens in the verbatim transcript, and the share varies widely between episodes (median 43.0\%, interquartile range 35.6\% to 50.8\%). Two kinds of recognition error pull this figure in opposite directions. English words that the recogniser wrote in Urdu script are missed, while Urdu speech that it wrote as an English translation is counted as English. \todo{Add from the check below, for the same clips: the share of English as typed by hand and in the transcript.}
+
+We checked both transcripts by hand on 60 clips of about one minute, an hour of speech in total. With the 243 episodes laid end to end, one clip was taken every 6.26 hours from a random start. Every part of the archive was thus equally likely to be drawn, and the clips come from 60 different episodes. One author typed every word heard, without seeing the machine's version of the clip. The typed words were then compared with the stretch of the transcript they fit best, so it does not matter if the typing began or ended a little early or late.
+
+Roman Urdu has no standard spelling. We therefore report the word error rate twice: with every difference counted, and without differences that are only a matter of spelling or spacing. A rule adjusted on the first two clips and then fixed settles the clear cases, and the typist decides the others. Urdu speech written in English counts as an error and is also reported separately. The same author rated how much of the meaning the English translation keeps, from 1 (none of it) to 5 (all of it). Intervals resample whole clips. \todo{The check is still under way, and these two paragraphs describe it as finished. Once all 60 clips are typed and rated, add: both word error rates with 95\% intervals, the rates for English and for Urdu words, the share of Urdu speech written in English, and the mean rating of the translation.}
+
+\subsection{Taxonomy and labels}
+
+The taxonomy has ten subject categories with 60 subcategories, plus \cat{Other} for questions too unclear to place, which gives 11 categories and 61 subcategories. Each question received one main subcategory and, where a second subject was clear, further ones. Labels were assigned from the title and, where the title was vague, from the opening of the answer, which is normally the letter itself. One annotator checked all 1,432 labels. \todo{State how the first-pass labels were produced (by hand, or proposed by a tool and then corrected), how the taxonomy was developed, and the annotator's background.}
+
+Inter-annotator agreement has not yet been measured. \todo{Have a second person label the 300-question blind sheet in annotation/, then report Cohen's kappa at both levels here.} Until it is, accuracy below means agreement with one annotator's reading \citep{artstein2008}.
+
+For one analysis we grouped ten subcategories as \emph{hard to raise face to face}: sex and intimacy, cheating, divorce, difficult or violent spouses, abusive parents, a parent's affair or secret, depression and anxiety, addiction, trauma and abuse, and gender and sexuality. The grouping is our judgement, made for this paper, and should be read as descriptive.
+
+\subsection{Statistical analysis}
+
+Questions from one episode are not independent, so intervals for category shares come from resampling whole episodes 2,000 times. For change over time we regress membership of each category on episode number and compare the slope with 5,000 random reorderings of the episodes. The tests cover the 1,280 questions in the nine viewer-facing categories. We leave out \cat{Other} and \cat{The Show}, because segments in which the host reads YouTube comments appear only late in the run (55 in all, 51 of them after episode 183) and would push every other share down. The Benjamini--Hochberg procedure \citep{benjamini1995} controls the false discovery rate across the nine tests. Episodes are ordered by number, since upload dates were not collected.
+
+For subjects raised together, we compare the number of questions with a given main and second category with the number expected if second categories were drawn in proportion to their overall frequency, leaving out the main category itself. Answer lengths are compared across categories with a Kruskal--Wallis test and the effect size $\epsilon^2$. Because answers became longer over the run, we repeat the test on log lengths centred on the median of each tenth of the episodes. Comment segments and \cat{Other} are left out, which leaves 1,361 answers.
+
+Ages and places were extracted by rules from the title and the opening of each letter. Only first-person ages were accepted from the translation. A place counts as abroad if it lies outside Pakistan and India. India is left out of that count because it is often the topic of a question and not its setting.
+
+\subsection{Indexing model}
+
+To test whether the archive can be indexed with modest means, we trained a small classifier on the programme's own transcripts and labels. It compares a question with a profile of each subcategory, built from labelled examples in the manner of prototype methods \citep{snell2017}. The comparison uses six kinds of evidence: the words of the title, of the letter and of the whole passage; the average meaning of the title and of the passage, from word vectors learned on the subtitles; and keyword lists. The weight of each kind is learned from questions the model has not been trained on, following stacked generalisation \citep{wolpert1992}, together with a temperature that calibrates its probabilities \citep{guo2017}. Appendix~A gives the equations.
+
+Testing uses ten-fold cross-validation over whole episodes. The word vectors are also retrained in every fold without the test episodes, as they would be for a new episode. We compare the model with word-count profiles and with three standard classifiers from scikit-learn \citep{pedregosa2011} trained on the same titles and passages.
+
+We also compare it with a modern multilingual encoder, the base version of multilingual E5 \citep{wang2024e5}, which builds on XLM-R \citep{conneau2020} and takes 1.1 GB. It is tested in two ways. In the frozen version, its embeddings of the title and of the whole passage feed a logistic regression. In the fine-tuned version, the encoder itself is trained further on our labels. Its settings were fixed before the evaluation and not tuned (Appendix~A). For differences between it and our model we resample whole episodes and compare the two on the same questions. We report accuracy at both levels of the taxonomy and macro-averaged F1 for categories \citep{sokolova2009}.
+
+\subsection{Ethics}
+\label{sec:ethics}
+
+All material is publicly available, but letter writers did not write for researchers, and many describe distress, abuse or illness. We therefore report aggregates only, quote no letters, and name no asker. Ages and places are used only as counts. \todo{State the outcome of ethics review or exemption, with the reference number, from the author's institution.}
+
+\section{Results}
+
+\subsection{What audiences bring (RQ1)}
+
+Table~\ref{tab:shares} lists the categories. \cat{Love \& Marriage} and \cat{Society \& Culture} each hold about a fifth of the questions. Together with \cat{Family \& Friends}, private relationships make up 34.6\%. Below that level the distribution is flat: apart from comment segments, no subcategory exceeds 3.5\% of questions, and the largest personal subject is \cat{Feeling lost, regret \& purpose} (49 questions), just ahead of \cat{Marriage problems} (48).
+
+\begin{table}[tbp]
+\footnotesize
+\caption{Questions by main category, with the share of questions that also carry a second subject from another category and the median length of an answer.}
+\label{tab:shares}
+\begin{tabular*}{\tblwidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Category & Questions & Share, \% (95\% interval) & Second subject, \% & Answer, min \\
+\midrule
+Love \& Marriage & 301 & 21.0 (18.7--23.2) & 37.5 & 13.9 \\
+Society \& Culture & 289 & 20.2 (17.9--22.4) & 11.1 & 15.5 \\
+Family \& Friends & 194 & 13.5 (11.7--15.5) & 41.8 & 14.0 \\
+Mental Health \& Self & 143 & 10.0 (8.4--11.6) & 27.3 & 14.8 \\
+The Show & 139 & 9.7 (8.2--11.2) & 10.1 & 10.8 \\
+Migration \& Abroad & 125 & 8.7 (7.4--10.2) & 31.2 & 14.3 \\
+Career \& Work & 91 & 6.4 (5.1--7.7) & 48.4 & 13.5 \\
+Money \& Business & 59 & 4.1 (3.1--5.2) & 47.5 & 12.2 \\
+Health \& Daily Life & 42 & 2.9 (2.0--3.9) & 42.9 & 12.1 \\
+Education & 36 & 2.5 (1.7--3.4) & 50.0 & 11.6 \\
+Other & 13 & 0.9 (0.4--1.4) & 0.0 & -- \\
+\midrule
+All & 1,432 & 100 & 29.7 & 13.9 \\
+\bottomrule
+\end{tabular*}
+\begin{flushleft}\footnotesize Intervals resample whole episodes. Answer lengths leave out comment segments and \textit{Other} ($n=1{,}361$).\end{flushleft}
+\end{table}
+
+Setting comment segments aside leaves 1,377 items. Of these, 253 (18.4\%, 95\% interval 16.5 to 20.5) are mainly about a subject we classed as hard to raise face to face, and 312 (22.7\%, 20.5 to 24.8) touch on one as a main or second subject.
+
+The askers who state their age are young. An age is given in 499 items (36\%), with a median of 25 (interquartile range 21 to 28), and 81\% of these askers are under 30.
+
+One subject grew (Figure~\ref{fig:trend}). \cat{Society \& Culture} supplied 15.7\% of viewer questions in episodes 1--61 and 15.8\% in 62--122, then 29.3\% in 123--183 and 26.2\% in 184--243. The fitted slope is 7.0 percentage points per 100 episodes ($p<0.001$, adjusted $p=0.004$). Its shape looks more like a step around the middle of the run than a steady climb. None of the other eight categories changed reliably (all adjusted $p\ge 0.35$).
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth]{figures/Figure_2.pdf}
+\caption{Share of viewer questions by category in four equal blocks of episodes ($n=319$, 209, 290 and 462). Blue marks the one category whose trend is reliable after correction for nine tests. \textit{The Show} and \textit{Other} are excluded.}
+\label{fig:trend}
+\end{figure}
+
+\subsection{Crossing domains and borders (RQ2)}
+
+A second subject was recorded for 501 questions (35.0\%), and for 426 (29.7\%) it came from another category. Practical subjects are the most entangled: about half of all \cat{Education}, \cat{Career \& Work} and \cat{Money \& Business} questions also belong elsewhere, against 11.1\% of \cat{Society \& Culture}. The most common pairing is \cat{Love \& Marriage} with \cat{Society \& Culture} (39 questions, 1.3 times the expected number). The link between love and family is stronger relative to expectation in both directions: 27 love questions touch on family (1.6 times) and 26 family questions touch on love (2.4 times). \cat{Mental Health} questions raise education at 4.0 times the expected rate, though on only eight cases.
+
+The concerns also cross borders. A place is named in 830 of the 1,377 items (60\%). In 518 (37.6\%, 95\% interval 35.1 to 40.3) at least one lies outside Pakistan and India, most often the United States (130), the United Kingdom (114), Dubai or the United Arab Emirates (87), Canada (83) and Australia (73). This is not only because some people ask about migration. Among the 866 questions on relationships, family, mental health, work, money, health and education, 273 (31.5\%, 28.4 to 34.7) name such a country. A country may be where the asker lives, where a relative lives or where the asker hopes to go, and we do not distinguish these.
+
+\subsection{How much time each subject receives (RQ3)}
+
+Answers have a median length of 13.9 minutes. They grew from 10.1 minutes in the first quarter of episodes to 16.1 in the last. Subject matters statistically but not much in practice. Categories differ in length ($H=56.2$, $n=1{,}361$, $p<0.001$ after adjusting for position in the run), yet category accounts for only about 4\% of the variation in ranks ($\epsilon^2=0.041$). Relative to their part of the run, answers to \cat{Education} and \cat{The Show} questions are about a fifth shorter than typical, and answers on \cat{Society \& Culture} about 8\% longer.
+
+\subsection{Indexing the archive (RQ4)}
+
+The model assigns the right category to 73.5\% of unseen questions (95\% interval 70.9 to 75.7) and the right subcategory, out of 61, to 51.1\% (48.5 to 53.6). For 73.4\% the right subcategory is among its three best guesses. It outperforms word-count profiles by 2.4 to 6.6 points for subcategories and 0.5 to 4.1 points for categories (Table~\ref{tab:results}).
+
+\textit{A multilingual encoder does better once it is fine-tuned.} It finds 76.3\% of categories (74.0 to 78.5) and 56.0\% of subcategories (53.5 to 58.5). Its lead over our model is 2.9 points for categories (0.7 to 5.1) and 4.9 for subcategories (2.2 to 7.6). Without fine-tuning the lead is 1.3 points ($-0.7$ to 3.4) and 1.1 points ($-1.7$ to 3.8), small enough to be chance. The two approaches fail on partly different questions. Only the fine-tuned encoder finds the right subcategory for 15.9\% of questions, and only our model does for 11.0\%. Combining them might therefore help, which we did not test.
+
+\begin{table}[tbp]
+\footnotesize
+\caption{Classification on unseen episodes ($n=1{,}432$, ten folds by episode). The proposed model's word vectors were retrained in each fold without the test episodes. Bold marks the best value in a column.}
+\label{tab:results}
+\begin{tabular*}{\tblwidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+& \multicolumn{4}{c}{Accuracy, \%} & Macro F1 \\
+\cmidrule(lr){2-5}
+Model & Category & Subcategory & Any subject & Top three & Category \\
+\midrule
+Majority class & 9.7 & 3.8 & 3.8 & 9.3 & 0.02 \\
+Complement naive Bayes & 61.5 & 40.2 & 46.5 & 58.1 & 0.49 \\
+Linear support vector machine & 66.3 & 44.8 & 51.5 & 65.8 & 0.56 \\
+Logistic regression & 68.2 & 45.2 & 51.8 & 66.1 & 0.56 \\
+Word-count profiles & 71.2 & 46.6 & 52.7 & 68.3 & 0.62 \\
+\midrule
+Multilingual encoder, title only & 72.1 & 50.3 & 57.1 & 70.9 & 0.65 \\
+Multilingual encoder, title and text & 74.8 & 52.2 & 59.4 & 75.1 & \textbf{0.68} \\
+Multilingual encoder, fine-tuned & \textbf{76.3} & \textbf{56.0} & \textbf{63.7} & \textbf{78.8} & 0.67 \\
+\midrule
+Proposed, title evidence only & 65.4 & 44.1 & 50.6 & 64.5 & -- \\
+Proposed, letter and text evidence only & 59.1 & 32.8 & 39.2 & 56.7 & -- \\
+Proposed, vector side untrained & 73.2 & 49.9 & 57.1 & 72.5 & -- \\
+Proposed, full & 73.5 & 51.1 & 58.4 & 73.4 & 0.63 \\
+\bottomrule
+\end{tabular*}
+\begin{flushleft}\footnotesize The majority-class category score is low because it predicts the most frequent subcategory, whose category is not the most frequent. F1 was not stored for the partial models. The comparison with the encoder uses a second training run of the proposed model, which gave the same category and subcategory accuracy, 58.5\% for any subject and 74.6\% for the top three.\end{flushleft}
+\end{table}
+
+\textit{Titles and answers complement each other.} From the title alone our model finds 44.1\% of subcategories. From the letter and answer alone, which run to a median of about 2,400 English words, it finds 32.8\%. This gap must be read with care: labels were assigned mainly from titles, which favours the title by construction. Even so, adding the letter and answer changes the title's prediction for 35\% of questions, and on those the full model is right 34\% of the time where the title alone would have been right 14\%.
+
+\textit{The model knows when it is unsure.} Observed accuracy lies inside or close to the stated probability at every level (Figure~\ref{fig:calibration}). Predictions made with at least 60\% confidence cover 32\% of questions and are right 81\% of the time. This is not particular to our model. The fine-tuned encoder is overconfident as trained, stating 71\% on average and being right 56\% of the time. One temperature per model, fitted on the other folds, corrects that: the average gap between stated and observed accuracy then lies between 2.8 and 4.5 points for every model we compared this way. On the 32\% of questions each is surest about, the fine-tuned encoder is right 86\% of the time and our model 82\%.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=.62\textwidth]{figures/Figure_3.pdf}
+\caption{Calibration of the full proposed model on unseen episodes. Grey bars span each band of stated probability, and points show the share of predictions in the band that were right, with 95\% Wilson intervals.}
+\label{fig:calibration}
+\end{figure}
+
+\textit{Some subjects are easier to lose.} Our model recovers 82\% of \cat{Society \& Culture} and 80\% of \cat{Love \& Marriage} questions but only a third of \cat{Health \& Daily Life} (Table~\ref{tab:cats}). An index built on the model alone would under-report health.
+
+\textit{Linking the languages helps little here.} Aligning the two transcripts by time let the word vectors place the English translation of 17 of 30 common Urdu words among their 20 nearest neighbours, without a dictionary. This did not measurably improve sorting once an English translation was available (Appendix~B).
+
+\section{Discussion}
+
+\subsection{Everyday life as a bundle}
+
+The programme is mostly a place for private life. A third of its questions concern partners and family, and nearly a fifth deal mainly with subjects that are hard to raise face to face. Their presence fits what disinhibition \citep{suler2004} and familiarity at a distance \citep{horton1956} would lead us to expect, though a study of the letters cannot establish what moved people to write.
+
+These problems come in bundles. Half of education questions, and nearly half of those about work and money, also belong to another domain, and almost a third of personal questions name a country beyond Pakistan and India. For many askers a career decision is also a decision about parents, marriage or migration. \citet{savolainen1995} tied problems to a way of life, and our counts suggest taking that literally: combinations of domains may be a better unit of analysis than single topics.
+
+\subsection{What the gate does}
+
+Questions about society took a larger share from about the middle of the run. The archive cannot tell us whether viewers began to ask about other things or the host began to choose other things. Both would leave the same trace, and they may feed each other, since an audience learns from each episode what the programme will discuss. We found no reliable evidence that private questions gave way: the falls in love and family are within what chance produces, although a modest decline cannot be excluded.
+
+The two observable gates behave differently. At the \emph{response} gate the host appears even-handed. Subject accounts for about 4\% of the variation in answer length, so a question about cricket receives roughly as much time as one about divorce. The \emph{framing} gate is harder to assess. The letter and answer led the model away from the title's subject for 35\% of questions, and more often to the right label than the title alone. A title can therefore misstate what an exchange is about. Our labels lean on titles themselves, so we cannot say how often. For viewers and search engines, who see the title first, it matters, and labels made from the full exchange without the title would settle it.
+
+\subsection{Implications for practice}
+
+\textit{For programme makers and platforms.} In a spoken archive the title is the main thing a visitor can scan or search. A vague title hides an answer that someone may need, and a sensational one misdirects people looking for help.
+
+\textit{For support services.} Frequent subjects, such as difficult parents, marriage trouble and loss of direction, indicate where a pointer to professional help beside a video would reach people already looking for advice.
+
+\textit{For work in low-resource languages.} The best labels came from fine-tuning a multilingual encoder, which took about 22 minutes per fold on a laptop graphics card with 8 GB of memory. A team with that equipment should prefer it. Our classifier gives up about five points at the level of subcategories. In return it takes 16 MB instead of 1.1 GB and learns only from the programme's own subtitles and labels. With either, calibrated confidence lets a small team accept the surest third of the labels and spend its time on the rest. Some accepted labels will still name the wrong subcategory: roughly one in five with our model and one in seven with the encoder.
+
+\subsection{The cost of being searchable}
+
+An index changes the archive it describes. A letter buried in the third hour of an old episode is public but obscure. Once it can be retrieved by subject, age and city, that obscurity is gone, and combinations of details may identify a person even where no name was given. Those who wrote years ago presumably expected to be read aloud, not indexed. The subjects that make such archives valuable to research are the ones where exposure would do most harm.
+
+We suggest three rules for tools of this kind: publish aggregates, not letters; do not offer combined filters that isolate a few individuals; and link to the original broadcast, so that a removal there takes effect everywhere.
+
+\subsection{Limitations}
+\label{sec:limits}
+
+\textit{Scope.} This is one programme with one main host. Its questions were selected before we saw them and do not represent Pakistani audiences at large. Askers' gender was neither recorded nor inferred, although it is likely to matter for many of these subjects. Trends are tied to episode number, so we cannot relate them to dated events.
+
+\textit{Labels.} One annotator checked the labels, and agreement between people is unknown. With 61 overlapping subcategories, part of the measured error may be legitimate disagreement. Labels were assigned mainly from titles, so results that compare titles with answers favour titles, and the subjects we count partly reflect how questions were titled.
+
+\textit{Machine transcripts.} The check in Section~\ref{sec:transcripts} covers one hour of 375, typed and rated by one author. It supports an overall error rate, not statements about single episodes. Some of the English in the verbatim transcript is translated Urdu, so the share of English is approximate. Labels rest mainly on titles, which limits the effect on RQ1 and RQ2, but the model reads the translation. The rules for ages and places have not been audited, and people who state an age may differ from those who do not.
+
+\textit{Model comparison.} We tested one multilingual encoder, trained once per fold with settings we did not tune. A larger or better tuned one may widen the gap, and we did not test a large language model. Choices such as which evidence our own model uses were made on the same folds used for evaluation, so its figures may be slightly optimistic. Both read English titles and translations for the most part, so the comparison says little about untranslated Urdu.
+
+Future work should interview askers about why they wrote, compare submitted with broadcast letters where a programme will share them, and repeat the analysis on a second programme.
+
+\section{Conclusion}
+
+An advice programme on YouTube is an archive of everyday life with a gatekeeper. Over 243 episodes, audiences brought mostly private problems, many of them hard to raise face to face, and these regularly ran across work, family, marriage and borders. Questions about society gained ground from the middle of the run. The host gave most subjects similar time. Modest means are enough to make such an archive searchable: a 16 MB model places nearly three questions in four in the right category, and a fine-tuned multilingual encoder does somewhat better. Whether it should be searchable, and by whom, deserves as much care as the technique.
+
+\section*{Data availability}
+
+Code, labels, question timestamps and derived statistics will be deposited in a public repository, with an anonymised copy for reviewers. \todo{Add the repository link, e.g.\ an anonymised archive for review and a DOI on acceptance.} The recordings belong to their owners and are not redistributed. \todo{Decide whether the full transcripts can be shared, given copyright and the sensitivity of the letters.}
+
+\section*{Funding}
+
+\todo{Confirm:} This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors.
+
+\section*{Declaration of generative AI and AI-assisted technologies in the manuscript preparation process}
+
+During the preparation of this work the author(s) used Claude (Anthropic) to draft the manuscript text, write and run the scripts for the statistical analysis, the check of the transcripts, the baseline models and the figures, and search for and check references. \todo{Add any use of AI tools in building the software or the labels.} After using this tool/service, the author(s) reviewed and edited the content as needed and take(s) full responsibility for the content of the published article.
+
+\clearpage
+\appendix
+\renewcommand{\thetable}{\Alph{section}.\arabic{table}}
+\renewcommand{\thefigure}{\Alph{section}.\arabic{figure}}
+\setcounter{table}{0}\setcounter{figure}{0}
+
+\section{Pipeline and model}
+
+Figure~\ref{fig:pipeline} shows the pipeline. Stretches of at least six seconds without text were transcribed again, and decoding loops were replaced only when a second pass did not reproduce them. Candidates from the transliteration model were accepted only when their consonants agreed with the Urdu word. Translated windows that repeated, came back empty or had fewer than a third as many words as the Roman Urdu were translated again in shorter pieces.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\textwidth]{figures/Figure_A1.pdf}
+\caption{From audio to classifier. Shaded boxes are the modelling steps. Both transcripts keep the time line of the recording, which is what allows their words to be aligned.}
+\label{fig:pipeline}
+\end{figure}
+
+A question $q$ is represented by three texts in English: its title, the letter (the first 90 seconds) and the whole passage up to the next question. Each subcategory $c$ has a profile for each view, and the score adds six kinds of evidence:
+\begin{equation}
+s(q,c)=\sum_{e=1}^{6} w_e\,s_e(q,c), \qquad w_e \ge 0,
+\end{equation}
+with probabilities
+\begin{equation}
+P(c\mid q)=\frac{\exp\{T s(q,c)\}}{\sum_{c'}\exp\{T s(q,c')\}} .
+\end{equation}
+
+\textit{Word evidence (title, letter, whole text).} Each text becomes a unit-length vector with entries $(1+\log \mathrm{tf})\,\mathrm{idf}$. Titles also contribute word pairs. A profile is the normalised sum of its training questions, with a question's second subject counted at a quarter of the weight, and $s_e$ is the cosine similarity. The short description of each subcategory joins its title profile.
+
+\textit{Vector evidence (title, whole text).} Each text becomes a weighted mean of word vectors, where a word of relative frequency $p$ has weight $a/(a+p)$ with $a=10^{-4}$, and the direction shared by all documents is removed \citep{arora2017}. A linear projection, initialised to the identity, and the profiles are then trained for five passes. The loss is cross-entropy on the subcategory plus half the cross-entropy on its category, with a quadratic penalty that holds the parameters near their starting values.
+
+\textit{Keyword evidence.} Hand-written keyword lists give each category a score that its subcategories share.
+
+\textit{Learning the weights.} Profiles fit their own training questions too well to reveal how far each kind of evidence should be trusted. Following stacked generalisation \citep{wolpert1992}, we split the training episodes into five groups, score each group with a model trained on the others, and fit $w$ and $T$ to those scores by minimising cross-entropy. The temperature $T$ serves the purpose of temperature scaling \citep{guo2017}.
+
+Word vectors of 128 dimensions are trained on the subtitles with skip-gram and negative sampling \citep{mikolov2013} over character sequences of three to five letters \citep{bojanowski2017}, so that spellings such as \textit{shaadi} and \textit{shadi} (marriage) share parameters. English words learn from English neighbours within five words. A Roman Urdu word learns only from two English words sampled from the same ten-second slice of audio, in the spirit of methods that use shared sentence identity \citep{levy2017,ruder2019}.
+
+The baseline of word-count profiles uses the title and the whole text, with keyword scores from the letter. The three standard classifiers see the same title and text features but not the keyword lists or subcategory descriptions. Their hyperparameters were fixed in advance.
+
+The multilingual encoder is the published \texttt{multilingual-e5-base}. The frozen version embeds the title and the whole passage, the latter in pieces of 500 tokens whose embeddings are averaged, and fits a logistic regression with balanced class weights to the two embeddings side by side. The fine-tuned version reads the title and the opening of the passage, 320 tokens in all, and adds a linear layer on the mean of the token embeddings. It is trained for eight passes in batches of 16 with AdamW. The learning rate peaks at $3\times10^{-5}$ for the encoder and $10^{-3}$ for the added layer, after a warm-up over the first tenth of the steps, and then falls linearly to zero. The loss is cross-entropy on the subcategory plus half the cross-entropy on its category, as in our model. To save memory, the table of word embeddings stays as published.
+
+\begin{table}[!htb]
+\footnotesize
+\caption{Precision, recall and F1 of the full proposed model by category.}
+\label{tab:cats}
+\begin{tabular*}{\tblwidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Category & Questions & Precision & Recall & F1 \\
+\midrule
+The Show & 139 & 0.90 & 0.75 & 0.82 \\
+Love \& Marriage & 301 & 0.78 & 0.80 & 0.79 \\
+Society \& Culture & 289 & 0.69 & 0.82 & 0.75 \\
+Family \& Friends & 194 & 0.73 & 0.76 & 0.74 \\
+Migration \& Abroad & 125 & 0.71 & 0.76 & 0.73 \\
+Career \& Work & 91 & 0.75 & 0.70 & 0.73 \\
+Mental Health \& Self & 143 & 0.66 & 0.64 & 0.65 \\
+Money \& Business & 59 & 0.67 & 0.59 & 0.63 \\
+Education & 36 & 0.65 & 0.61 & 0.63 \\
+Health \& Daily Life & 42 & 0.82 & 0.33 & 0.47 \\
+Other & 13 & 0.00 & 0.00 & 0.00 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\section{Effect of time alignment}
+\setcounter{table}{0}
+
+Before inspecting any vectors we wrote down 30 common Roman Urdu words with their translations. In our model's vectors, 17 of them have their translation among the 20 nearest words. Training is partly random, so we repeated it five times with the Roman Urdu transcript and five times with the English one alone. With both languages, 18 or 19 words found their translation. With English alone only one did, each time \textit{namaz} (prayer), a word that the translation leaves in Urdu 74 times.
+
+Table~\ref{tab:align} shows the effect on classification. Once the text of the answer is available in English, alignment adds nothing we can measure. With titles alone it adds 0.9 points for categories over all questions. Any larger benefit should show in Roman Urdu titles, which are rare: 97\% of titles are mostly English. We count a title as mostly Roman Urdu if more than half of its words are at least five times as frequent in the Roman Urdu transcript as in the English one, or appear in neither. This gives 41 titles. Without other text, alignment gains 8.3 points on them, three or four questions, and the interval includes zero. A looser rule that also admits titles in which exactly half of the words are Roman Urdu gives 59 titles and a gain of 11.9 points. These sets are small and the intervals are not corrected for the number of comparisons, so we read the gain on Roman Urdu titles as a lead, not a finding.
+
+\begin{table}[!htb]
+\footnotesize
+\caption{Effect of time alignment on classification: accuracy for categories / subcategories in \%, averaged over five training runs, and the gain in points with its 95\% interval.}
+\label{tab:align}
+\begin{tabular*}{\tblwidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+& & \multicolumn{2}{c}{Accuracy, \%} & \multicolumn{2}{c}{Gain from alignment} \\
+\cmidrule(lr){3-4}\cmidrule(l){5-6}
+Test set & $n$ & Aligned & English only & Category & Subcategory \\
+\midrule
+All questions, with text & 1,432 & 73.8 / 51.2 & 73.5 / 50.8 & 0.3 ($-$0.5 to 1.1) & 0.4 ($-$0.5 to 1.2) \\
+All questions, title only & 1,432 & 70.0 / 46.5 & 69.1 / 45.7 & 0.9 (0.1 to 1.8) & 0.7 ($-$0.1 to 1.6) \\
+\midrule
+Mostly Roman Urdu, with text & 41 & 53.7 / 30.2 & 48.8 / 30.7 & 4.9 ($-$7.2 to 15.9) & $-$0.5 ($-$11.0 to 9.4) \\
+Mostly Roman Urdu, title only & 41 & 50.7 / 23.9 & 42.4 / 20.5 & 8.3 ($-$1.7 to 18.6) & 3.4 ($-$4.0 to 10.7) \\
+At least half, title only & 59 & 55.6 / 27.1 & 43.7 / 19.7 & 11.9 (3.1 to 21.2) & 7.5 (0.0 to 15.2) \\
+\bottomrule
+\end{tabular*}
+\begin{flushleft}\footnotesize Intervals resample whole episodes. In this comparison both sets of vectors had read the subtitles, but not the labels, of the test episodes, so the first row differs slightly from Table~\ref{tab:results}.\end{flushleft}
+\end{table}
+
+\clearpage
+\bibliographystyle{elsarticle-num-names}
+\bibliography{references}
+
+\end{document}
